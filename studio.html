@@ -77,9 +77,6 @@
     }
     #stageWrap { position: relative; }
     #charCanvas { display: block; width: 100%; height: 100%; min-width: 0; }
-    #turnCanvas {
-      position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
-    }
     .stage-bg-fire {
       background: radial-gradient(circle at 50% 38%, #4A2322 0%, #2D1517 65%, #1E0E10 100%);
     }
@@ -140,7 +137,6 @@
 
         <div id="stageWrap" style="touch-action:none" class="relative w-full aspect-[4/5] rounded-2xl border-2 border-[#2A1D17] overflow-hidden stage-bg-fire flex items-center justify-center">
           <canvas id="charCanvas" class="w-full h-full block"></canvas>
-          <canvas id="turnCanvas" class="absolute inset-0 w-full h-full" style="display:none;touch-action:none"></canvas>
           <div class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-[#2A1D17]/80 text-[#FFFDF8] text-xs font-bold" id="badgeStatus">
             Lửa • Dáng Gầy • Đứng thở
           </div>
@@ -245,6 +241,7 @@
           <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
             <img id="faceCutPreview" alt="Khuôn mặt sau khi tách nền" hidden style="width:88px;height:88px;object-fit:contain;background:repeating-conic-gradient(#ddd 0% 25%,#fff 0% 50%) 50% / 14px 14px;border-radius:8px">
             <span id="faceProcessStatus" role="status"></span>
+            <button id="downloadFace" type="button" class="toy-btn bg-white p-2 rounded-lg text-xs font-bold">Tải PNG khuôn mặt</button>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="p-3 rounded-xl border border-[#EADCC5] bg-white">
@@ -497,9 +494,9 @@
       faceOffX: 0,
       faceOffY: 6,
       shirt: 'tank',        // 'tank' | 'aodai' | 'hoodie' | 'tshirt'
-      shirtColor: '#FFFFFF',
+      shirtColor: '#B94332',
       pants: 'shorts',      // 'shorts' | 'long' | 'tet'
-      pantsColor: '#2B9CF0',
+      pantsColor: '#603447',
       skirtStyle: 'none',
       setColorLock: false,
       outfitAccessory: 'none',
@@ -509,15 +506,15 @@
       neckColor: '#C8232C', socks: 'none', socksColor: '#24212B', outerColorLock: false,
       maidTrimColor: '#FFFFFF', maidAccentColor: '#24212B',
       shoes: 'sandals',     // 'sandals' | 'sneakers' | 'boots'
-      shoeColor: null,
+      shoeColor: '#392633',
       activeHand: 'right',  // 'left' | 'right'
       hands: {
         left:  { prop: 'none', rotation: 0, flipY: false, scale: 1.0, hasCustom: false },
-        right: { prop: 'lixi', rotation: 0, flipY: false, scale: 1.0, hasCustom: false }
+        right: { prop: 'none', rotation: 0, flipY: false, scale: 1.0, hasCustom: false }
       },
       acc: {
         glasses: false,
-        chain: true,
+        chain: false,
         earrings: false,
         scarf: false,
         bracelet: false,
@@ -540,7 +537,7 @@
 
     const canvas = document.getElementById('charCanvas');
     const ctx = canvas.getContext('2d');
-    let turnLayout = null, turntable = null;
+    let turntable = null;
     const stageWrap = document.getElementById('stageWrap');
     const badgeStatus = document.getElementById('badgeStatus');
     const titleElement = document.getElementById('titleElement');
@@ -558,19 +555,6 @@
       img.src = src;
     }
     if (DEFAULT_FACE_DATA_URI) loadFaceImage(DEFAULT_FACE_DATA_URI);
-
-    // Particles for fire embers / water bubbles
-    const particles = [];
-    for (let i = 0; i < 26; i++) {
-      particles.push({
-        x: (Math.random() - 0.5) * 90,
-        y: -Math.random() * 90,
-        vy: 0.7 + Math.random() * 1.4,
-        vx: (Math.random() - 0.5) * 0.6,
-        r: 2.5 + Math.random() * 4.5,
-        life: Math.random()
-      });
-    }
 
     function resizeCanvas() {
       const rect = stageWrap.getBoundingClientRect();
@@ -1021,9 +1005,14 @@
     document.getElementById('btnStyleCircle').addEventListener('click', () => { state.faceStyle = 'circle'; state.faceMode = 'photo'; syncButtons(); });
 
     let sourceFaceFile = null, sourceFaceUrl = null, faceRequest = 0, faceProcessing = false;
+    document.getElementById('downloadFace').addEventListener('click', () => {
+      if (!faceLoaded || state.faceMode !== 'photo') { showToast('Hãy tách khuôn mặt trước.'); return; }
+      const link=document.createElement('a');link.download='khuon-mat.png';link.href=faceImg.src;link.click();
+    });
     function showFaceCut(result) {
       const preview = document.getElementById('faceCutPreview');
-      preview.src = result.dataUrl; preview.hidden = false;
+      if (result.dataUrl) { preview.src = result.dataUrl; preview.hidden = false; }
+      else { preview.removeAttribute('src'); preview.hidden = true; }
       const reasons = {
         'model-error': 'Không tải được mô hình. Hãy chỉnh vùng cắt thủ công.',
         'multiple': 'Có nhiều khuôn mặt. Hãy dùng ảnh một người hoặc chỉnh vùng cắt.',
@@ -1048,9 +1037,11 @@
         const sourcePreview = document.getElementById('faceSourcePreview');
         sourcePreview.src = sourceFaceUrl; sourcePreview.hidden = false;
         showFaceCut(result);
-        loadFaceImage(result.dataUrl);
-        state.faceMode = 'photo';
-        state.faceStyle = 'popout';
+        if (result.dataUrl) {
+          loadFaceImage(result.dataUrl);
+          state.faceMode = 'photo';
+          state.faceStyle = 'popout';
+        }
         syncButtons();
         document.getElementById('faceManual').open = !result.detected;
         showToast(result.detected ? 'Đã tách khuôn mặt trong suốt bằng MediaPipe.' : 'Chưa xác định được một mặt. Hãy chỉnh vùng cắt thủ công.');
@@ -1132,7 +1123,7 @@
     document.getElementById('btnExport').addEventListener('click', () => {
       const link = document.createElement('a');
       link.download = `nhan-vat-${state.element}-${state.body}.png`;
-      link.href = (turntable && turntable.getAngle() !== 0 ? document.getElementById('turnCanvas') : canvas).toDataURL('image/png');
+      link.href = canvas.toDataURL('image/png');
       link.click();
       showToast('Đã tải ảnh PNG nhân vật!');
     });
@@ -1146,173 +1137,16 @@
 
     // Draw animated Fire Crown or Water Crown on top of head
     function drawElementCrown(c, cx, headY, headR, t) {
-      c.save();
-      if (state.element === 'fire') {
-        // Outer glow
-        const grad = c.createRadialGradient(cx, headY - headR * 0.9, 6, cx, headY - headR * 0.9, headR * 1.45);
-        grad.addColorStop(0, 'rgba(255, 220, 70, 0.55)');
-        grad.addColorStop(0.55, 'rgba(255, 92, 24, 0.25)');
-        grad.addColorStop(1, 'rgba(255, 60, 0, 0)');
-        c.fillStyle = grad;
-        c.beginPath();
-        c.arc(cx, headY - headR * 0.85, headR * 1.45, 0, Math.PI * 2);
-        c.fill();
-
-        const tongues = [
-          { dx: -headR * 0.62, h: headR * 0.95, w: headR * 0.44, phase: 0.2, tilt: -0.35 },
-          { dx: -headR * 0.28, h: headR * 1.32, w: headR * 0.52, phase: 1.5, tilt: -0.14 },
-          { dx: 0,             h: headR * 1.52, w: headR * 0.58, phase: 2.8, tilt: 0 },
-          { dx: headR * 0.28,  h: headR * 1.28, w: headR * 0.50, phase: 4.0, tilt: 0.14 },
-          { dx: headR * 0.62,  h: headR * 0.92, w: headR * 0.42, phase: 5.1, tilt: 0.35 }
-        ];
-
-        // Layer 1: Deep orange-red flame
-        tongues.forEach(tg => {
-          const sway = Math.sin(t * 6.5 + tg.phase) * 7;
-          const stretch = Math.cos(t * 5.2 + tg.phase) * 6;
-          const bx = cx + tg.dx;
-          const by = headY - headR * 0.64;
-          c.fillStyle = '#E63917';
-          c.beginPath();
-          c.moveTo(bx - tg.w * 0.55, by + 10);
-          c.quadraticCurveTo(bx - tg.w * 0.65, by - tg.h * 0.45, bx + sway + tg.tilt * 26, by - tg.h - stretch);
-          c.quadraticCurveTo(bx + tg.w * 0.65, by - tg.h * 0.45, bx + tg.w * 0.55, by + 10);
-          c.closePath();
-          c.fill();
-        });
-
-        // Layer 2: Bright orange mid flame
-        tongues.slice(1, 4).forEach(tg => {
-          const sway = Math.sin(t * 7.5 + tg.phase + 0.5) * 5;
-          const bx = cx + tg.dx * 0.85;
-          const by = headY - headR * 0.66;
-          c.fillStyle = '#FF8A1F';
-          c.beginPath();
-          c.moveTo(bx - tg.w * 0.42, by + 8);
-          c.quadraticCurveTo(bx - tg.w * 0.45, by - tg.h * 0.38, bx + sway, by - tg.h * 0.78);
-          c.quadraticCurveTo(bx + tg.w * 0.45, by - tg.h * 0.38, bx + tg.w * 0.42, by + 8);
-          c.closePath();
-          c.fill();
-        });
-
-        // Layer 3: Yellow hot core
-        const swayC = Math.sin(t * 8.5) * 4;
-        const byC = headY - headR * 0.68;
-        c.fillStyle = '#FFE45E';
-        c.beginPath();
-        c.moveTo(cx - headR * 0.34, byC + 6);
-        c.quadraticCurveTo(cx - headR * 0.25, byC - headR * 0.45, cx + swayC, byC - headR * 0.78);
-        c.quadraticCurveTo(cx + headR * 0.25, byC - headR * 0.45, cx + headR * 0.34, byC + 6);
-        c.closePath();
-        c.fill();
-      } else {
-        // Water crest / wave hair
-        const grad = c.createRadialGradient(cx, headY - headR * 0.8, 6, cx, headY - headR * 0.8, headR * 1.35);
-        grad.addColorStop(0, 'rgba(130, 240, 235, 0.5)');
-        grad.addColorStop(1, 'rgba(20, 125, 115, 0)');
-        c.fillStyle = grad;
-        c.beginPath();
-        c.arc(cx, headY - headR * 0.8, headR * 1.35, 0, Math.PI * 2);
-        c.fill();
-
-        const wave = Math.sin(t * 4.5) * 6;
-        const by = headY - headR * 0.62;
-        c.fillStyle = '#0FA3B1';
-        c.beginPath();
-        c.moveTo(cx - headR * 0.85, by + 12);
-        c.bezierCurveTo(cx - headR * 0.9, by - headR * 0.7, cx - headR * 0.2, by - headR * 1.25 + wave, cx + headR * 0.25, by - headR * 1.1 - wave);
-        c.bezierCurveTo(cx + headR * 0.95, by - headR * 0.95, cx + headR * 0.98, by - headR * 0.1, cx + headR * 0.82, by + 12);
-        c.closePath();
-        c.fill();
-
-        c.fillStyle = '#5CE1E6';
-        c.beginPath();
-        c.moveTo(cx - headR * 0.55, by + 6);
-        c.bezierCurveTo(cx - headR * 0.5, by - headR * 0.55, cx, by - headR * 0.85 - wave * 0.6, cx + headR * 0.3, by - headR * 0.65);
-        c.bezierCurveTo(cx + headR * 0.65, by - headR * 0.45, cx + headR * 0.58, by + 6, cx + headR * 0.5, by + 8);
-        c.closePath();
-        c.fill();
-
-        // Highlight drop
-        c.fillStyle = 'rgba(255,255,255,0.75)';
-        c.beginPath();
-        c.ellipse(cx - headR * 0.18, by - headR * 0.52, 8, 4, -0.4, 0, Math.PI * 2);
-        c.fill();
-      }
-      c.restore();
+      c.save();c.translate(cx,headY);TetChibi.element(c,headR,t,state.element==='water');c.restore();
     }
-
-    function drawParticles(c, cx, headY, headR) {
-      particles.forEach(p => {
-        p.y -= p.vy;
-        p.x += p.vx + Math.sin(p.y * 0.06) * 0.35;
-        p.life -= 0.012;
-        if (p.life <= 0 || p.y < -headR * 2.2) {
-          p.x = (Math.random() - 0.5) * headR * 1.4;
-          p.y = -headR * 0.55 - Math.random() * 20;
-          p.life = 0.8 + Math.random() * 0.4;
-          p.r = 2 + Math.random() * 4;
-        }
-        c.save();
-        c.globalAlpha = Math.max(0, Math.min(1, p.life));
-        if (state.element === 'fire') {
-          c.fillStyle = p.life > 0.5 ? '#FFE45E' : '#FF5A1F';
-          c.beginPath();
-          c.arc(cx + p.x, headY + p.y, p.r, 0, Math.PI * 2);
-          c.fill();
-        } else {
-          c.strokeStyle = '#FFFFFF';
-          c.fillStyle = 'rgba(130, 245, 245, 0.55)';
-          c.lineWidth = 1.5;
-          c.beginPath();
-          c.arc(cx + p.x, headY + p.y, p.r, 0, Math.PI * 2);
-          c.fill();
-          c.stroke();
-        }
-        c.restore();
-      });
-    }
-
+    function drawParticles() { /* Motes are drawn with the crest. */ }
     function shoeDefaultColor() {
       return state.shoes === 'sneakers' ? '#ffffff' : state.shoes === 'boots' ? '#c8232c' : '#2a1d17';
     }
-    function drawShoes(c, x, y, w, h) {
-      c.save();
-      const color = state.shoeColor || shoeDefaultColor();
-      if (state.shoes === 'sandals') {
-        c.fillStyle = color;
-        roundRect(c, x - w / 2, y, w, h * 0.5, 4);
-        c.fill();
-        c.strokeStyle = color;
-        c.lineWidth = 2.6;
-        c.beginPath();
-        c.arc(x, y + 2, w * 0.34, Math.PI, 0);
-        c.stroke();
-      } else if (state.shoes === 'sneakers') {
-        c.fillStyle = color;
-        c.strokeStyle = '#2A1D17';
-        c.lineWidth = 2.2;
-        roundRect(c, x - w / 2 - 2, y - 4, w + 4, h * 0.85, 6);
-        c.fill();
-        c.stroke();
-        c.fillStyle = state.element === 'fire' ? '#C8232C' : '#147D73';
-        c.fillRect(x - w / 2 + 2, y + h * 0.15, w - 4, 3);
-      } else {
-        c.fillStyle = color;
-        c.strokeStyle = '#2A1D17';
-        c.lineWidth = 2.2;
-        roundRect(c, x - w / 2 - 2, y - 5, w + 4, h * 0.9, 6);
-        c.fill();
-        c.stroke();
-        c.fillStyle = '#E5A910';
-        c.beginPath();
-        c.arc(x, y + 1, 3.5, 0, Math.PI * 2);
-        c.fill();
-      }
-      c.restore();
+    function drawShoes(c,x,y,w,h) {
+      TetChibi.shoe(c,x,y+5,w,h,state.shoes,state.shoeColor||shoeDefaultColor());
     }
-
-    function drawCharacter(t, stationary = false) {
+    function drawCharacter(t, stationary = false, viewAngle = 0) {
       const W = canvas.width;
       const H = canvas.height;
       ctx.clearRect(0, 0, W, H);
@@ -1371,17 +1205,17 @@
       // Body proportions matching Play Together Slim / Buff / Classic
       const spec = state.body === 'buff'
         ? {
-            headR: 46, shoulderW: 118, waistW: 66, torsoH: 114,
-            armW: 26, armLen: 88, legW: 17, legLen: 58, neckH: 8
+            headR: 48, shoulderW: 88, waistW: 62, torsoH: 78,
+            armW: 18, armLen: 64, legW: 18, legLen: 68, neckH: 8
           }
         : state.body === 'classic'
         ? {
-            headR: 54, shoulderW: 68, waistW: 64, torsoH: 76,
-            armW: 15, armLen: 64, legW: 16, legLen: 72, neckH: 8
+            headR: 56, shoulderW: 66, waistW: 50, torsoH: 68,
+            armW: 15, armLen: 60, legW: 17, legLen: 65, neckH: 8
           }
         : { // slim (like reference 1)
-            headR: 52, shoulderW: 58, waistW: 54, torsoH: 86,
-            armW: 13, armLen: 92, legW: 14, legLen: 102, neckH: 10
+            headR: 52, shoulderW: 64, waistW: 48, torsoH: 72,
+            armW: 14, armLen: 62, legW: 17, legLen: 68, neckH: 8
           };
 
       const headHalfH = spec.headR * (state.faceMode === 'photo' && state.faceStyle === 'popout' ? 1.15 : 0.92) * state.faceZoom;
@@ -1400,17 +1234,17 @@
       const shoulderY = hipY - spec.torsoH;
       const headY = shoulderY - spec.neckH - headHalfH;
       const px = cx + leanX;
-      const transform = ctx.getTransform();
-      turnLayout = {
-        cx:canvas.width/2,
-        headY:transform.d*(headY+state.faceOffY)+transform.f,
-        headR:transform.d*spec.headR*state.faceZoom,
-        shoulderW:transform.a*spec.shoulderW,
-        waistW:transform.a*spec.waistW,
-        shoulderY:transform.d*shoulderY+transform.f,
-        hipY:transform.d*hipY+transform.f,
-        groundY:transform.d*groundY+transform.f
-      };
+      const angle = viewAngle * Math.PI / 180;
+      const turning = viewAngle !== 0;
+      if (turning) {
+        ctx.save();ctx.translate(px,0);
+        ctx.scale(.70 + .30*Math.abs(Math.cos(angle)),1);ctx.translate(-px,0);
+        if (Math.cos(angle)<-.22 || Math.abs(Math.cos(angle))<=.22) {
+          const side = Math.abs(Math.cos(angle))<=.22 ? Math.sign(Math.sin(angle)) : 0;
+          TetChibi.rear(ctx,px,headY+state.faceOffY,shoulderY,hipY,spec,state,t,side);
+          ctx.restore();ctx.restore();ctx.restore();return;
+        }
+      }
       if (state.gender === 'male') TetMaleClothes.back(ctx,px,shoulderY,spec,state);
 
       // === LEGS ===
@@ -1420,9 +1254,7 @@
         ctx.translate(lx, hipY - 2);
         ctx.rotate(angle);
         // Leg skin
-        ctx.fillStyle = state.skin;
-        roundRect(ctx, -spec.legW / 2, 0, spec.legW, spec.legLen, spec.legW / 2);
-        ctx.fill();
+        TetChibi.limb(ctx,spec.legW,spec.legLen,state.skin);
         // Pants leg
         if (TetWardrobe.onePiece(state) || state.skirtStyle !== 'none' && state.skirtStyle) {
           // Skirt fabric is drawn over both legs below.
@@ -1479,9 +1311,7 @@
           ctx.beginPath();ctx.moveTo(px+d*top,hipY);ctx.lineTo(px+d*hem,bottom);ctx.stroke();
         }
       } else {
-        ctx.fillStyle = state.pantsColor;
-        roundRect(ctx, px - spec.waistW / 2 - 2, hipY - 12, spec.waistW + 4, 24, 8);
-        ctx.fill();
+        TetChibi.hips(ctx,px,hipY,spec.waistW+4,state.pantsColor);
       }
 
       // === ARMS ===
@@ -1493,17 +1323,16 @@
         ctx.rotate(-side * (state.body === 'buff' ? 0.26 : 0.18) + angle);
 
         // Skin arm
-        ctx.fillStyle = state.skin;
-        roundRect(ctx, -spec.armW / 2, 0, spec.armW, spec.armLen, spec.armW / 2);
-        ctx.fill();
+        TetChibi.limb(ctx,spec.armW,spec.armLen,state.skin);
 
         // Sleeves for tshirt/hoodie/aodai/vest
         const jacket = state.gender === 'male' && state.outer !== 'none';
         if (jacket || ['tshirt','hoodie','aodai','vest','maid','dress','office','blouse','dressShirt','goat','polo'].includes(state.shirt)) {
           ctx.fillStyle = jacket ? state.outerColor : state.shirtColor;
           const sleeveLen = jacket ? spec.armLen * .94 : state.shirt === 'maid' ? spec.armLen * (state.gender === 'male' ? .34 : .10) : ['tshirt','dress','goat','polo'].includes(state.shirt) ? spec.armLen * 0.35 : (state.shirt === 'blouse' ? spec.armLen * .48 : spec.armLen * 0.88);
-          roundRect(ctx, -spec.armW / 2 - 2, -2, spec.armW + 4, sleeveLen, 7);
-          ctx.fill();
+          ctx.save();ctx.translate(0,-2);
+          TetChibi.limb(ctx,spec.armW+4,sleeveLen,jacket ? state.outerColor : state.shirtColor);
+          ctx.restore();
           if (state.shirt === 'vest') {
             ctx.fillStyle = '#FFFFFF';
             roundRect(ctx, -spec.armW / 2 - 1, sleeveLen - 3, spec.armW + 2, 7, 3);
@@ -1521,14 +1350,7 @@
           ctx.stroke();
         }
 
-        // Cute Play Together mitten hand with thumb
-        ctx.fillStyle = state.skin;
-        ctx.beginPath();
-        ctx.arc(0, spec.armLen, spec.armW * 0.62, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(-side * spec.armW * 0.48, spec.armLen - 2, spec.armW * 0.32, 0, Math.PI * 2);
-        ctx.fill();
+        TetChibi.hand(ctx,side,spec.armW,spec.armLen,state.skin);
 
         // Handheld Prop in left (side === -1) or right (side === 1) hand
         const handKey = side === -1 ? 'left' : 'right';
@@ -1642,26 +1464,10 @@
 
       // === TORSO / SHIRT ===
       ctx.save();
-      ctx.fillStyle = ['evening','qipao','eveningTop'].includes(state.shirt) ? state.skin : state.shirtColor;
-      ctx.strokeStyle = state.shirtColor === '#FFFFFF' ? '#E5DCCB' : 'rgba(42,29,23,0.16)';
-      ctx.lineWidth = 2;
-      if (state.body === 'buff') {
-        // Iconic wide V-taper muscular Play Together torso
-        ctx.beginPath();
-        ctx.moveTo(px - spec.shoulderW / 2, shoulderY + 6);
-        ctx.quadraticCurveTo(px, shoulderY - 8, px + spec.shoulderW / 2, shoulderY + 6);
-        ctx.quadraticCurveTo(px + spec.shoulderW * 0.56, shoulderY + spec.torsoH * 0.45, px + spec.waistW / 2, hipY + 2);
-        ctx.lineTo(px - spec.waistW / 2, hipY + 2);
-        ctx.quadraticCurveTo(px - spec.shoulderW * 0.56, shoulderY + spec.torsoH * 0.45, px - spec.shoulderW / 2, shoulderY + 6);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      } else {
-        roundRect(ctx, px - spec.shoulderW / 2, shoulderY, spec.shoulderW, spec.torsoH + 2, 14);
-        ctx.fill();
-        ctx.stroke();
+      TetChibi.torso(ctx,px,shoulderY,spec,['evening','qipao','eveningTop'].includes(state.shirt)?state.skin:state.shirtColor,state.element);
+      if (['tank','tshirt','hoodie','polo','dressShirt','goat'].includes(state.shirt)) {
+        TetChibi.seams(ctx,px,shoulderY,spec,state.shirtColor);
       }
-
       // Ao Dai Tet decorative flap & golden coin medallion
       if (state.gender === 'female' && ['aodai','evening','qipao','office','blouse','eveningTop'].includes(state.shirt)) {
         // Detailed female garments are drawn after the neck.
@@ -1854,33 +1660,7 @@
         ctx.restore();
 
       } else {
-        ctx.fillStyle = state.skin;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, spec.headR, spec.headR * 0.94, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Play Together classic cute face
-        ctx.fillStyle = '#2A1D17';
-        ctx.beginPath();
-        ctx.arc(-16, -2, 6, 0, Math.PI * 2);
-        ctx.arc(16, -2, 6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath();
-        ctx.arc(-14, -4, 2, 0, Math.PI * 2);
-        ctx.arc(18, -4, 2, 0, Math.PI * 2);
-        ctx.fill();
-        // Big smile
-        ctx.fillStyle = '#FFFFFF';
-        ctx.strokeStyle = '#2A1D17';
-        ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        ctx.moveTo(-14, 12);
-        ctx.quadraticCurveTo(0, 16, 14, 12);
-        ctx.quadraticCurveTo(0, 28, -14, 12);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        TetChibi.face(ctx,spec.headR,state.skin);
       }
 
       if (hairStyle !== 'short') {
@@ -1925,14 +1705,15 @@
       drawArm(-1, armL);
       drawArm(1, armR);
 
+      if (turning) ctx.restore();
       ctx.restore();
       ctx.restore();
     }
 
     let rafId = null;
     function loop(ts) {
-      drawCharacter(ts / 1000, turntable && turntable.isActive());
       if (turntable) turntable.render(ts);
+      drawCharacter(ts / 1000, turntable && turntable.isActive(), turntable ? turntable.getAngle() : 0);
       rafId = requestAnimationFrame(loop);
     }
 
@@ -1941,19 +1722,20 @@
       resizeCanvas();
       renderSwatches();
       syncButtons();
-      turntable = TetTurntable.bind(canvas,document.getElementById('turnCanvas'),()=>state,()=>turnLayout);
+      turntable = TetTurntable.bind();
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(loop);
     };
   </script>
-<script src="js/tet-face.js"></script>
+<script src="js/tet-face.js?v=2"></script>
 <script src="js/studio-wardrobe.js?v=6"></script>
 <script src="js/studio-female-clothes.js?v=1"></script>
 <script src="js/studio-male-clothes.js?v=1"></script>
 <script src="js/studio-maid.js?v=1"></script>
-<script src="js/studio-turntable.js?v=2"></script>
-<script src="js/studio-hair.js?v=6"></script>
-<script src="js/studio-integration.js?v=5"></script></body>
+<script src="js/studio-chibi.js?v=1"></script>
+<script src="js/studio-turntable.js?v=3"></script>
+<script src="js/studio-hair.js?v=7"></script>
+<script src="js/studio-integration.js?v=6"></script></body>
 </html>
 
 

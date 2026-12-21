@@ -124,10 +124,10 @@
     ctx.save();ctx.clip();ctx.lineCap='round';
     for (const side of [-1,1]) {
       ctx.save();ctx.scale(side,1);
-      for(let i=0;i<5;i++) {
-        ctx.beginPath();ctx.moveTo(.025+i*.055,-1.13+i*.025);
-        ctx.quadraticCurveTo(.54+i*.08,-1.05,.92,-.30-i*.09);
-        ctx.strokeStyle=i%2 ? '#99694b' : '#44291e';ctx.lineWidth=.023;ctx.stroke();
+      for(let i=0;i<3;i++) {
+        ctx.beginPath();ctx.moveTo(.07+i*.13,-1.13+i*.035);
+        ctx.quadraticCurveTo(.56+i*.08,-1.03,.92,-.30-i*.17);
+        ctx.strokeStyle='rgba(184,133,95,.35)';ctx.lineWidth=.035;ctx.stroke();
       }
       ctx.restore();
     }
@@ -182,8 +182,8 @@
     base.addColorStop(0,'#363238');base.addColorStop(.38,'#1e1c20');
     base.addColorStop(1,'#100f13');ctx.fillStyle=base;ctx.fill();
     ctx.save();ctx.clip();
-    for (let i=0;i<9;i++) {
-      const x=-.82+i*.145, y=-.68-Math.sin(i/8*Math.PI)*.12;
+      for (let i=0;i<5;i++) {
+        const x=-.82+i*.29, y=-.68-Math.sin(i/4*Math.PI)*.12;
       const topX=x+.43, topY=-1.38+Math.abs(x+.03)*.20;
       ctx.beginPath();ctx.moveTo(x,y);
       ctx.bezierCurveTo(x-.02,y-.26,topX-.21,topY+.01,topX,topY);
@@ -194,9 +194,9 @@
       ctx.strokeStyle=i%3===0 ? '#62565a' : '#494047';
       ctx.lineWidth=.018;ctx.lineCap='round';ctx.stroke();
     }
-    for (let i=0;i<5;i++) {
-      const y=-.94+i*.092;
-      ctx.beginPath();ctx.moveTo(.51+i*.034,y);
+    for (let i=0;i<3;i++) {
+      const y=-.94+i*.15;
+      ctx.beginPath();ctx.moveTo(.51+i*.05,y);
       ctx.quadraticCurveTo(.81,y+.03,.96,y+.25);
       ctx.strokeStyle=i%2 ? '#393237' : '#50434a';ctx.lineWidth=.018;ctx.stroke();
     }
@@ -264,13 +264,13 @@
     shade.addColorStop(1,'#241813');ctx.fillStyle=shade;ctx.fill();
     ctx.save();ctx.clip();ctx.lineCap='round';
     // Curved, tapered-looking highlights follow the direction of each cut.
-    for (let i=0;i<12;i++) {
-      const x=-.90+i*.155;
+    for (let i=0;i<5;i++) {
+      const x=-.85+i*.37;
       const sweep=style==='ivy' ? -.27 : -.16;
       const startY=-1.12+Math.abs(x)*.19;
       const endY=style==='ivy' ? -.76 : -.49+(i%3)*.045;
-      ctx.strokeStyle=i%3===0 ? '#866047' : '#644332';
-      ctx.lineWidth=i%3===0 ? .034 : .022;
+      ctx.strokeStyle='rgba(177,128,91,.40)';
+      ctx.lineWidth=.032;
       ctx.beginPath();ctx.moveTo(x+.12,startY);
       ctx.bezierCurveTo(x+.18,startY+.08,x+sweep+.12,endY-.12,x+sweep,endY);
       ctx.stroke();

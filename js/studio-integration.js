@@ -105,6 +105,9 @@
     document.getElementById('faceProcessStatus').textContent = '';
     const gender = element === 'fire' ? 'male' : 'female';
     Object.assign(state, structuredClone(defaults), {element, gender, hairStyle: defaultHair(gender)});
+    if (element === 'water') {
+      Object.assign(state,{shirtColor:'#26778A',pantsColor:'#284858',shoeColor:'#263B48'});
+    }
     faceLoaded = false; faceImg = new Image();
     for (const hand of ['left','right']) {
       const c = appliedCanvases[hand]; c.getContext('2d').clearRect(0,0,c.width,c.height);
@@ -125,7 +128,8 @@
         let face = data.face;
         if (face.startsWith('data:image/jpeg')) {
           const blob = await (await fetch(face)).blob();
-          face = (await TetFace.prepare(blob)).dataUrl;
+          const result = await TetFace.prepare(blob);
+          if (result.dataUrl) face = result.dataUrl;
         }
         faceImg = await imageFrom(face); faceLoaded = true;
         const preview = document.getElementById('faceCutPreview'); preview.src = face; preview.hidden = false;
