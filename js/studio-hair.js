@@ -96,20 +96,50 @@
     }
     ctx.restore();
   }
+  // Swept-back side part with a raised front, exposed forehead and short temples.
+  function sidePartFront(ctx) {
+    ctx.beginPath();ctx.moveTo(-.96,-.26);
+    ctx.bezierCurveTo(-1.02,-.48,-1.02,-.83,-.83,-1.04);
+    ctx.bezierCurveTo(-.65,-1.31,-.34,-1.43,.02,-1.38);
+    ctx.bezierCurveTo(.34,-1.39,.66,-1.25,.82,-1.06);
+    ctx.bezierCurveTo(1.02,-.89,1.03,-.55,.94,-.25);
+    ctx.quadraticCurveTo(.85,-.39,.76,-.62);
+    ctx.quadraticCurveTo(.66,-.79,.48,-.82);
+    ctx.bezierCurveTo(.17,-.79,-.23,-.83,-.53,-.73);
+    ctx.quadraticCurveTo(-.77,-.65,-.84,-.39);
+    ctx.lineTo(-.89,-.24);ctx.closePath();
+    const base=ctx.createLinearGradient(-.25,-1.4,.12,-.25);
+    base.addColorStop(0,'#363238');base.addColorStop(.38,'#1e1c20');
+    base.addColorStop(1,'#100f13');ctx.fillStyle=base;ctx.fill();
+    ctx.save();ctx.clip();
+    for (let i=0;i<9;i++) {
+      const x=-.82+i*.145, y=-.68-Math.sin(i/8*Math.PI)*.12;
+      const topX=x+.43, topY=-1.38+Math.abs(x+.03)*.20;
+      ctx.beginPath();ctx.moveTo(x,y);
+      ctx.bezierCurveTo(x-.02,y-.26,topX-.21,topY+.01,topX,topY);
+      ctx.bezierCurveTo(topX-.20,topY+.10,x+.09,y-.20,x,y);
+      ctx.fillStyle=i%2 ? '#2d292d' : '#383238';ctx.fill();
+      ctx.beginPath();ctx.moveTo(x+.02,y-.04);
+      ctx.bezierCurveTo(x+.03,y-.26,topX-.19,topY+.04,topX-.03,topY+.03);
+      ctx.strokeStyle=i%3===0 ? '#62565a' : '#494047';
+      ctx.lineWidth=.018;ctx.lineCap='round';ctx.stroke();
+    }
+    for (let i=0;i<5;i++) {
+      const y=-.94+i*.092;
+      ctx.beginPath();ctx.moveTo(.51+i*.034,y);
+      ctx.quadraticCurveTo(.81,y+.03,.96,y+.25);
+      ctx.strokeStyle=i%2 ? '#393237' : '#50434a';ctx.lineWidth=.018;ctx.stroke();
+    }
+    ctx.restore();
+    // A single loose strand at the left temple.
+    ctx.beginPath();ctx.moveTo(-.66,-.82);
+    ctx.bezierCurveTo(-.77,-.69,-.76,-.51,-.68,-.40);
+    ctx.strokeStyle='#201b20';ctx.lineWidth=.025;ctx.lineCap='round';ctx.stroke();
+  }
   // Separate silhouettes keep the cuts recognizable at the small game scale.
   function maleFront(ctx, style) {
+    if (style==='sidepart') { sidePartFront(ctx); return; }
     const shapes = {
-      sidepart: () => {
-        ctx.moveTo(-.99,-.34);
-        ctx.bezierCurveTo(-1.05,-.73,-.84,-1.00,-.48,-1.08);
-        ctx.bezierCurveTo(-.15,-1.26,.38,-1.20,.70,-1.00);
-        ctx.bezierCurveTo(.98,-.85,1.02,-.61,.96,-.35);
-        ctx.quadraticCurveTo(.80,-.46,.70,-.72);
-        ctx.quadraticCurveTo(.53,-.87,.38,-.91);
-        ctx.bezierCurveTo(.18,-.63,-.17,-.52,-.55,-.49);
-        ctx.quadraticCurveTo(-.74,-.42,-.82,-.29);
-        ctx.lineTo(-.89,-.52);
-      },
       layer: () => {
         ctx.moveTo(-.97,-.31);
         ctx.bezierCurveTo(-1.04,-.63,-.93,-.91,-.68,-1.04);
@@ -166,7 +196,7 @@
     // Curved, tapered-looking highlights follow the direction of each cut.
     for (let i=0;i<12;i++) {
       const x=-.90+i*.155;
-      const sweep=style==='sidepart' ? -.40 : style==='ivy' ? -.27 : -.16;
+      const sweep=style==='ivy' ? -.27 : -.16;
       const startY=-1.12+Math.abs(x)*.19;
       const endY=style==='ivy' ? -.76 : -.49+(i%3)*.045;
       ctx.strokeStyle=i%3===0 ? '#866047' : '#644332';
@@ -174,11 +204,6 @@
       ctx.beginPath();ctx.moveTo(x+.12,startY);
       ctx.bezierCurveTo(x+.18,startY+.08,x+sweep+.12,endY-.12,x+sweep,endY);
       ctx.stroke();
-    }
-    if (style==='sidepart') {
-      ctx.strokeStyle='#a07855';ctx.lineWidth=.032;
-      ctx.beginPath();ctx.moveTo(.48,-1.07);
-      ctx.quadraticCurveTo(.32,-.99,.27,-.83);ctx.stroke();
     }
     ctx.restore();
   }
