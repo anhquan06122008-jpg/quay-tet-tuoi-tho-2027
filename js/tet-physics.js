@@ -26,8 +26,10 @@
     if(!dt)return b;
     const support=b.grounded&&solids.find(s=>overlapX(b,s)&&Math.abs(b.y+b.h-s.y)<1.5);
     const jumping=!!(input.jump&&b.grounded);
-    b.vx=(Number(!!input.right)-Number(!!input.left))*CONFIG.speed;
+    b.crouching=!!(input.down&&b.grounded&&!jumping);
+    b.vx=(Number(!!input.right)-Number(!!input.left))*CONFIG.speed*(b.crouching?0.55:1);
     if(jumping)b.vy=-CONFIG.jump;
+    if(input.down&&!b.grounded&&b.vy>0)b.vy=Math.max(b.vy,520);
     b.vy+=CONFIG.gravity*dt;
     if(support&&!jumping){
       const others=solids.filter(s=>s!==support);

@@ -378,6 +378,7 @@
 
     const state = {
       element: 'fire',      // 'fire' | 'water'
+      gender: 'male',
       body: 'slim',         // 'slim' | 'buff' | 'classic'
       skin: '#F7C191',
       faceMode: 'cartoon',    // 'photo' | 'cartoon'
@@ -817,7 +818,7 @@
     document.getElementById('btnStylePopout').addEventListener('click', () => { state.faceStyle = 'popout'; state.faceMode = 'photo'; syncButtons(); });
     document.getElementById('btnStyleCircle').addEventListener('click', () => { state.faceStyle = 'circle'; state.faceMode = 'photo'; syncButtons(); });
 
-    let sourceFaceFile = null, sourceFaceUrl = null, faceRequest = 0;
+    let sourceFaceFile = null, sourceFaceUrl = null, faceRequest = 0, faceProcessing = false;
     function showFaceCut(result) {
       const preview = document.getElementById('faceCutPreview');
       preview.src = result.dataUrl; preview.hidden = false;
@@ -830,6 +831,7 @@
       if (!file) return;
       sourceFaceFile = file;
       const request = ++faceRequest;
+      faceProcessing = true;
       try {
         showToast('Đang tải mô hình và tách khuôn mặt…');
         const result = await TetFace.prepare(file);
@@ -846,12 +848,14 @@
         document.getElementById('faceManual').open = !result.detected;
         showToast(result.detected ? 'Đã tách khuôn mặt trong suốt bằng MediaPipe.' : 'Chưa xác định được một mặt. Hãy chỉnh vùng cắt thủ công.');
       } catch (error) { showToast(error.message); }
+      finally { if (request === faceRequest) faceProcessing = false; }
       e.target.value = '';
     });
     document.getElementById('applyFaceCrop').addEventListener('click', async () => {
       if (!sourceFaceFile) { showToast('Hãy tải ảnh trước.'); return; }
       const value = id => Number(document.getElementById(id).value) / 100;
       const request = ++faceRequest;
+      faceProcessing = true;
       try {
         const result = await TetFace.prepare(sourceFaceFile, { manual: true,
           crop: { x: value('cropX'), y: value('cropY'), zoom: value('cropZoom') } });
@@ -860,10 +864,11 @@
         loadFaceImage(result.dataUrl); state.faceMode = 'photo'; state.faceStyle = 'popout';
         syncButtons(); showToast('Đã áp dụng vùng cắt thủ công.');
       } catch (error) { showToast(error.message); }
+      finally { if (request === faceRequest) faceProcessing = false; }
     });
 
     document.getElementById('btnResetPhoto').addEventListener('click', () => {
-      sourceFaceFile = null; faceRequest++;
+      sourceFaceFile = null; faceRequest++; faceProcessing = false;
       if (sourceFaceUrl) URL.revokeObjectURL(sourceFaceUrl);
       sourceFaceUrl = null;
       for (const id of ['faceSourcePreview','faceCutPreview']) {
@@ -1525,6 +1530,14 @@
       // Draw element fire/water crown behind upper head
       drawElementCrown(ctx, 0, 0, spec.headR, t);
 
+      // A selectable hairstyle stays independent of the elemental crown and outfit.
+      if (state.gender === 'female') {
+        ctx.fillStyle = '#473047';
+        ctx.beginPath();
+        ctx.ellipse(0, 9, spec.headR * 1.04, spec.headR * 1.12, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       // Ears (tucked naturally behind cheeks in popout mode)
       const earX = spec.headR * (state.faceMode === 'photo' && state.faceStyle === 'popout' ? 0.78 : 0.98);
       ctx.fillStyle = state.skin;
@@ -1606,6 +1619,15 @@
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+      }
+
+      if (state.gender === 'male') {
+        ctx.fillStyle = '#473047';
+        ctx.beginPath();
+        ctx.moveTo(-spec.headR * .86, -spec.headR * .48);
+        ctx.quadraticCurveTo(-spec.headR * .3, -spec.headR * 1.12, spec.headR * .82, -spec.headR * .53);
+        ctx.quadraticCurveTo(0, -spec.headR * .72, -spec.headR * .86, -spec.headR * .48);
+        ctx.fill();
       }
 
       // Cool Sunglasses accessory (scales & moves with head)

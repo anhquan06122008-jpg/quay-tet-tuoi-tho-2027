@@ -70,6 +70,11 @@ const sandbox = {
     setItem: (k, v) => storage.set(k, String(v)),
     removeItem: k => storage.delete(k)
   },
+  sessionStorage: {
+    getItem: k => storage.get('session:' + k) || null,
+    setItem: (k, v) => storage.set('session:' + k, String(v)),
+    removeItem: k => storage.delete('session:' + k)
+  },
   Image: class {},
   requestAnimationFrame() {},
   setInterval: () => 1,
@@ -149,7 +154,7 @@ assert.equal(saved.unlocked, 1, 'Clearing room 1 must unlock room 2');
 assert.equal(saved.rooms[0].done, true, 'Room 1 must be marked completed');
 
 // 2P mode simultaneous movement
-g.setCoop(true);
+assert.equal(g.getState().coop, true, 'Two players are always enabled');
 g.loadRoom(0, true);
 const fx0 = g.getState().players[0].x;
 const wx0 = g.getState().players[1].x;
@@ -161,4 +166,48 @@ g.press('ArrowRight', false);
 assert.ok(g.getState().players[0].x > fx0, '2P: Fire moves right');
 assert.ok(g.getState().players[1].x > wx0, '2P: Water moves right');
 
-console.log('PASS: 20 rooms/5 worlds, physics, jump, water hazard death, switch->gate->win, save persistence, 2P mode');
+// Only the matching element activates a lever, without an interaction key.
+g.loadRoom(0, true);
+const leverState = g.getState();
+const lever = leverState.room.switches.find(s => s.kind === 'lever');
+const fire = leverState.players[0], water = leverState.players[1];
+water.x = lever.x - water.w / 2;
+water.y = lever.y - water.h;
+g.stepSimulation(1 / 60);
+assert.equal(lever.on, false, 'Wrong element cannot activate lever');
+water.x = 108;
+water.y = leverState.room.floor - water.h;
+fire.x = lever.x - fire.w / 2;
+fire.y = lever.y - fire.h;
+g.stepSimulation(1 / 60);
+assert.equal(lever.on, true, 'Matching element activates lever automatically');
+for (let i = 0; i < 10; i++) g.stepSimulation(1 / 60);
+assert.equal(lever.on, true, 'Lever stays on while standing nearby');
+
+// Pause freezes the simulation and resume keeps its state.
+g.pauseGame();
+const pausedTime = g.getState().time, pausedX = fire.x;
+g.press('KeyD', true);
+for (let i = 0; i < 20; i++) g.stepSimulation(1 / 60);
+assert.equal(g.getState().time, pausedTime);
+assert.equal(fire.x, pausedX);
+g.press('KeyD', false);
+g.resumeGame();
+assert.equal(g.getState().mode, 'playing');
+assert.equal(g.getState().time, pausedTime);
+
+// A studio visit restores the room, player positions and switch state.
+sandbox.sessionStorage.setItem('tet-puzzle-session-v2', JSON.stringify({
+  roomIndex: 0, room: leverState.room, players: leverState.players,
+  time: pausedTime, gemCount: 0, gateOpen: false, gateOffset: 0, liftDir: -1
+}));
+g.loadRoom(1, true);
+assert.equal(g.restoreSession(), true);
+assert.equal(g.getState().mode, 'paused');
+assert.equal(g.getState().roomIndex, 0);
+assert.equal(g.getState().players[0].x, pausedX);
+assert.equal(g.getState().room.switches.find(s => s.kind === 'lever').on, true);
+g.resumeGame();
+assert.equal(g.getState().mode, 'playing');
+
+console.log('PASS: rooms, physics, hazards, automatic switches, two players, pause and session restore');

@@ -1,66 +1,163 @@
-// Connect the original character studio to the game without embedding a frame.
-(function(){
+// Keep independent character drafts and hand their rendered sprites to the game.
+(function () {
   'use strict';
-  const bar=document.createElement('section');
-  bar.style.cssText='position:relative;margin:18px auto;padding:16px;max-width:900px;background:#fff8e8;color:#2a1d17;border:2px solid #aa6c28;border-radius:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;z-index:10';
-  const status=document.createElement('p');status.setAttribute('role','status');status.style.cssText='width:100%;margin:4px 0';
-  const note=document.createElement('p');note.style.cssText='width:100%;margin:4px 0';note.textContent='Ảnh chỉ được xử lý trên thiết bị. Khi lưu, ảnh mặt đang dùng và hình nhân vật được lưu trong trình duyệt này.';
-  function button(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='background:#a72a30;color:white;border:0;padding:10px 14px;border-radius:8px;font-weight:bold;cursor:pointer';b.onclick=fn;bar.append(b);}
-  function snapshot(){
-    const out=document.createElement('canvas');out.width=120;out.height=160;
-    out.getContext('2d').drawImage(canvas,canvas.width*.15,canvas.height*.03,canvas.width*.70,canvas.height*.91,0,0,120,160);
+  const params = new URLSearchParams(location.search);
+  const editing = params.get('return') === 'game' && params.get('mode') === 'edit';
+  const defaults = structuredClone(state);
+  const bar = document.createElement('section');
+  bar.style.cssText = 'position:relative;margin:12px auto;padding:16px;max-width:900px;background:#fff8e8;color:#2a1d17;border:2px solid #aa6c28;border-radius:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;z-index:10';
+  const status = document.createElement('p');
+  status.setAttribute('role', 'status');
+  status.style.cssText = 'width:100%;margin:4px 0';
+  const heading = document.createElement('strong');
+  heading.textContent = 'Xưởng nhân vật · Hai người chơi';
+  heading.style.width = '100%';
+  bar.append(heading);
+  function button(label, fn) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = label;
+    b.style.cssText = 'background:#a72a30;color:white;border:0;padding:10px 14px;border-radius:8px;font-weight:bold;cursor:pointer';
+    b.onclick = fn; bar.append(b); return b;
+  }
+  const genderLabel = document.createElement('span');
+  genderLabel.textContent = 'Giới tính nhân vật:';
+  const genderGroup = document.createElement('div');
+  genderGroup.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap';
+  genderGroup.append(genderLabel);
+  const genderButtons = {};
+  const elementButtons = {};
+  function syncGender() {
+    for (const [value, b] of Object.entries(elementButtons)) {
+      b.setAttribute('aria-pressed', String(state.element === value));
+      b.style.background = state.element === value ? '#147d73' : '#66534b';
+    }
+    for (const [value, b] of Object.entries(genderButtons)) {
+      b.setAttribute('aria-pressed', String(state.gender === value));
+      b.style.background = state.gender === value ? '#147d73' : '#66534b';
+    }
+  }
+  for (const [value, label] of [['male', 'Nam'], ['female', 'Nữ']]) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = label;
+    b.style.cssText = 'color:white;border:0;padding:8px 14px;border-radius:8px;cursor:pointer';
+    b.onclick = () => { state.gender = value; syncGender(); drawCharacter(performance.now()/1000); };
+    genderButtons[value] = b; genderGroup.append(b);
+  }
+  function snapshot() {
+    const out = document.createElement('canvas'); out.width = 120; out.height = 160;
+    out.getContext('2d').drawImage(canvas, canvas.width*.15, canvas.height*.03, canvas.width*.70, canvas.height*.91, 0, 0, 120, 160);
     return out.toDataURL('image/png');
   }
-  function store(){
-    if(state.faceMode==='photo'&&!faceLoaded){status.textContent='Hãy tải và đợi ảnh hiển thị hoặc chọn mặt hoạt hình.';return false;}
-    const anim=state.anim,frames={};
-    try{
-      for(const a of ['idle','run','jump','win']){state.anim=a;drawCharacter(performance.now()/1000);frames[a]=snapshot();}
-      const props={};
-      for(const hand of ['left','right'])if(state.hands[hand].hasCustom)props[hand]=appliedCanvases[hand].toDataURL('image/png');
-      const data={config:structuredClone(state),frames,face:state.faceMode==='photo'?faceImg.src:null,props};
-      localStorage.setItem('tet-puzzle-'+state.element,JSON.stringify(data));
-      status.textContent='Đã lưu Bé '+(state.element==='fire'?'Lửa':'Nước')+' trên trình duyệt này.';return true;
-    }catch(e){status.textContent='Không thể lưu. Bộ nhớ trình duyệt có thể đã đầy.';return false;}
-    finally{state.anim=anim;drawCharacter(performance.now()/1000);}
+  function store(silent = false) {
+    if (faceProcessing) { status.textContent = 'Hãy đợi xử lý ảnh hoàn tất.'; return false; }
+    if (state.faceMode === 'photo' && !faceLoaded) {
+      status.textContent = 'Hãy đợi ảnh hiển thị hoặc chọn mặt hoạt hình.'; return false;
+    }
+    const anim = state.anim, frames = {};
+    try {
+      for (const a of ['idle','run','jump','win']) {
+        state.anim = a; drawCharacter(performance.now()/1000); frames[a] = snapshot();
+      }
+      const props = {};
+      for (const hand of ['left','right']) if (state.hands[hand].hasCustom) props[hand] = appliedCanvases[hand].toDataURL('image/png');
+      const data = {config: structuredClone(state), frames, face: state.faceMode === 'photo' ? faceImg.src : null, props};
+      data.config.anim = anim;
+      localStorage.setItem('tet-puzzle-' + state.element, JSON.stringify(data));
+      if (!silent) status.textContent = 'Đã lưu ' + (state.element === 'fire' ? 'Lửa' : 'Nước') + ' trên trình duyệt này.';
+      return true;
+    } catch {
+      status.textContent = 'Không thể lưu. Bộ nhớ trình duyệt có thể đã đầy.'; return false;
+    } finally { state.anim = anim; drawCharacter(performance.now()/1000); }
   }
-  async function restore(element){
-    try{
-      const raw=localStorage.getItem('tet-puzzle-'+element);
-      if(!raw){status.textContent='Chưa có nhân vật đã lưu cho hệ này.';return;}
-      const data=JSON.parse(raw);Object.assign(state,data.config);state.element=element;
-      faceLoaded=false;
-      if(data.face){
-        let face=data.face;
-        // Earlier saves used opaque JPEG crops. Reprocess them locally on load.
-        if(face.startsWith('data:image/jpeg')){
-          const blob=await (await fetch(face)).blob();
-          const result=await TetFace.prepare(blob);face=result.dataUrl;
-          status.textContent=result.detected?'Đã tách lại mặt cũ. Hãy lưu để cập nhật.':'Hãy tải lại ảnh gốc để tách mặt chính xác.';
+  function reset(element) {
+    faceRequest++; faceProcessing = false; sourceFaceFile = null;
+    if (sourceFaceUrl) URL.revokeObjectURL(sourceFaceUrl);
+    sourceFaceUrl = null;
+    for (const id of ['faceSourcePreview','faceCutPreview']) {
+      const preview = document.getElementById(id); preview.removeAttribute('src'); preview.hidden = true;
+    }
+    document.getElementById('faceProcessStatus').textContent = '';
+    Object.assign(state, structuredClone(defaults), {element, gender: element === 'fire' ? 'male' : 'female'});
+    faceLoaded = false; faceImg = new Image();
+    for (const hand of ['left','right']) {
+      const c = appliedCanvases[hand]; c.getContext('2d').clearRect(0,0,c.width,c.height);
+    }
+  }
+  function imageFrom(src) {
+    return new Promise((resolve,reject) => { const img = new Image(); img.onload=()=>resolve(img); img.onerror=reject; img.src=src; });
+  }
+  async function restore(element) {
+    reset(element);
+    const raw = localStorage.getItem('tet-puzzle-' + element);
+    if (raw) {
+      const data = JSON.parse(raw);
+      Object.assign(state, data.config, {element, gender: data.config.gender || (element === 'fire' ? 'male' : 'female')});
+      if (data.face) {
+        let face = data.face;
+        if (face.startsWith('data:image/jpeg')) {
+          const blob = await (await fetch(face)).blob();
+          face = (await TetFace.prepare(blob)).dataUrl;
         }
-        await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{faceImg=img;faceLoaded=true;resolve();};img.onerror=reject;img.src=face;});
+        faceImg = await imageFrom(face); faceLoaded = true;
+        const preview = document.getElementById('faceCutPreview'); preview.src = face; preview.hidden = false;
       }
-      for(const hand of ['left','right']){
-        const c=appliedCanvases[hand],cx=c.getContext('2d');cx.clearRect(0,0,c.width,c.height);
-        if(data.props?.[hand])await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{cx.drawImage(img,0,0,c.width,c.height);resolve();};img.onerror=reject;img.src=data.props[hand];});
+      for (const hand of ['left','right']) if (data.props?.[hand]) {
+        const c = appliedCanvases[hand]; c.getContext('2d').drawImage(await imageFrom(data.props[hand]),0,0,c.width,c.height);
       }
-      syncButtons();if(!status.textContent)status.textContent='Đã tải nhân vật đã lưu.';
-    }catch(e){status.textContent='Không đọc được nhân vật đã lưu.';}
+    }
+    syncButtons(); syncGender(); drawCharacter(performance.now()/1000);
   }
-  button('Lưu nhân vật',store);
-  button('Lưu & bắt đầu chơi',()=>{if(store())location.href='lua-nuoc-ai.html';});
-  button('Tải Bé Lửa',()=>restore('fire'));button('Tải Bé Nước',()=>restore('water'));
-  button('Về game',()=>{location.href='lua-nuoc-ai.html';});
-  for(const element of ['fire','water'])button('Xóa bản lưu '+(element==='fire'?'Lửa':'Nước'),()=>{
-    if(!confirm('Xóa nhân vật và ảnh mặt đã lưu trên trình duyệt này?'))return;
-    try{localStorage.removeItem('tet-puzzle-'+element);status.textContent='Đã xóa bản lưu.';}catch(e){status.textContent='Không thể xóa bản lưu.';}
+  let busy = false;
+  async function switchTo(element) {
+    if (busy || element === state.element) return;
+    if (!store(true)) return;
+    busy = true;
+    try { await restore(element); status.textContent = 'Đang chỉnh ' + (element === 'fire' ? 'Lửa.' : 'Nước.'); }
+    catch { reset(element); syncButtons(); syncGender(); status.textContent = 'Không đọc được bản lưu. Đã mở nhân vật mặc định.'; }
+    finally { busy = false; }
+  }
+  document.querySelectorAll('.el-btn').forEach(b => b.addEventListener('click', e => {
+    e.preventDefault(); e.stopImmediatePropagation(); switchTo(b.dataset.element);
+  }, true));
+  for (const [element, label] of [['fire','Lửa'], ['water','Nước']]) {
+    const b = button(label, () => switchTo(element));
+    elementButtons[element] = b;
+  }
+  button('Lưu nhân vật', () => { if (!busy) store(); });
+  button(editing ? 'Lưu và về sảnh' : 'Lưu & bắt đầu chơi', async () => {
+    if (busy || !store()) return;
+    const current = state.element, other = current === 'fire' ? 'water' : 'fire';
+    busy = true;
+    try {
+      if (!localStorage.getItem('tet-puzzle-' + other)) {
+        await restore(other);
+        if (!store(true)) throw new Error('save');
+      }
+      location.href = 'lua-nuoc-ai.html?' + (editing ? 'resume=1' : 'start=1');
+    } catch {
+      status.textContent = 'Chưa lưu được cả hai nhân vật. Hãy kiểm tra bộ nhớ trình duyệt.';
+      busy = false;
+    }
   });
-  if(parent!==window){
-    for(const element of ['fire','water'])button('Dùng trong đường đua · '+(element==='fire'?'Lửa':'Nước'),()=>{
-      state.element=element;syncButtons();drawCharacter(performance.now()/1000);
-      parent.postMessage({type:'tet-character',element,image:canvas.toDataURL('image/png')},location.origin==='null'?'*':location.origin);
-      status.textContent='Đã gửi hình vào đường đua.';
-    });
-  }
-  bar.append(note,status);document.body.append(bar);
+  bar.append(genderGroup);
+  for (const element of ['fire','water']) button('Xóa bản lưu ' + (element === 'fire' ? 'Lửa' : 'Nước'), () => {
+    if (!confirm('Xóa nhân vật và ảnh mặt đã lưu trên trình duyệt?')) return;
+    try {
+      localStorage.removeItem('tet-puzzle-' + element);
+      if (state.element === element) { reset(element); syncButtons(); syncGender(); }
+      status.textContent = 'Đã xóa bản lưu.';
+    } catch { status.textContent = 'Không thể xóa bản lưu.'; }
+  });
+  const note = document.createElement('p');
+  note.style.cssText = 'width:100%;margin:4px 0';
+  note.textContent = 'Chọn hệ Lửa hoặc Nước để chỉnh từng nhân vật. Ảnh mặt được xử lý trên thiết bị và lưu trong trình duyệt khi bạn lưu.';
+  bar.append(note,status);
+  document.body.prepend(bar);
+  syncGender();
+  window.addEventListener('load', async () => {
+    busy = true;
+    try { await restore('fire'); }
+    catch { reset('fire'); syncButtons(); syncGender(); status.textContent = 'Không đọc được bản lưu Lửa.'; }
+    finally { busy = false; }
+  });
 })();

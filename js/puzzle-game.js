@@ -10,12 +10,11 @@
     fireLeft: 'KeyA',
     fireRight: 'KeyD',
     fireJump: 'KeyW',
-    fireUse: 'KeyE',
+    fireDown: 'KeyS',
     waterLeft: 'ArrowLeft',
     waterRight: 'ArrowRight',
     waterJump: 'ArrowUp',
-    waterUse: 'Enter',
-    swap: 'Tab'
+    waterDown: 'ArrowDown'
   };
 
   const ACHIEVEMENTS = [
@@ -59,7 +58,7 @@
         ...base,
         ...parsed,
         rooms: parsed && typeof parsed.rooms === 'object' && parsed.rooms ? parsed.rooms : {},
-        keys: { ...DEFAULT_KEYS, ...(parsed && parsed.keys ? parsed.keys : {}) }
+        keys: Object.fromEntries(Object.entries(DEFAULT_KEYS).map(([key, value]) => [key, parsed?.keys?.[key] || value]))
       };
     } catch {
       return base;
@@ -99,8 +98,7 @@
   let room = null;
   let players = [];
   let mode = 'menu'; // 'menu' | 'playing' | 'paused' | 'won' | 'lost' | 'allclear'
-  let coop = false;
-  let active = 0; // 0 = fire, 1 = water
+  const coop = true;
   let time = 0;
   let gemCount = 0;
   let gateOpen = false;
@@ -109,17 +107,62 @@
   let acc = 0;
   let lastTs = 0;
   let elapsed = 0;
-  let swapCooldown = 0;
   let keyRebind = null;
+  const SESSION_KEY = 'tet-puzzle-session-v2';
+
+  function pauseGame() {
+    if (mode !== 'playing') return;
+    mode = 'paused';
+    pressed.clear();
+    jumpJustPressed.fire = jumpJustPressed.water = false;
+    for (const pad of Object.values(touchHeld)) for (const key of Object.keys(pad)) pad[key] = false;
+    Audio().update(false);
+    showOverlay('Sảnh chờ', 'Trò chơi đang tạm dừng. Hai bạn có thể chỉnh nhân vật rồi quay lại.', true);
+    syncHud();
+  }
+
+  function resumeGame() {
+    if (mode !== 'paused') return;
+    mode = 'playing';
+    hideOverlay();
+    Audio().init();
+    Audio().update(true);
+    syncHud();
+  }
+
+  function openStudio() {
+    if (mode !== 'paused') return;
+    try {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ roomIndex, room, players, time, gemCount, gateOpen, gateOffset, liftDir }));
+      location.href = 'studio.html?return=game&mode=edit';
+    } catch {
+      if ($('menuText')) $('menuText').textContent = 'Không thể lưu phiên chơi trong trình duyệt này.';
+    }
+  }
+
+  function restoreSession() {
+    try {
+      const raw = sessionStorage.getItem(SESSION_KEY);
+      if (!raw) return false;
+      const s = JSON.parse(raw);
+      if (!TetLevels.rooms[s.roomIndex] || !s.room || s.players?.length !== 2) return false;
+      ({ roomIndex, room, players, time, gemCount, gateOpen, gateOffset, liftDir } = s);
+      mode = 'paused';
+      showOverlay('Sảnh chờ', 'Nhân vật đã cập nhật. Tiếp tục phiên chơi khi sẵn sàng.', true);
+      syncHud();
+      syncTouchLayout();
+      sessionStorage.removeItem(SESSION_KEY);
+      return true;
+    } catch { return false; }
+  }
 
   const pressed = new Set();
-  const useJustPressed = { fire: false, water: false };
+  let poseCommand = '';
   const jumpJustPressed = { fire: false, water: false };
   const touchHeld = {
-    fire: { left: false, right: false, jump: false, use: false },
-    water: { left: false, right: false, jump: false, use: false }
+    fire: { left: false, right: false, jump: false, down: false },
+    water: { left: false, right: false, jump: false, down: false }
   };
-  let aiCmd = '';
   const particles = [];
 
   function spawnParticles(x, y, color, count, speed = 120) {
@@ -155,12 +198,9 @@
     gateOpen = false;
     gateOffset = 0;
     liftDir = -1;
-    active = 0;
-    swapCooldown = 0;
     acc = 0;
     pressed.clear();
-    useJustPressed.fire = false;
-    useJustPressed.water = false;
+    poseCommand = '';
     jumpJustPressed.fire = false;
     jumpJustPressed.water = false;
     if (startPlaying) {
@@ -181,6 +221,8 @@
     if (ov) ov.classList.remove('hidden');
     if ($('menuTitle')) $('menuTitle').textContent = title;
     if ($('menuText')) $('menuText').textContent = text;
+    const actions = $('lobbyActions');
+    if (actions) actions.classList.toggle('hidden', mode !== 'paused');
     const cb = $('continueButton');
     if (cb) {
       cb.textContent = continueLabel;
@@ -210,7 +252,7 @@
     const cl = $('clockLabel');
     if (cl) cl.textContent = formatClock(time);
     const al = $('actorLabel');
-    if (al) al.textContent = coop ? '2 Người' : (active === 0 ? 'Bé Lửa' : 'Bé Nước');
+    if (al) al.textContent = '2 Người';
     const sb = $('soundButton');
     if (sb) sb.textContent = save.soundEnabled ? '♪ Bật' : '♪ Tắt';
     const pb = $('pauseButton');
@@ -219,11 +261,7 @@
 
   function syncTouchLayout() {
     const waterPad = document.querySelector('[data-pad="water"]');
-    const swapBtn = $('touchSwap');
-    const padLabel = $('padLabel');
-    if (waterPad) waterPad.classList.toggle('hidden', !coop);
-    if (swapBtn) swapBtn.classList.toggle('hidden', coop);
-    if (padLabel) padLabel.textContent = coop ? 'Bé Lửa' : (active === 0 ? 'Bé Lửa' : 'Bé Nước');
+    if (waterPad) waterPad.classList.remove('hidden');
   }
 
   function keyLabel(code) {
@@ -257,39 +295,17 @@
     return { completedCount, totalGems, bestAnyTime, worldDone, raw: save };
   }
 
-  function toggleSwap() {
-    if (mode !== 'playing' || coop || swapCooldown > 0) return;
-    active = 1 - active;
-    swapCooldown = 0.25;
-    Audio().play('interact');
-    syncHud();
-    syncTouchLayout();
-  }
-
   function readInput(idx) {
     const el = idx === 0 ? 'fire' : 'water';
     const k = save.keys;
-    if (coop) {
-      const left = pressed.has(idx === 0 ? k.fireLeft : k.waterLeft) || touchHeld[el].left;
-      const right = pressed.has(idx === 0 ? k.fireRight : k.waterRight) || touchHeld[el].right;
-      const jump = jumpJustPressed[el] || touchHeld[el].jump;
-      const use = useJustPressed[el] || touchHeld[el].use;
-      jumpJustPressed[el] = false;
-      useJustPressed[el] = false;
-      return { left, right, jump, use };
-    }
-    if (idx !== active) {
-      return { left: false, right: false, jump: false, use: false };
-    }
-    const left = pressed.has(k.fireLeft) || pressed.has(k.waterLeft) || touchHeld.fire.left || aiCmd === 'a';
-    const right = pressed.has(k.fireRight) || pressed.has(k.waterRight) || touchHeld.fire.right || aiCmd === 'd';
-    const jump = jumpJustPressed.fire || jumpJustPressed.water || touchHeld.fire.jump || aiCmd === 'w';
-    const use = useJustPressed.fire || useJustPressed.water || touchHeld.fire.use;
-    jumpJustPressed.fire = false;
-    jumpJustPressed.water = false;
-    useJustPressed.fire = false;
-    useJustPressed.water = false;
-    return { left, right, jump, use };
+    const jump = jumpJustPressed[el] || touchHeld[el].jump;
+    jumpJustPressed[el] = false;
+    return {
+      left: pressed.has(idx === 0 ? k.fireLeft : k.waterLeft) || touchHeld[el].left || (idx === 0 && poseCommand === 'a'),
+      right: pressed.has(idx === 0 ? k.fireRight : k.waterRight) || touchHeld[el].right || (idx === 0 && poseCommand === 'd'),
+      down: pressed.has(idx === 0 ? k.fireDown : k.waterDown) || touchHeld[el].down,
+      jump
+    };
   }
 
   function buildSolids() {
@@ -316,7 +332,6 @@
     if (mode !== 'playing' || !room) return;
 
     time += dt;
-    swapCooldown = Math.max(0, swapCooldown - dt);
 
     // Move elevator smoothly between top and bottom
     const liftSpeed = 76;
@@ -408,8 +423,8 @@
           sw.on = true;
           Audio().play('switch');
           spawnParticles(sw.x, sw.y - 6, sw.element === 'fire' ? '#ffb74d' : '#67e8f9', 8, 80);
-        } else if (sw.kind === 'lever' && near && input.use) {
-          sw.on = !sw.on;
+        } else if (sw.kind === 'lever' && near && !sw.on) {
+          sw.on = true;
           Audio().play('switch');
           spawnParticles(sw.x, sw.y - 14, sw.element === 'fire' ? '#ffb74d' : '#67e8f9', 8, 80);
         }
@@ -555,18 +570,10 @@
     ctx.ellipse(0, 1, 14, 4, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Active pointer indicator in 1P mode
-    if (!coop && idx === active && mode === 'playing') {
-      ctx.fillStyle = '#ffd477';
-      ctx.beginPath();
-      ctx.moveTo(-6, -PH - 14 + Math.sin(elapsed * 6) * 2);
-      ctx.lineTo(6, -PH - 14 + Math.sin(elapsed * 6) * 2);
-      ctx.lineTo(0, -PH - 6 + Math.sin(elapsed * 6) * 2);
-      ctx.closePath();
-      ctx.fill();
-    }
+
 
     ctx.scale(p.face, 1);
+    if (p.crouching) ctx.scale(1, 0.75);
 
     const action=!p.grounded?'jump':Math.abs(p.vx)>5?'run':'idle';
     if (img && img.complete && img.naturalWidth > 0) {
@@ -714,7 +721,7 @@
           ctx.fillStyle = '#fff2d8';
           ctx.font = 'bold 11px sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText(sw.element === 'fire' ? 'E' : (coop ? '↵' : 'E'), sw.x, sw.y - 38);
+          ctx.fillText(sw.element === 'fire' ? 'LỬA' : 'NƯỚC', sw.x, sw.y - 38);
         }
       }
     }
@@ -844,12 +851,11 @@
         ['fireLeft', 'Bé Lửa · Trái'],
         ['fireRight', 'Bé Lửa · Phải'],
         ['fireJump', 'Bé Lửa · Nhảy'],
-        ['fireUse', 'Bé Lửa · Tương tác'],
+        ['fireDown', 'Bé Lửa · Cúi / rơi nhanh'],
         ['waterLeft', 'Bé Nước · Trái'],
         ['waterRight', 'Bé Nước · Phải'],
         ['waterJump', 'Bé Nước · Nhảy'],
-        ['waterUse', 'Bé Nước · Tương tác'],
-        ['swap', 'Đổi bạn (1 người)']
+        ['waterDown', 'Bé Nước · Cúi / rơi nhanh']
       ];
       for (const [field, label] of keyEntries) {
         const row = document.createElement('div');
@@ -885,8 +891,7 @@
         if (!confirm('Xóa toàn bộ tiến trình màn chơi trên trình duyệt?')) return;
         save = { unlocked: 0, rooms: {}, soundEnabled: save.soundEnabled, volume: save.volume, coopCleared: false, keys: { ...DEFAULT_KEYS } };
         persistSave();
-        loadRoom(0, false);
-        showOverlay('Đã đặt lại tiến trình', 'Chọn chế độ để bắt đầu lại.', false);
+        loadRoom(0, true);
         $('panelDialog').close();
       };
       actions.append(clearChar, resetAll);
@@ -895,29 +900,24 @@
   }
 
   function wireUI() {
-    if ($('soloButton')) $('soloButton').onclick = () => { coop = false; loadRoom(roomIndex, true); };
-    if ($('coopButton')) $('coopButton').onclick = () => { coop = true; loadRoom(roomIndex, true); };
+    if ($('headerLobby')) $('headerLobby').onclick = pauseGame;
+    if ($('studioButton')) $('studioButton').onclick = openStudio;
+    if ($('exitButton')) $('exitButton').onclick = () => {
+      try { sessionStorage.removeItem(SESSION_KEY); } catch {}
+      Audio().update(false);
+      location.href = 'index.html';
+    };
     if ($('levelsButton')) $('levelsButton').onclick = openLevels;
     if ($('achButton')) $('achButton').onclick = openAchievements;
     if ($('settingsButton')) $('settingsButton').onclick = openSettings;
     if ($('closePanel')) $('closePanel').onclick = () => { keyRebind = null; $('panelDialog').close(); };
+    if ($('panelDialog')) $('panelDialog').addEventListener('close', () => { keyRebind = null; });
     if ($('menuButton')) $('menuButton').onclick = () => {
-      mode = 'menu';
-      Audio().update(false);
-      showOverlay('Lửa Nước Đại Náo Năm Dê', 'Chọn chế độ chơi hoặc chọn màn để tiếp tục.', false);
-      syncHud();
+      if (mode === 'playing') pauseGame();
     };
     if ($('pauseButton')) $('pauseButton').onclick = () => {
-      if (mode === 'playing') {
-        mode = 'paused';
-        Audio().update(false);
-        showOverlay('Đã tạm dừng', 'Hai bạn đang nghỉ chân đón Tết.', true, 'Tiếp tục');
-      } else if (mode === 'paused') {
-        mode = 'playing';
-        hideOverlay();
-        Audio().update(true);
-      }
-      syncHud();
+      if (mode === 'playing') pauseGame();
+      else if (mode === 'paused') resumeGame();
     };
     if ($('soundButton')) $('soundButton').onclick = () => {
       save.soundEnabled = !save.soundEnabled;
@@ -930,9 +930,7 @@
     };
     if ($('continueButton')) $('continueButton').onclick = () => {
       if (mode === 'paused') {
-        mode = 'playing';
-        hideOverlay();
-        Audio().update(true);
+        resumeGame();
       } else if (mode === 'lost') {
         loadRoom(roomIndex, true);
       } else if (mode === 'won') {
@@ -942,7 +940,6 @@
       }
       syncHud();
     };
-    if ($('touchSwap')) $('touchSwap').onclick = toggleSwap;
 
     document.querySelectorAll('.touch-pad').forEach(pad => {
       const el = pad.dataset.pad === 'water' ? 'water' : 'fire';
@@ -951,7 +948,6 @@
         const set = val => {
           touchHeld[el][act] = val;
           if (val && act === 'jump') jumpJustPressed[el] = true;
-          if (val && act === 'use') useJustPressed[el] = true;
         };
         btn.addEventListener('pointerdown', e => {
           e.preventDefault();
@@ -965,8 +961,22 @@
     });
 
     window.addEventListener('keydown', e => {
+      if (e.code === 'Escape' && !e.repeat && !$('panelDialog')?.open) {
+        if (mode === 'playing') { e.preventDefault(); pauseGame(); }
+        else if (mode === 'paused') { e.preventDefault(); resumeGame(); }
+        return;
+      }
       if (keyRebind) {
         e.preventDefault();
+        if (e.code === 'Escape') {
+          keyRebind.btn.textContent = keyLabel(save.keys[keyRebind.field]);
+          keyRebind = null;
+          return;
+        }
+        if (Object.entries(save.keys).some(([field, code]) => field !== keyRebind.field && code === e.code)) {
+          keyRebind.btn.textContent = 'Phím đã dùng';
+          return;
+        }
         save.keys[keyRebind.field] = e.code;
         keyRebind.btn.textContent = keyLabel(e.code);
         keyRebind = null;
@@ -980,15 +990,9 @@
       const handled = Object.values(k).includes(e.code);
       if (handled) e.preventDefault();
 
-      if (e.code === k.swap && !e.repeat) {
-        toggleSwap();
-        return;
-      }
       if (!pressed.has(e.code)) {
         if (e.code === k.fireJump) jumpJustPressed.fire = true;
         if (e.code === k.waterJump) jumpJustPressed.water = true;
-        if (e.code === k.fireUse) useJustPressed.fire = true;
-        if (e.code === k.waterUse) useJustPressed.water = true;
       }
       pressed.add(e.code);
     });
@@ -996,19 +1000,13 @@
     window.addEventListener('keyup', e => pressed.delete(e.code));
     window.addEventListener('blur', () => {
       pressed.clear();
-      aiCmd = '';
-      if (mode === 'playing') {
-        mode = 'paused';
-        Audio().update(false);
-        showOverlay('Đã tạm dừng', 'Trở lại khi bạn sẵn sàng nhé.', true, 'Tiếp tục');
-        syncHud();
-      }
+      pauseGame();
     });
 
     window.addEventListener('tet-pose', e => {
-      const cmd = e.detail || '';
-      if (cmd === 'tab' && aiCmd !== 'tab' && mode === 'playing') toggleSwap();
-      aiCmd = cmd;
+      if (mode !== 'playing') return;
+      if (e.detail === 'w' && poseCommand !== 'w') jumpJustPressed.fire = true;
+      poseCommand = e.detail;
     });
   }
 
@@ -1016,22 +1014,25 @@
   window.TetPuzzleGame = {
     loadRoom,
     stepSimulation,
-    getState: () => ({ roomIndex, room, players, mode, coop, active, time, gemCount, gateOpen, save }),
-    setCoop: v => { coop = Boolean(v); syncTouchLayout(); syncHud(); },
+    getState: () => ({ roomIndex, room, players, mode, coop, time, gemCount, gateOpen, save }),
+    pauseGame, resumeGame, restoreSession,
     press: (code, down) => {
       if (down) {
         pressed.add(code);
         if (code === save.keys.fireJump) jumpJustPressed.fire = true;
         if (code === save.keys.waterJump) jumpJustPressed.water = true;
-        if (code === save.keys.fireUse) useJustPressed.fire = true;
-        if (code === save.keys.waterUse) useJustPressed.water = true;
       } else pressed.delete(code);
     }
   };
 
   if (canvas && ctx && typeof TetLevels !== 'undefined' && typeof TetPhysics !== 'undefined') {
     wireUI();
-    loadRoom(0, false);
+    if (typeof location !== 'undefined') {
+      const params = new URLSearchParams(location.search);
+      if (params.get('resume') === '1' && restoreSession()) {}
+      else if (params.get('start') === '1') loadRoom(Math.min(save.unlocked, TetLevels.rooms.length - 1), true);
+      else { location.replace('studio.html?return=game&mode=start'); return; }
+    } else loadRoom(0, false);
     requestAnimationFrame(frame);
   }
 })();
