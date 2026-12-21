@@ -35,4 +35,19 @@ for(const id of Object.keys(w.presets)){
   w.applyPreset(s,id);clothes.outfit(ctx,0,0,spec,s);
   if(s.skirtStyle!=='none') clothes.skirt(ctx,0,0,spec,s);
 }
+const male={gender:'male',acc:{chain:true},outerColorLock:false};
+const maleClothes=require('../js/studio-male-clothes.js');
+for(const id of ['suit','royal','goat','polo']){
+  w.applyPreset(male,id);
+  assert.ok(w.shirts.male.includes(male.shirt));
+  maleClothes.back(ctx,0,0,spec,male);maleClothes.front(ctx,0,0,spec,male);
+}
+w.applyPreset(male,'royal');
+assert.equal(male.capeStyle,'royal');assert.equal(male.outer,'royalJacket');
+male.outerColorLock=true;w.setColor(male,'outerColor','#123456');
+assert.equal(male.pantsColor,'#123456');
+w.setColor(male,'neckColor','#abcdef');assert.equal(male.outerColor,'#123456');
+w.applyPreset(male,'goat');assert.equal(male.pants,'sport');assert.equal(male.socks,'sport');
+male.gender='female';w.normalize(male);
+assert.equal(male.outer,'none');assert.equal(male.socks,'none');
 console.log('PASS: female presets, independent slots, color lock and garment rendering');

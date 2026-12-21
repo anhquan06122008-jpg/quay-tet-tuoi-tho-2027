@@ -251,6 +251,15 @@
 
         <!-- TAB 3: CLOTHES -->
         <div id="tab-clothes" class="tab-panel hidden flex-col gap-4">
+          <div id="maleLooks">
+            <h2 class="text-sm font-extrabold mb-2">Bộ đồ nam</h2>
+            <div class="flex flex-wrap gap-2">
+              <button data-look="suit" class="look-btn toy-btn bg-white p-2 rounded-xl text-xs font-bold">Vest suit</button>
+              <button data-look="royal" class="look-btn toy-btn bg-white p-2 rounded-xl text-xs font-bold">Royal Prince Suit</button>
+              <button data-look="goat" class="look-btn toy-btn bg-white p-2 rounded-xl text-xs font-bold">Goat · Bộ thể thao</button>
+              <button data-look="polo" class="look-btn toy-btn bg-white p-2 rounded-xl text-xs font-bold">Polo</button>
+            </div>
+          </div>
           <div id="femaleLooks">
             <h2 class="text-sm font-extrabold mb-2">Bộ đồ nữ</h2>
             <div class="flex flex-wrap gap-2">
@@ -276,6 +285,9 @@
               <button data-shirt="office" class="shirt-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Áo khoác công sở</button>
               <button data-shirt="blouse" class="shirt-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Áo kiểu công sở</button>
               <button data-shirt="eveningTop" class="shirt-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Áo dạ hội</button>
+              <button data-shirt="dressShirt" class="shirt-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Sơ mi vest</button>
+              <button data-shirt="goat" class="shirt-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Áo thể thao Goat</button>
+              <button data-shirt="polo" class="shirt-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Áo Polo</button>
             </div>
             <div class="mt-2.5 flex items-center gap-2.5 flex-wrap">
               <span class="text-xs font-bold text-[#6E5649]">Màu áo:</span>
@@ -291,6 +303,7 @@
               <button data-pants="long" class="pants-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Quần dài</button>
               <button data-pants="tet" class="pants-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Quần lụa Tết</button>
               <button data-pants="none" class="pants-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Không mặc quần</button>
+              <button data-pants="sport" class="pants-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Quần thể thao</button>
             </div>
             <div id="skirtControls" class="mt-3">
               <h2 class="text-sm font-extrabold mb-2">Slot chân váy</h2>
@@ -307,6 +320,30 @@
               <input id="pantsCustomColor" type="color" aria-label="Màu quần hoặc chân váy tùy chọn">
             </div>
             <label class="mt-3 flex items-center gap-2 text-xs font-bold"><input id="setColorLock" type="checkbox"> Khóa màu áo và quần / váy theo bộ</label>
+          </div>
+          <div id="maleSlots">
+            <h2 class="text-sm font-extrabold mb-2">Phối từng phần</h2>
+            <div class="flex flex-col gap-2 text-xs font-bold">
+              <label>Áo khoác <select data-male-slot="outer">
+                <option value="none">Không có</option><option value="suitJacket">Áo vest ngắn</option>
+                <option value="longCoat">Áo khoác vest dài</option><option value="royalJacket">Áo Royal</option>
+              </select></label>
+              <label>Màu áo khoác <input data-male-color="outerColor" type="color"></label>
+              <label>Áo choàng <select data-male-slot="capeStyle">
+                <option value="none">Không có</option><option value="royal">Choàng hoàng gia</option>
+              </select></label>
+              <label>Màu áo choàng <input data-male-color="capeColor" type="color"></label>
+              <label>Màu lớp lót <input data-male-color="liningColor" type="color"></label>
+              <label>Phụ kiện cổ <select data-male-slot="neckwear">
+                <option value="none">Không có</option><option value="tie">Cà vạt</option><option value="royalPin">Trâm Royal</option>
+              </select></label>
+              <label>Màu phụ kiện cổ <input data-male-color="neckColor" type="color"></label>
+              <label>Vớ <select data-male-slot="socks">
+                <option value="none">Không có</option><option value="sport">Vớ thể thao cao</option>
+              </select></label>
+              <label>Màu vớ <input data-male-color="socksColor" type="color"></label>
+              <label><input id="outerColorLock" type="checkbox"> Khóa màu áo khoác và quần</label>
+            </div>
           </div>
           <div id="outfitAccessoryControls">
             <h2 class="text-sm font-extrabold mb-2">Slot phụ kiện trang phục</h2>
@@ -440,6 +477,9 @@
       setColorLock: false,
       outfitAccessory: 'none',
       accessoryColor: '#e5a910',
+      outer: 'none', outerColor: '#24212B', liningColor: '#C8232C',
+      capeStyle: 'none', capeColor: '#24212B', neckwear: 'none',
+      neckColor: '#C8232C', socks: 'none', socksColor: '#24212B', outerColorLock: false,
       shoes: 'sandals',     // 'sandals' | 'sneakers' | 'boots'
       shoeColor: null,
       activeHand: 'right',  // 'left' | 'right'
@@ -587,6 +627,11 @@
         b.style.display = TetWardrobe.bottoms[wardrobeGender].includes(b.dataset.pants) ? '' : 'none';
       });
       const female = wardrobeGender === 'female';
+      document.getElementById('maleLooks').style.display = female ? 'none' : '';
+      document.getElementById('maleSlots').style.display = female ? 'none' : '';
+      document.querySelectorAll('[data-male-slot]').forEach(b => { b.value = state[b.dataset.maleSlot]; });
+      document.querySelectorAll('[data-male-color]').forEach(b => { b.value = state[b.dataset.maleColor] || '#24212B'; });
+      document.getElementById('outerColorLock').checked = !!state.outerColorLock;
       document.getElementById('femaleLooks').style.display = female ? '' : 'none';
       document.getElementById('skirtControls').style.display = female ? '' : 'none';
       document.getElementById('outfitAccessoryControls').style.display = female ? '' : 'none';
@@ -745,6 +790,20 @@
     document.getElementById('setColorLock').addEventListener('change', e => {
       state.setColorLock = e.target.checked;
       if (state.setColorLock) TetWardrobe.setColor(state,'shirtColor',state.shirtColor);
+      renderSwatches(); syncButtons();
+    });
+    document.querySelectorAll('[data-male-slot]').forEach(b => b.addEventListener('change', () => {
+      state[b.dataset.maleSlot] = b.value;
+      if (state.outerColorLock && state.outer !== 'none') TetWardrobe.setColor(state,'outerColor',state.outerColor);
+      renderSwatches(); syncButtons();
+    }));
+    document.querySelectorAll('[data-male-color]').forEach(b => b.addEventListener('input', () => {
+      TetWardrobe.setColor(state,b.dataset.maleColor,b.value);
+      renderSwatches(); syncButtons();
+    }));
+    document.getElementById('outerColorLock').addEventListener('change', e => {
+      state.outerColorLock = e.target.checked;
+      if (state.outerColorLock) TetWardrobe.setColor(state,'outerColor',state.outerColor);
       renderSwatches(); syncButtons();
     });
     document.querySelectorAll('.shoes-btn').forEach(b => b.addEventListener('click', () => {
@@ -1303,6 +1362,7 @@
       const shoulderY = hipY - spec.torsoH;
       const headY = shoulderY - spec.neckH - headHalfH;
       const px = cx + leanX;
+      if (state.gender === 'male') TetMaleClothes.back(ctx,px,shoulderY,spec,state);
 
       // === LEGS ===
       function drawLeg(side, angle) {
@@ -1317,6 +1377,11 @@
         // Pants leg
         if (TetWardrobe.onePiece(state) || state.skirtStyle !== 'none' && state.skirtStyle) {
           // Skirt fabric is drawn over both legs below.
+        } else if (state.pants === 'sport') {
+          ctx.fillStyle = state.pantsColor;
+          roundRect(ctx,-spec.legW/2-3,-2,spec.legW+6,spec.legLen*.37,5);ctx.fill();
+          ctx.fillStyle = '#d9af64';
+          ctx.fillRect(-spec.legW/2-2,spec.legLen*.37-7,spec.legW+4,2);
         } else if (state.pants === 'long' || state.pants === 'tet') {
           ctx.fillStyle = state.pantsColor;
           roundRect(ctx, -spec.legW / 2 - 2, -2, spec.legW + 4, spec.legLen - 6, 6);
@@ -1330,6 +1395,11 @@
           ctx.fillStyle = state.pantsColor;
           roundRect(ctx, -spec.legW / 2 - 3, -2, spec.legW + 6, 26, 5);
           ctx.fill();
+        }
+        if (state.gender === 'male' && state.socks === 'sport') {
+          ctx.fillStyle = state.socksColor;
+          roundRect(ctx,-spec.legW/2,spec.legLen*.46,spec.legW,spec.legLen*.53,4);ctx.fill();
+          ctx.fillStyle = '#d9af64';ctx.fillRect(-spec.legW/2,spec.legLen*.48,spec.legW,3);
         }
         // Shoes
         drawShoes(ctx, 0, spec.legLen - 6, spec.legW + 14, 14);
@@ -1376,9 +1446,10 @@
         ctx.fill();
 
         // Sleeves for tshirt/hoodie/aodai/vest
-        if (['tshirt','hoodie','aodai','vest','maid','dress','office','blouse'].includes(state.shirt)) {
-          ctx.fillStyle = state.shirt === 'maid' ? '#ffffff' : state.shirtColor;
-          const sleeveLen = ['tshirt','dress'].includes(state.shirt) ? spec.armLen * 0.35 : (state.shirt === 'blouse' ? spec.armLen * .48 : spec.armLen * 0.88);
+        const jacket = state.gender === 'male' && state.outer !== 'none';
+        if (jacket || ['tshirt','hoodie','aodai','vest','maid','dress','office','blouse','dressShirt','goat','polo'].includes(state.shirt)) {
+          ctx.fillStyle = jacket ? state.outerColor : state.shirt === 'maid' ? '#ffffff' : state.shirtColor;
+          const sleeveLen = jacket ? spec.armLen * .94 : ['tshirt','dress','goat','polo'].includes(state.shirt) ? spec.armLen * 0.35 : (state.shirt === 'blouse' ? spec.armLen * .48 : spec.armLen * 0.88);
           roundRect(ctx, -spec.armW / 2 - 2, -2, spec.armW + 4, sleeveLen, 7);
           ctx.fill();
           if (state.shirt === 'vest') {
@@ -1645,6 +1716,7 @@
       roundRect(ctx, px - 10, shoulderY - spec.neckH - 4, 20, spec.neckH + 14, 8);
       ctx.fill();
       if (state.gender === 'female') TetFemaleClothes.outfit(ctx,px,shoulderY,spec,state);
+      else TetMaleClothes.front(ctx,px,shoulderY,spec,state);
 
       // Gold Chain accessory
       if (state.acc.chain) {
@@ -1832,8 +1904,9 @@
     };
   </script>
 <script src="js/tet-face.js"></script>
-<script src="js/studio-wardrobe.js?v=4"></script>
+<script src="js/studio-wardrobe.js?v=5"></script>
 <script src="js/studio-female-clothes.js?v=1"></script>
+<script src="js/studio-male-clothes.js?v=1"></script>
 <script src="js/studio-hair.js?v=6"></script>
 <script src="js/studio-integration.js?v=5"></script></body>
 </html>
