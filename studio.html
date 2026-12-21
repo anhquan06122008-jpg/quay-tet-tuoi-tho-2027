@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Xưởng Tạo Nhân Vật Lửa &amp; Nước — Tết Tuổi Thơ</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Paytone+One&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-paper: #FDF6E7;
+      --card-bg: #FFFDF8;
+      --ink: #2A1D17;
+      --tet-red: #C8232C;
+      --tet-gold: #E5A910;
+      --water-teal: #147D73;
+      --border-soft: #EADCC5;
+    }
+    body {
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-paper);
+      color: var(--ink);
+      background-image: radial-gradient(rgba(200, 35, 44, 0.06) 1.5px, transparent 1.5px);
+      background-size: 22px 22px;
+    }
+    .font-display {
+      font-family: 'Paytone One', 'Be Vietnam Pro', sans-serif;
+      letter-spacing: 0.01em;
+    }
+    .toy-card {
+      background: var(--card-bg);
+      border: 2.5px solid #2A1D17;
+      box-shadow: 0 5px 0 #2A1D17;
+      border-radius: 20px;
+    }
+    .toy-btn {
+      border: 2px solid #2A1D17;
+      box-shadow: 0 3px 0 #2A1D17;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+    }
+    .toy-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 0 #2A1D17;
+    }
+    .toy-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #2A1D17;
+    }
+    .toy-btn.active-fire {
+      background: #C8232C;
+      color: #FFFDF8;
+    }
+    .toy-btn.active-water {
+      background: #147D73;
+      color: #FFFDF8;
+    }
+    .toy-btn.active-ink {
+      background: #2A1D17;
+      color: #FFFDF8;
+    }
+    .swatch-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      border: 2.5px solid #2A1D17;
+      transition: transform 0.12s ease;
+    }
+    .swatch-btn.selected {
+      transform: scale(1.15);
+      outline: 3px solid #E5A910;
+      outline-offset: 2px;
+    }
+    input[type="range"] {
+      accent-color: #C8232C;
+    }
+    .stage-bg-fire {
+      background: radial-gradient(circle at 50% 38%, #4A2322 0%, #2D1517 65%, #1E0E10 100%);
+    }
+    .stage-bg-water {
+      background: radial-gradient(circle at 50% 38%, #164852 0%, #0E2F38 65%, #091E24 100%);
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      opacity: 0;
+      transition: all 0.25s ease;
+      z-index: 50;
+    }
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="min-h-screen py-4 px-3 sm:px-6">
+  <div class="max-w-6xl mx-auto">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E5A910]/20 border border-[#2A1D17] text-xs font-bold uppercase tracking-wider mb-1">
+          <span>Tết Tuổi Thơ 199X</span>
+          <span>•</span>
+          <span>Play Together Style</span>
+        </div>
+        <h1 class="font-display text-2xl sm:text-3xl text-[#2A1D17] leading-tight">
+          Xưởng Tạo Nhân Vật <span id="titleElement" class="text-[#C8232C]">Hệ Lửa</span>
+        </h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnRandom" type="button" class="toy-btn bg-[#FFFDF8] px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5">
+          <span>🎲</span><span>Phối ngẫu nhiên</span>
+        </button>
+        <button id="btnExport" type="button" class="toy-btn bg-[#E5A910] text-[#2A1D17] px-4 py-2 rounded-xl text-sm font-extrabold flex items-center gap-1.5">
+          <span>⬇️</span><span>Tải ảnh PNG</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 2-column Studio -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Left: Live Character Stage -->
+      <section class="lg:col-span-5 toy-card p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-[#6E5649]">Xem trước trực tiếp</span>
+          <div class="flex gap-1.5">
+            <button data-element="fire" class="el-btn toy-btn active-fire px-3 py-1 rounded-lg text-xs font-extrabold">🔥 Hệ Lửa</button>
+            <button data-element="water" class="el-btn toy-btn bg-white px-3 py-1 rounded-lg text-xs font-extrabold">💧 Hệ Nước</button>
+          </div>
+        </div>
+
+        <div id="stageWrap" class="relative w-full aspect-[4/5] rounded-2xl border-2 border-[#2A1D17] overflow-hidden stage-bg-fire flex items-center justify-center">
+          <canvas id="charCanvas" class="w-full h-full block"></canvas>
+          <div class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-[#2A1D17]/80 text-[#FFFDF8] text-xs font-bold" id="badgeStatus">
+            Lửa • Dáng Gầy • Đứng thở
+          </div>
+        </div>
+
+        <!-- Animation preview controls -->
+        <div>
+          <p class="text-xs font-bold text-[#6E5649] mb-2">Thử động tác trong game:</p>
+          <div class="grid grid-cols-4 gap-2">
+            <button data-anim="idle" class="anim-btn toy-btn active-ink py-2 rounded-xl text-xs font-bold">Đứng thở</button>
+            <button data-anim="run" class="anim-btn toy-btn bg-white py-2 rounded-xl text-xs font-bold">Chạy</button>
+            <button data-anim="jump" class="anim-btn toy-btn bg-white py-2 rounded-xl text-xs font-bold">Nhảy chéo</button>
+            <button data-anim="win" class="anim-btn toy-btn bg-white py-2 rounded-xl text-xs font-bold">Ăn mừng</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Customizer Controls -->
+      <section class="lg:col-span-7 toy-card p-4 sm:p-5 flex flex-col gap-4">
+        <!-- Category Tabs -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button data-tab="body" class="tab-btn toy-btn active-ink py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold">1. Dáng &amp; Da</button>
+          <button data-tab="face" class="tab-btn toy-btn bg-white py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold">2. Khuôn mặt</button>
+          <button data-tab="clothes" class="tab-btn toy-btn bg-white py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold">3. Quần áo</button>
+          <button data-tab="acc" class="tab-btn toy-btn bg-white py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold">4. Trang sức</button>
+        </div>
+
+        <!-- TAB 1: BODY & SKIN -->
+        <div id="tab-body" class="tab-panel flex flex-col gap-5">
+          <div>
+            <h2 class="text-sm font-extrabold mb-2.5">Chọn dáng thân Play Together</h2>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button data-body="slim" class="body-btn toy-btn active-fire p-3 rounded-xl text-center">
+                <div class="text-lg font-extrabold">Dáng Gầy</div>
+                <div class="text-[11px] opacity-90 mt-0.5">Tay chân dài mảnh</div>
+              </button>
+              <button data-body="buff" class="body-btn toy-btn bg-white p-3 rounded-xl text-center">
+                <div class="text-lg font-extrabold">Dáng Đô Con</div>
+                <div class="text-[11px] opacity-80 mt-0.5">Vai rộng lực lưỡng</div>
+              </button>
+              <button data-body="classic" class="body-btn toy-btn bg-white p-3 rounded-xl text-center">
+                <div class="text-lg font-extrabold">Chibi Chuẩn</div>
+                <div class="text-[11px] opacity-80 mt-0.5">Gọn gàng nhảy mượt</div>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <h2 class="text-sm font-extrabold mb-2.5">Tông màu da</h2>
+            <div id="skinSwatches" class="flex flex-wrap gap-3"></div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[#FAF1DF] border border-[#EADCC5] text-xs leading-relaxed text-[#4E3B31]">
+            <strong class="text-[#2A1D17]">Mẹo gắn vào game Lửa &amp; Nước:</strong> Đỉnh đầu nhân vật luôn tự động gắn ngọn <strong>Lửa động</strong> (hoặc chóp <strong>Nước động</strong>) kèm hạt tàn lửa bay theo tốc độ chạy và nhảy chéo.
+          </div>
+        </div>
+
+        <!-- TAB 2: FACE PHOTO -->
+        <div id="tab-face" class="tab-panel hidden flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-extrabold">Ảnh khuôn mặt của bạn</h2>
+            <div class="flex flex-wrap gap-2">
+              <button id="btnModePhoto" type="button" class="toy-btn active-ink px-3 py-1.5 rounded-lg text-xs font-bold">Dùng ảnh thật</button>
+              <button id="btnModeCartoon" type="button" class="toy-btn bg-white px-3 py-1.5 rounded-lg text-xs font-bold">Mặt hoạt hình</button>
+              <button id="btnStylePopout" type="button" class="toy-btn active-fire px-3 py-1.5 rounded-lg text-xs font-bold">Đầu nhô ra</button>
+              <button id="btnStyleCircle" type="button" class="toy-btn bg-white px-3 py-1.5 rounded-lg text-xs font-bold">Cắt tròn</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 p-3.5 rounded-xl bg-[#FAF1DF] border border-[#EADCC5]">
+            <label for="faceUpload" class="toy-btn bg-[#E5A910] text-[#2A1D17] px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer">
+              📷 Tải ảnh mặt khác
+            </label>
+            <input id="faceUpload" type="file" accept="image/*" class="hidden" />
+            <button id="btnResetPhoto" type="button" class="toy-btn bg-white px-3.5 py-2 rounded-xl text-xs font-bold">
+              ↩ Dùng lại ảnh mẫu của bạn
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="p-3 rounded-xl border border-[#EADCC5] bg-white">
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span>Phóng to mặt</span><span id="valZoom">105%</span>
+              </div>
+              <input id="rangeZoom" type="range" min="80" max="200" value="105" class="w-full" />
+            </div>
+            <div class="p-3 rounded-xl border border-[#EADCC5] bg-white">
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span>Dịch trái / phải</span><span id="valOffX">0</span>
+              </div>
+              <input id="rangeOffX" type="range" min="-40" max="40" value="0" class="w-full" />
+            </div>
+            <div class="p-3 rounded-xl border border-[#EADCC5] bg-white">
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span>Dịch lên / xuống</span><span id="valOffY">6</span>
+              </div>
+              <input id="rangeOffY" type="range" min="-40" max="40" value="6" class="w-full" />
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: CLOTHES -->
+        <div id="tab-clothes" class="tab-panel hidden flex-col gap-4">
+          <div>
+            <h2 class="text-sm font-extrabold mb-2">Kiểu áo</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <button data-shirt="tank" class="shirt-btn toy-btn active-fire py-2 px-2 rounded-xl text-xs font-bold">Áo ba lỗ</button>
+              <button data-shirt="vest" class="shirt-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Bộ Vest</button>
+              <button data-shirt="aodai" class="shirt-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Áo dài Tết</button>
+              <button data-shirt="hoodie" class="shirt-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Áo Hoodie</button>
+              <button data-shirt="tshirt" class="shirt-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Áo thun cổ tròn</button>
+            </div>
+            <div class="mt-2.5 flex items-center gap-2.5 flex-wrap">
+              <span class="text-xs font-bold text-[#6E5649]">Màu áo:</span>
+              <div id="shirtColors" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+
+          <div>
+            <h2 class="text-sm font-extrabold mb-2">Kiểu quần</h2>
+            <div class="grid grid-cols-3 gap-2">
+              <button data-pants="shorts" class="pants-btn toy-btn active-fire py-2 px-2 rounded-xl text-xs font-bold">Quần short</button>
+              <button data-pants="long" class="pants-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Quần dài</button>
+              <button data-pants="tet" class="pants-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Quần lụa Tết</button>
+            </div>
+            <div class="mt-2.5 flex items-center gap-2.5 flex-wrap">
+              <span class="text-xs font-bold text-[#6E5649]">Màu quần:</span>
+              <div id="pantsColors" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+
+          <div>
+            <h2 class="text-sm font-extrabold mb-2">Giày / Dép</h2>
+            <div class="grid grid-cols-3 gap-2">
+              <button data-shoes="sandals" class="shoes-btn toy-btn active-fire py-2 px-2 rounded-xl text-xs font-bold">Dép lào</button>
+              <button data-shoes="sneakers" class="shoes-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Sneaker trắng</button>
+              <button data-shoes="boots" class="shoes-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Hài Tết đỏ</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: ACCESSORIES / JEWELRY & HANDHELD PROPS -->
+        <div id="tab-acc" class="tab-panel hidden flex-col gap-4">
+          <div>
+            <h2 class="text-sm font-extrabold mb-2">Trang sức &amp; Phụ kiện (bật/tắt tùy ý)</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <button data-acc="glasses" class="acc-btn toy-btn bg-white p-2.5 rounded-xl text-left">
+                <div class="text-xs sm:text-sm font-extrabold">🕶️ Kính mát ngầu</div>
+              </button>
+              <button data-acc="chain" class="acc-btn toy-btn active-fire p-2.5 rounded-xl text-left">
+                <div class="text-xs sm:text-sm font-extrabold">📿 Dây chuyền vàng</div>
+              </button>
+              <button data-acc="earrings" class="acc-btn toy-btn bg-white p-2.5 rounded-xl text-left">
+                <div class="text-xs sm:text-sm font-extrabold">✨ Khuyên tai</div>
+              </button>
+              <button data-acc="scarf" class="acc-btn toy-btn bg-white p-2.5 rounded-xl text-left">
+                <div class="text-xs sm:text-sm font-extrabold">🧣 Khăn choàng Tết</div>
+              </button>
+              <button data-acc="bracelet" class="acc-btn toy-btn bg-white p-2.5 rounded-xl text-left">
+                <div class="text-xs sm:text-sm font-extrabold">⌚ Vòng tay vàng</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-[#FAF1DF] border-2 border-[#2A1D17] flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-extrabold">Dụng cụ cầm 2 tay (mỗi tay 1 món)</h2>
+              <div class="flex gap-1.5">
+                <button data-hand="left" class="hand-btn toy-btn bg-white px-2.5 py-1 rounded-lg text-xs font-extrabold">🤚 Tay trái: <span id="lblHandLeft">Trống</span></button>
+                <button data-hand="right" class="hand-btn toy-btn active-ink px-2.5 py-1 rounded-lg text-xs font-extrabold">✋ Tay phải: <span id="lblHandRight">Lì xì</span></button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+              <button data-prop="none" class="prop-btn toy-btn bg-white py-2 px-1.5 rounded-xl text-xs font-bold text-center">Không cầm</button>
+              <button data-prop="lixi" class="prop-btn toy-btn active-fire py-2 px-1.5 rounded-xl text-xs font-bold text-center">🧧 Lì xì</button>
+              <button data-prop="banhchung" class="prop-btn toy-btn bg-white py-2 px-1.5 rounded-xl text-xs font-bold text-center">🟩 Bánh chưng</button>
+              <button data-prop="deplao" class="prop-btn toy-btn bg-white py-2 px-1.5 rounded-xl text-xs font-bold text-center">🩴 Dép lào</button>
+              <button data-prop="choi" class="prop-btn toy-btn bg-white py-2 px-1.5 rounded-xl text-xs font-bold text-center">🧹 Chổi đót</button>
+              <button data-prop="custom" class="prop-btn toy-btn bg-white py-2 px-1.5 rounded-xl text-xs font-bold text-center">✏️ Tự vẽ</button>
+            </div>
+
+            <!-- Prop Orientation & Size Controls -->
+            <div id="propTransformWrap" class="flex flex-wrap items-center gap-2.5 pt-1 border-t border-[#EADCC5]">
+              <button id="btnRotateProp" type="button" class="toy-btn bg-white px-3 py-1.5 rounded-lg text-xs font-bold">🔄 Xoay 90°</button>
+              <button id="btnFlipProp" type="button" class="toy-btn bg-white px-3 py-1.5 rounded-lg text-xs font-bold">↕️ Lật ngược</button>
+              <div class="flex items-center gap-2 flex-1 min-w-[160px] bg-white px-2.5 py-1.5 rounded-lg border border-[#EADCC5]">
+                <span class="text-xs font-bold whitespace-nowrap">Cỡ đồ:</span>
+                <input id="rangePropScale" type="range" min="60" max="180" value="100" class="w-full" />
+                <span id="valPropScale" class="text-xs font-extrabold w-9 text-right">100%</span>
+              </div>
+            </div>
+
+            <!-- Custom Drawing Pad -->
+            <div id="drawPadWrap" class="hidden flex-col sm:flex-row gap-3 items-center pt-1">
+              <div class="relative rounded-xl border-2 border-[#2A1D17] overflow-hidden bg-white shrink-0" style="width:176px;height:176px;background-image:linear-gradient(45deg,#f3ede0 25%,transparent 25%),linear-gradient(-45deg,#f3ede0 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#f3ede0 75%),linear-gradient(-45deg,transparent 75%,#f3ede0 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;">
+                <canvas id="propDrawCanvas" width="176" height="176" class="block w-full h-full cursor-crosshair" style="touch-action:none;"></canvas>
+              </div>
+              <div class="flex flex-col gap-2.5 w-full">
+                <p class="text-xs font-bold text-[#4E3B31]">Vẽ hoặc sửa thêm hình bên trái, rồi bấm <strong>Cập nhật lên tay</strong>:</p>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-bold">Màu:</span>
+                  <div id="brushColors" class="flex flex-wrap gap-1.5"></div>
+                </div>
+                <div class="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-[#EADCC5]">
+                  <span class="text-xs font-bold whitespace-nowrap">Cỡ nét:</span>
+                  <input id="rangeBrushSize" type="range" min="2" max="24" value="8" class="w-full" />
+                  <span id="valBrushSize" class="text-xs font-extrabold w-8 text-right">8px</span>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <button id="btnApplyProp" type="button" class="toy-btn bg-[#E5A910] text-[#2A1D17] px-3.5 py-1.5 rounded-lg text-xs font-extrabold">✅ Cập nhật lên tay</button>
+                  <button id="btnEraser" type="button" class="toy-btn bg-white px-2.5 py-1.5 rounded-lg text-xs font-bold">🧼 Tẩy</button>
+                  <button id="btnClearDraw" type="button" class="toy-btn bg-white px-2.5 py-1.5 rounded-lg text-xs font-bold">🗑️ Xóa hết</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast toy-btn bg-[#2A1D17] text-[#FFFDF8] px-4 py-2.5 rounded-xl text-sm font-bold">
+    Đã lưu ảnh nhân vật!
+  </div>
+
+  <script>
+    const DEFAULT_FACE_DATA_URI = "";
+
+    const state = {
+      element: 'fire',      // 'fire' | 'water'
+      body: 'slim',         // 'slim' | 'buff' | 'classic'
+      skin: '#F7C191',
+      faceMode: 'cartoon',    // 'photo' | 'cartoon'
+      faceStyle: 'popout',  // 'popout' | 'circle'
+      faceZoom: 1.05,
+      faceOffX: 0,
+      faceOffY: 6,
+      shirt: 'tank',        // 'tank' | 'aodai' | 'hoodie' | 'tshirt'
+      shirtColor: '#FFFFFF',
+      pants: 'shorts',      // 'shorts' | 'long' | 'tet'
+      pantsColor: '#2B9CF0',
+      shoes: 'sandals',     // 'sandals' | 'sneakers' | 'boots'
+      activeHand: 'right',  // 'left' | 'right'
+      hands: {
+        left:  { prop: 'none', rotation: 0, flipY: false, scale: 1.0, hasCustom: false },
+        right: { prop: 'lixi', rotation: 0, flipY: false, scale: 1.0, hasCustom: false }
+      },
+      acc: {
+        glasses: false,
+        chain: true,
+        earrings: false,
+        scarf: false,
+        bracelet: false
+      },
+      anim: 'idle'          // 'idle' | 'run' | 'jump' | 'win'
+    };
+
+    const SKIN_TONES = [
+      { name: 'Trắng sáng', hex: '#FFE2C8' },
+      { name: 'Kem hồng', hex: '#FBD1AE' },
+      { name: 'Play Together', hex: '#F7C191' },
+      { name: 'Vàng ấm', hex: '#E5A973' },
+      { name: 'Bánh mật', hex: '#C68652' },
+      { name: 'Ngăm khỏe', hex: '#8D5524' }
+    ];
+
+    const SHIRT_COLORS = ['#FFFFFF', '#C8232C', '#E5A910', '#147D73', '#2A1D17', '#FF6B35', '#3B82F6'];
+    const PANTS_COLORS = ['#2B9CF0', '#2A1D17', '#C8232C', '#147D73', '#D97706', '#FFFDF8'];
+
+    const canvas = document.getElementById('charCanvas');
+    const ctx = canvas.getContext('2d');
+    const stageWrap = document.getElementById('stageWrap');
+    const badgeStatus = document.getElementById('badgeStatus');
+    const titleElement = document.getElementById('titleElement');
+
+    let faceImg = new Image();
+    let faceLoaded = false;
+
+    function loadFaceImage(src) {
+      faceLoaded = false;
+      const img = new Image();
+      img.onload = () => {
+        faceImg = img;
+        faceLoaded = true;
+      };
+      img.src = src;
+    }
+    if (DEFAULT_FACE_DATA_URI) loadFaceImage(DEFAULT_FACE_DATA_URI);
+
+    // Particles for fire embers / water bubbles
+    const particles = [];
+    for (let i = 0; i < 26; i++) {
+      particles.push({
+        x: (Math.random() - 0.5) * 90,
+        y: -Math.random() * 90,
+        vy: 0.7 + Math.random() * 1.4,
+        vx: (Math.random() - 0.5) * 0.6,
+        r: 2.5 + Math.random() * 4.5,
+        life: Math.random()
+      });
+    }
+
+    function resizeCanvas() {
+      const rect = stageWrap.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(320, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(400, Math.floor(rect.height * dpr));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(showToast._tid);
+      showToast._tid = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function updateStatusBadge() {
+      const elMap = { fire: 'Lửa', water: 'Nước' };
+      const bodyMap = { slim: 'Dáng Gầy', buff: 'Dáng Đô Con', classic: 'Chibi Chuẩn' };
+      const animMap = { idle: 'Đứng thở', run: 'Chạy', jump: 'Nhảy chéo', win: 'Ăn mừng' };
+      badgeStatus.textContent = `${elMap[state.element]} • ${bodyMap[state.body]} • ${animMap[state.anim]}`;
+      titleElement.textContent = state.element === 'fire' ? 'Hệ Lửa' : 'Hệ Nước';
+      titleElement.style.color = state.element === 'fire' ? '#C8232C' : '#147D73';
+      stageWrap.classList.toggle('stage-bg-fire', state.element === 'fire');
+      stageWrap.classList.toggle('stage-bg-water', state.element === 'water');
+    }
+
+    // Build Swatches
+    function renderSwatches() {
+      const skinWrap = document.getElementById('skinSwatches');
+      skinWrap.innerHTML = '';
+      SKIN_TONES.forEach(s => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.title = s.name;
+        b.className = 'swatch-btn' + (state.skin === s.hex ? ' selected' : '');
+        b.style.backgroundColor = s.hex;
+        b.addEventListener('click', () => {
+          state.skin = s.hex;
+          renderSwatches();
+        });
+        skinWrap.appendChild(b);
+      });
+
+      const shirtWrap = document.getElementById('shirtColors');
+      shirtWrap.innerHTML = '';
+      SHIRT_COLORS.forEach(hex => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'swatch-btn' + (state.shirtColor === hex ? ' selected' : '');
+        b.style.backgroundColor = hex;
+        b.addEventListener('click', () => {
+          state.shirtColor = hex;
+          renderSwatches();
+        });
+        shirtWrap.appendChild(b);
+      });
+
+      const pantsWrap = document.getElementById('pantsColors');
+      pantsWrap.innerHTML = '';
+      PANTS_COLORS.forEach(hex => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'swatch-btn' + (state.pantsColor === hex ? ' selected' : '');
+        b.style.backgroundColor = hex;
+        b.addEventListener('click', () => {
+          state.pantsColor = hex;
+          renderSwatches();
+        });
+        pantsWrap.appendChild(b);
+      });
+    }
+
+    // Sync active button states
+    function syncButtons() {
+      const activeCls = state.element === 'fire' ? 'active-fire' : 'active-water';
+      document.querySelectorAll('.el-btn').forEach(b => {
+        b.classList.remove('active-fire', 'active-water', 'bg-white');
+        if (b.dataset.element === state.element) {
+          b.classList.add(activeCls);
+        } else {
+          b.classList.add('bg-white');
+        }
+      });
+      document.querySelectorAll('.body-btn').forEach(b => {
+        b.classList.remove('active-fire', 'active-water', 'bg-white');
+        b.classList.add(b.dataset.body === state.body ? activeCls : 'bg-white');
+      });
+      document.querySelectorAll('.shirt-btn').forEach(b => {
+        b.classList.remove('active-fire', 'active-water', 'bg-white');
+        b.classList.add(b.dataset.shirt === state.shirt ? activeCls : 'bg-white');
+      });
+      document.querySelectorAll('.pants-btn').forEach(b => {
+        b.classList.remove('active-fire', 'active-water', 'bg-white');
+        b.classList.add(b.dataset.pants === state.pants ? activeCls : 'bg-white');
+      });
+      document.querySelectorAll('.shoes-btn').forEach(b => {
+        b.classList.remove('active-fire', 'active-water', 'bg-white');
+        b.classList.add(b.dataset.shoes === state.shoes ? activeCls : 'bg-white');
+      });
+      document.querySelectorAll('.acc-btn').forEach(b => {
+        b.classList.remove('active-fire', 'active-water', 'bg-white');
+        b.classList.add(state.acc[b.dataset.acc] ? activeCls : 'bg-white');
+      });
+      const PROP_NAMES = { none: 'Trống', lixi: 'Lì xì', banhchung: 'Bánh chưng', deplao: 'Dép lào', choi: 'Chổi đót', custom: 'Tự vẽ' };
+      const curHand = state.hands[state.activeHand];
+      document.getElementById('lblHandLeft').textContent = PROP_NAMES[state.hands.left.prop] || 'Trống';
+      document.getElementById('lblHandRight').textContent = PROP_NAMES[state.hands.right.prop] || 'Trống';
+      document.querySelectorAll('.hand-btn').forEach(b => {
+        b.classList.remove('active-ink', 'bg-white');
+        b.classList.add(b.dataset.hand === state.activeHand ? 'active-ink' : 'bg-white');
+      });
+      document.querySelectorAll('.prop-btn').forEach(b => {
+        b.classList.remove('active-fire', 'active-water', 'bg-white');
+        b.classList.add(b.dataset.prop === curHand.prop ? activeCls : 'bg-white');
+      });
+      const propTf = document.getElementById('propTransformWrap');
+      if (propTf) {
+        propTf.classList.toggle('hidden', curHand.prop === 'none');
+        propTf.classList.toggle('flex', curHand.prop !== 'none');
+      }
+      const btnFlip = document.getElementById('btnFlipProp');
+      if (btnFlip) {
+        btnFlip.classList.remove('active-ink', 'bg-white');
+        btnFlip.classList.add(curHand.flipY ? 'active-ink' : 'bg-white');
+      }
+      const rScale = document.getElementById('rangePropScale');
+      const vScale = document.getElementById('valPropScale');
+      if (rScale && vScale) {
+        const pct = Math.round(curHand.scale * 100);
+        rScale.value = pct;
+        vScale.textContent = pct + '%';
+      }
+      const drawWrap = document.getElementById('drawPadWrap');
+      if (drawWrap) {
+        drawWrap.classList.toggle('hidden', curHand.prop !== 'custom');
+        drawWrap.classList.toggle('flex', curHand.prop === 'custom');
+      }
+      document.querySelectorAll('.anim-btn').forEach(b => {
+        b.classList.remove('active-ink', 'bg-white');
+        b.classList.add(b.dataset.anim === state.anim ? 'active-ink' : 'bg-white');
+      });
+      const btnP = document.getElementById('btnModePhoto');
+      const btnC = document.getElementById('btnModeCartoon');
+      btnP.className = 'toy-btn px-3 py-1.5 rounded-lg text-xs font-bold ' + (state.faceMode === 'photo' ? 'active-ink' : 'bg-white');
+      btnC.className = 'toy-btn px-3 py-1.5 rounded-lg text-xs font-bold ' + (state.faceMode === 'cartoon' ? 'active-ink' : 'bg-white');
+      const btnPop = document.getElementById('btnStylePopout');
+      const btnCir = document.getElementById('btnStyleCircle');
+      btnPop.className = 'toy-btn px-3 py-1.5 rounded-lg text-xs font-bold ' + (state.faceStyle === 'popout' ? activeCls : 'bg-white');
+      btnCir.className = 'toy-btn px-3 py-1.5 rounded-lg text-xs font-bold ' + (state.faceStyle === 'circle' ? activeCls : 'bg-white');
+      updateStatusBadge();
+    }
+
+    // Bind UI events
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.remove('active-ink', 'bg-white');
+          b.classList.add(b === btn ? 'active-ink' : 'bg-white');
+        });
+        document.querySelectorAll('.tab-panel').forEach(p => {
+          p.classList.toggle('hidden', p.id !== 'tab-' + target);
+          p.classList.toggle('flex', p.id === 'tab-' + target);
+        });
+      });
+    });
+
+    document.querySelectorAll('.el-btn').forEach(b => b.addEventListener('click', () => {
+      state.element = b.dataset.element;
+      syncButtons();
+    }));
+    document.querySelectorAll('.body-btn').forEach(b => b.addEventListener('click', () => {
+      state.body = b.dataset.body;
+      syncButtons();
+    }));
+    document.querySelectorAll('.shirt-btn').forEach(b => b.addEventListener('click', () => {
+      state.shirt = b.dataset.shirt;
+      if (state.shirt === 'aodai' && state.shirtColor === '#FFFFFF') state.shirtColor = '#C8232C';
+      if (state.shirt === 'vest') {
+        if (state.shirtColor === '#FFFFFF') state.shirtColor = '#2A1D17';
+        state.pants = 'long';
+        state.pantsColor = state.shirtColor;
+      }
+      renderSwatches();
+      syncButtons();
+    }));
+    document.querySelectorAll('.pants-btn').forEach(b => b.addEventListener('click', () => {
+      state.pants = b.dataset.pants;
+      syncButtons();
+    }));
+    document.querySelectorAll('.shoes-btn').forEach(b => b.addEventListener('click', () => {
+      state.shoes = b.dataset.shoes;
+      syncButtons();
+    }));
+    document.querySelectorAll('.acc-btn').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.acc;
+      state.acc[k] = !state.acc[k];
+      syncButtons();
+    }));
+    // === CUSTOM HANDHELD PROP DRAWING PAD (separate canvases for Left & Right hands) ===
+    const propCanvas = document.getElementById('propDrawCanvas');
+    const propCtx = propCanvas.getContext('2d');
+    function makeOffscreenCanvas() {
+      const c = document.createElement('canvas');
+      c.width = propCanvas.width;
+      c.height = propCanvas.height;
+      return c;
+    }
+    const draftCanvases = { left: makeOffscreenCanvas(), right: makeOffscreenCanvas() };
+    const appliedCanvases = { left: makeOffscreenCanvas(), right: makeOffscreenCanvas() };
+
+    function saveDraftFor(handKey) {
+      const dctx = draftCanvases[handKey].getContext('2d');
+      dctx.clearRect(0, 0, propCanvas.width, propCanvas.height);
+      dctx.drawImage(propCanvas, 0, 0);
+    }
+    function loadDraftFor(handKey) {
+      propCtx.clearRect(0, 0, propCanvas.width, propCanvas.height);
+      propCtx.drawImage(draftCanvases[handKey], 0, 0);
+    }
+
+    document.querySelectorAll('.hand-btn').forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.hand === state.activeHand) return;
+      saveDraftFor(state.activeHand);
+      state.activeHand = b.dataset.hand;
+      loadDraftFor(state.activeHand);
+      syncButtons();
+    }));
+
+    document.querySelectorAll('.prop-btn').forEach(b => b.addEventListener('click', () => {
+      state.hands[state.activeHand].prop = b.dataset.prop;
+      syncButtons();
+    }));
+
+    // === PROP ORIENTATION & SCALE CONTROLS ===
+    document.getElementById('btnRotateProp').addEventListener('click', () => {
+      const h = state.hands[state.activeHand];
+      h.rotation = (h.rotation + 90) % 360;
+      const handLabel = state.activeHand === 'left' ? 'tay trái' : 'tay phải';
+      showToast(`Đã xoay đồ ${handLabel} (${h.rotation}°)`);
+    });
+    document.getElementById('btnFlipProp').addEventListener('click', () => {
+      const h = state.hands[state.activeHand];
+      h.flipY = !h.flipY;
+      syncButtons();
+      showToast(h.flipY ? 'Đã lật ngược chiều đồ cầm!' : 'Đã trả về chiều ban đầu!');
+    });
+    document.getElementById('rangePropScale').addEventListener('input', (e) => {
+      state.hands[state.activeHand].scale = Number(e.target.value) / 100;
+      document.getElementById('valPropScale').textContent = e.target.value + '%';
+    });
+
+    const BRUSH_COLORS = ['#2A1D17', '#C8232C', '#E5A910', '#147D73', '#2563EB', '#FF6B35', '#FFFFFF'];
+    let brushColor = '#C8232C';
+    let brushSize = 8;
+    let isErasing = false;
+    let isDrawingProp = false;
+
+    function renderBrushSwatches() {
+      const wrap = document.getElementById('brushColors');
+      wrap.innerHTML = '';
+      BRUSH_COLORS.forEach(hex => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'swatch-btn' + (!isErasing && brushColor === hex ? ' selected' : '');
+        b.style.width = '26px';
+        b.style.height = '26px';
+        b.style.backgroundColor = hex;
+        b.addEventListener('click', () => {
+          brushColor = hex;
+          isErasing = false;
+          document.getElementById('btnEraser').classList.remove('active-ink');
+          document.getElementById('btnEraser').classList.add('bg-white');
+          renderBrushSwatches();
+        });
+        wrap.appendChild(b);
+      });
+    }
+    renderBrushSwatches();
+
+    document.getElementById('rangeBrushSize').addEventListener('input', (e) => {
+      brushSize = Number(e.target.value);
+      document.getElementById('valBrushSize').textContent = e.target.value + 'px';
+    });
+
+    document.getElementById('btnApplyProp').addEventListener('click', () => {
+      const k = state.activeHand;
+      saveDraftFor(k);
+      const actx = appliedCanvases[k].getContext('2d');
+      actx.clearRect(0, 0, propCanvas.width, propCanvas.height);
+      actx.drawImage(propCanvas, 0, 0);
+      state.hands[k].hasCustom = true;
+      state.hands[k].prop = 'custom';
+      syncButtons();
+      const handLabel = k === 'left' ? 'tay trái' : 'tay phải';
+      showToast(`Đã cập nhật hình vẽ lên ${handLabel}!`);
+    });
+
+    document.getElementById('btnEraser').addEventListener('click', () => {
+      isErasing = !isErasing;
+      const btn = document.getElementById('btnEraser');
+      btn.classList.toggle('active-ink', isErasing);
+      btn.classList.toggle('bg-white', !isErasing);
+      renderBrushSwatches();
+    });
+
+    document.getElementById('btnClearDraw').addEventListener('click', () => {
+      const k = state.activeHand;
+      propCtx.clearRect(0, 0, propCanvas.width, propCanvas.height);
+      draftCanvases[k].getContext('2d').clearRect(0, 0, propCanvas.width, propCanvas.height);
+      appliedCanvases[k].getContext('2d').clearRect(0, 0, propCanvas.width, propCanvas.height);
+      state.hands[k].hasCustom = false;
+      showToast('Đã xóa khung vẽ!');
+    });
+
+    function getDrawPos(e) {
+      const r = propCanvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - r.left) * (propCanvas.width / r.width),
+        y: (e.clientY - r.top) * (propCanvas.height / r.height)
+      };
+    }
+
+    propCanvas.addEventListener('pointerdown', (e) => {
+      isDrawingProp = true;
+      propCanvas.setPointerCapture(e.pointerId);
+      const pos = getDrawPos(e);
+      propCtx.save();
+      propCtx.globalCompositeOperation = isErasing ? 'destination-out' : 'source-over';
+      propCtx.fillStyle = brushColor;
+      propCtx.beginPath();
+      propCtx.arc(pos.x, pos.y, brushSize / 2, 0, Math.PI * 2);
+      propCtx.fill();
+      propCtx.restore();
+      propCtx.beginPath();
+      propCtx.moveTo(pos.x, pos.y);
+    });
+
+    propCanvas.addEventListener('pointermove', (e) => {
+      if (!isDrawingProp) return;
+      const pos = getDrawPos(e);
+      propCtx.save();
+      propCtx.globalCompositeOperation = isErasing ? 'destination-out' : 'source-over';
+      propCtx.strokeStyle = brushColor;
+      propCtx.lineWidth = brushSize;
+      propCtx.lineCap = 'round';
+      propCtx.lineJoin = 'round';
+      propCtx.lineTo(pos.x, pos.y);
+      propCtx.stroke();
+      propCtx.restore();
+      propCtx.beginPath();
+      propCtx.moveTo(pos.x, pos.y);
+    });
+
+    const stopDrawProp = () => { isDrawingProp = false; };
+    propCanvas.addEventListener('pointerup', stopDrawProp);
+    propCanvas.addEventListener('pointercancel', stopDrawProp);
+    document.querySelectorAll('.anim-btn').forEach(b => b.addEventListener('click', () => {
+      state.anim = b.dataset.anim;
+      syncButtons();
+    }));
+
+    document.getElementById('btnModePhoto').addEventListener('click', () => { state.faceMode = 'photo'; syncButtons(); });
+    document.getElementById('btnModeCartoon').addEventListener('click', () => { state.faceMode = 'cartoon'; syncButtons(); });
+    document.getElementById('btnStylePopout').addEventListener('click', () => { state.faceStyle = 'popout'; state.faceMode = 'photo'; syncButtons(); });
+    document.getElementById('btnStyleCircle').addEventListener('click', () => { state.faceStyle = 'circle'; state.faceMode = 'photo'; syncButtons(); });
+
+    document.getElementById('faceUpload').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        loadFaceImage(reader.result);
+        state.faceMode = 'photo';
+        syncButtons();
+        showToast('Đã cập nhật khuôn mặt mới!');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('btnResetPhoto').addEventListener('click', () => {
+      if (DEFAULT_FACE_DATA_URI) loadFaceImage(DEFAULT_FACE_DATA_URI);
+      state.faceMode = 'photo';
+      state.faceStyle = 'popout';
+      state.faceZoom = 1.05;
+      state.faceOffX = 0;
+      state.faceOffY = 6;
+      document.getElementById('rangeZoom').value = 105;
+      document.getElementById('rangeOffX').value = 0;
+      document.getElementById('rangeOffY').value = 6;
+      document.getElementById('valZoom').textContent = '105%';
+      document.getElementById('valOffX').textContent = '0';
+      document.getElementById('valOffY').textContent = '6';
+      syncButtons();
+      showToast('Đã khôi phục ảnh mẫu!');
+    });
+
+    document.getElementById('rangeZoom').addEventListener('input', (e) => {
+      state.faceZoom = Number(e.target.value) / 100;
+      document.getElementById('valZoom').textContent = e.target.value + '%';
+    });
+    document.getElementById('rangeOffX').addEventListener('input', (e) => {
+      state.faceOffX = Number(e.target.value);
+      document.getElementById('valOffX').textContent = e.target.value;
+    });
+    document.getElementById('rangeOffY').addEventListener('input', (e) => {
+      state.faceOffY = Number(e.target.value);
+      document.getElementById('valOffY').textContent = e.target.value;
+    });
+
+    document.getElementById('btnRandom').addEventListener('click', () => {
+      const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+      state.body = pick(['slim', 'buff', 'classic']);
+      state.skin = pick(SKIN_TONES).hex;
+      state.shirt = pick(['tank', 'vest', 'aodai', 'hoodie', 'tshirt']);
+      state.shirtColor = pick(SHIRT_COLORS);
+      state.pants = pick(['shorts', 'long', 'tet']);
+      state.pantsColor = pick(PANTS_COLORS);
+      state.shoes = pick(['sandals', 'sneakers', 'boots']);
+      Object.keys(state.acc).forEach(k => { state.acc[k] = Math.random() > 0.55; });
+      state.hands.left.prop = pick(['none', 'lixi', 'banhchung', 'deplao', 'choi']);
+      state.hands.right.prop = pick(['lixi', 'banhchung', 'deplao', 'choi']);
+      renderSwatches();
+      syncButtons();
+      showToast('Đã phối outfit ngẫu nhiên!');
+    });
+
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = `nhan-vat-${state.element}-${state.body}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('Đã tải ảnh PNG nhân vật!');
+    });
+
+    // Helper: draw rounded rect
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.roundRect(x, y, w, h, r);
+      c.closePath();
+    }
+
+    // Draw animated Fire Crown or Water Crown on top of head
+    function drawElementCrown(c, cx, headY, headR, t) {
+      c.save();
+      if (state.element === 'fire') {
+        // Outer glow
+        const grad = c.createRadialGradient(cx, headY - headR * 0.9, 6, cx, headY - headR * 0.9, headR * 1.45);
+        grad.addColorStop(0, 'rgba(255, 220, 70, 0.55)');
+        grad.addColorStop(0.55, 'rgba(255, 92, 24, 0.25)');
+        grad.addColorStop(1, 'rgba(255, 60, 0, 0)');
+        c.fillStyle = grad;
+        c.beginPath();
+        c.arc(cx, headY - headR * 0.85, headR * 1.45, 0, Math.PI * 2);
+        c.fill();
+
+        const tongues = [
+          { dx: -headR * 0.62, h: headR * 0.95, w: headR * 0.44, phase: 0.2, tilt: -0.35 },
+          { dx: -headR * 0.28, h: headR * 1.32, w: headR * 0.52, phase: 1.5, tilt: -0.14 },
+          { dx: 0,             h: headR * 1.52, w: headR * 0.58, phase: 2.8, tilt: 0 },
+          { dx: headR * 0.28,  h: headR * 1.28, w: headR * 0.50, phase: 4.0, tilt: 0.14 },
+          { dx: headR * 0.62,  h: headR * 0.92, w: headR * 0.42, phase: 5.1, tilt: 0.35 }
+        ];
+
+        // Layer 1: Deep orange-red flame
+        tongues.forEach(tg => {
+          const sway = Math.sin(t * 6.5 + tg.phase) * 7;
+          const stretch = Math.cos(t * 5.2 + tg.phase) * 6;
+          const bx = cx + tg.dx;
+          const by = headY - headR * 0.64;
+          c.fillStyle = '#E63917';
+          c.beginPath();
+          c.moveTo(bx - tg.w * 0.55, by + 10);
+          c.quadraticCurveTo(bx - tg.w * 0.65, by - tg.h * 0.45, bx + sway + tg.tilt * 26, by - tg.h - stretch);
+          c.quadraticCurveTo(bx + tg.w * 0.65, by - tg.h * 0.45, bx + tg.w * 0.55, by + 10);
+          c.closePath();
+          c.fill();
+        });
+
+        // Layer 2: Bright orange mid flame
+        tongues.slice(1, 4).forEach(tg => {
+          const sway = Math.sin(t * 7.5 + tg.phase + 0.5) * 5;
+          const bx = cx + tg.dx * 0.85;
+          const by = headY - headR * 0.66;
+          c.fillStyle = '#FF8A1F';
+          c.beginPath();
+          c.moveTo(bx - tg.w * 0.42, by + 8);
+          c.quadraticCurveTo(bx - tg.w * 0.45, by - tg.h * 0.38, bx + sway, by - tg.h * 0.78);
+          c.quadraticCurveTo(bx + tg.w * 0.45, by - tg.h * 0.38, bx + tg.w * 0.42, by + 8);
+          c.closePath();
+          c.fill();
+        });
+
+        // Layer 3: Yellow hot core
+        const swayC = Math.sin(t * 8.5) * 4;
+        const byC = headY - headR * 0.68;
+        c.fillStyle = '#FFE45E';
+        c.beginPath();
+        c.moveTo(cx - headR * 0.34, byC + 6);
+        c.quadraticCurveTo(cx - headR * 0.25, byC - headR * 0.45, cx + swayC, byC - headR * 0.78);
+        c.quadraticCurveTo(cx + headR * 0.25, byC - headR * 0.45, cx + headR * 0.34, byC + 6);
+        c.closePath();
+        c.fill();
+      } else {
+        // Water crest / wave hair
+        const grad = c.createRadialGradient(cx, headY - headR * 0.8, 6, cx, headY - headR * 0.8, headR * 1.35);
+        grad.addColorStop(0, 'rgba(130, 240, 235, 0.5)');
+        grad.addColorStop(1, 'rgba(20, 125, 115, 0)');
+        c.fillStyle = grad;
+        c.beginPath();
+        c.arc(cx, headY - headR * 0.8, headR * 1.35, 0, Math.PI * 2);
+        c.fill();
+
+        const wave = Math.sin(t * 4.5) * 6;
+        const by = headY - headR * 0.62;
+        c.fillStyle = '#0FA3B1';
+        c.beginPath();
+        c.moveTo(cx - headR * 0.85, by + 12);
+        c.bezierCurveTo(cx - headR * 0.9, by - headR * 0.7, cx - headR * 0.2, by - headR * 1.25 + wave, cx + headR * 0.25, by - headR * 1.1 - wave);
+        c.bezierCurveTo(cx + headR * 0.95, by - headR * 0.95, cx + headR * 0.98, by - headR * 0.1, cx + headR * 0.82, by + 12);
+        c.closePath();
+        c.fill();
+
+        c.fillStyle = '#5CE1E6';
+        c.beginPath();
+        c.moveTo(cx - headR * 0.55, by + 6);
+        c.bezierCurveTo(cx - headR * 0.5, by - headR * 0.55, cx, by - headR * 0.85 - wave * 0.6, cx + headR * 0.3, by - headR * 0.65);
+        c.bezierCurveTo(cx + headR * 0.65, by - headR * 0.45, cx + headR * 0.58, by + 6, cx + headR * 0.5, by + 8);
+        c.closePath();
+        c.fill();
+
+        // Highlight drop
+        c.fillStyle = 'rgba(255,255,255,0.75)';
+        c.beginPath();
+        c.ellipse(cx - headR * 0.18, by - headR * 0.52, 8, 4, -0.4, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+    }
+
+    function drawParticles(c, cx, headY, headR) {
+      particles.forEach(p => {
+        p.y -= p.vy;
+        p.x += p.vx + Math.sin(p.y * 0.06) * 0.35;
+        p.life -= 0.012;
+        if (p.life <= 0 || p.y < -headR * 2.2) {
+          p.x = (Math.random() - 0.5) * headR * 1.4;
+          p.y = -headR * 0.55 - Math.random() * 20;
+          p.life = 0.8 + Math.random() * 0.4;
+          p.r = 2 + Math.random() * 4;
+        }
+        c.save();
+        c.globalAlpha = Math.max(0, Math.min(1, p.life));
+        if (state.element === 'fire') {
+          c.fillStyle = p.life > 0.5 ? '#FFE45E' : '#FF5A1F';
+          c.beginPath();
+          c.arc(cx + p.x, headY + p.y, p.r, 0, Math.PI * 2);
+          c.fill();
+        } else {
+          c.strokeStyle = '#FFFFFF';
+          c.fillStyle = 'rgba(130, 245, 245, 0.55)';
+          c.lineWidth = 1.5;
+          c.beginPath();
+          c.arc(cx + p.x, headY + p.y, p.r, 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
+        }
+        c.restore();
+      });
+    }
+
+    function drawShoes(c, x, y, w, h) {
+      c.save();
+      if (state.shoes === 'sandals') {
+        c.fillStyle = '#2A1D17';
+        roundRect(c, x - w / 2, y, w, h * 0.5, 4);
+        c.fill();
+        c.strokeStyle = '#2A1D17';
+        c.lineWidth = 2.6;
+        c.beginPath();
+        c.arc(x, y + 2, w * 0.34, Math.PI, 0);
+        c.stroke();
+      } else if (state.shoes === 'sneakers') {
+        c.fillStyle = '#FFFFFF';
+        c.strokeStyle = '#2A1D17';
+        c.lineWidth = 2.2;
+        roundRect(c, x - w / 2 - 2, y - 4, w + 4, h * 0.85, 6);
+        c.fill();
+        c.stroke();
+        c.fillStyle = state.element === 'fire' ? '#C8232C' : '#147D73';
+        c.fillRect(x - w / 2 + 2, y + h * 0.15, w - 4, 3);
+      } else {
+        c.fillStyle = '#C8232C';
+        c.strokeStyle = '#2A1D17';
+        c.lineWidth = 2.2;
+        roundRect(c, x - w / 2 - 2, y - 5, w + 4, h * 0.9, 6);
+        c.fill();
+        c.stroke();
+        c.fillStyle = '#E5A910';
+        c.beginPath();
+        c.arc(x, y + 1, 3.5, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+    }
+
+    function drawCharacter(t) {
+      const W = canvas.width;
+      const H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const scale = Math.min(W / 380, H / 475);
+      ctx.save();
+      ctx.scale(scale, scale);
+
+      const cx = (W / scale) / 2;
+      const groundY = (H / scale) - 52;
+
+      // Subtle festive Tet lantern / floor platform
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      let shadowScale = 1;
+      let jumpY = 0;
+      let leanX = 0;
+      let armL = 0, armR = 0, legL = 0, legR = 0, breath = 0;
+
+      if (state.anim === 'idle') {
+        breath = Math.sin(t * 3.2) * 2.5;
+        armL = Math.sin(t * 3.2) * 0.04;
+        armR = -Math.sin(t * 3.2) * 0.04;
+      } else if (state.anim === 'run') {
+        const cyc = t * 9.5;
+        breath = Math.abs(Math.sin(cyc)) * -7;
+        legL = Math.sin(cyc) * 0.45;
+        legR = -Math.sin(cyc) * 0.45;
+        armL = -Math.sin(cyc) * 0.5;
+        armR = Math.sin(cyc) * 0.5;
+        shadowScale = 0.9 + Math.abs(Math.cos(cyc)) * 0.12;
+      } else if (state.anim === 'jump') {
+        const cyc = (t * 2.2) % 1;
+        const arc = Math.sin(cyc * Math.PI);
+        jumpY = -arc * 68;
+        leanX = Math.sin(cyc * Math.PI) * 18;
+        armL = 0.95 * arc;
+        armR = -0.95 * arc;
+        legL = 0.35 * arc;
+        legR = -0.35 * arc;
+        shadowScale = 1 - arc * 0.38;
+      } else if (state.anim === 'win') {
+        const hop = Math.abs(Math.sin(t * 6.5));
+        jumpY = -hop * 28;
+        armL = 2.35 + Math.sin(t * 12) * 0.18;
+        armR = -2.35 - Math.sin(t * 12) * 0.18;
+        shadowScale = 1 - hop * 0.2;
+      }
+
+      // Ground shadow
+      ctx.beginPath();
+      ctx.ellipse(cx + leanX * 0.5, groundY + 6, 56 * shadowScale, 12 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Body proportions matching Play Together Slim / Buff / Classic
+      const spec = state.body === 'buff'
+        ? {
+            headR: 46, shoulderW: 118, waistW: 66, torsoH: 114,
+            armW: 26, armLen: 88, legW: 17, legLen: 58, neckH: 8
+          }
+        : state.body === 'classic'
+        ? {
+            headR: 54, shoulderW: 68, waistW: 64, torsoH: 76,
+            armW: 15, armLen: 64, legW: 16, legLen: 72, neckH: 8
+          }
+        : { // slim (like reference 1)
+            headR: 52, shoulderW: 58, waistW: 54, torsoH: 86,
+            armW: 13, armLen: 92, legW: 14, legLen: 102, neckH: 10
+          };
+
+      const headHalfH = spec.headR * (state.faceMode === 'photo' && state.faceStyle === 'popout' ? 1.15 : 0.92) * state.faceZoom;
+      const crownAboveH = spec.headR * 1.48 * state.faceZoom;
+      const bodyBelowNeck = spec.neckH + spec.torsoH + spec.legLen;
+      const totalCharH = crownAboveH + headHalfH + bodyBelowNeck + 18;
+      const availH = (H / scale) - 64;
+      const autoFit = totalCharH > availH ? availH / totalCharH : 1;
+
+      ctx.save();
+      ctx.translate(cx, groundY);
+      ctx.scale(autoFit, autoFit);
+      ctx.translate(-cx, -groundY);
+
+      const hipY = groundY - spec.legLen + jumpY + breath * 0.4;
+      const shoulderY = hipY - spec.torsoH;
+      const headY = shoulderY - spec.neckH - headHalfH;
+      const px = cx + leanX;
+
+      // === LEGS ===
+      function drawLeg(side, angle) {
+        const lx = px + side * (spec.waistW * 0.27);
+        ctx.save();
+        ctx.translate(lx, hipY - 2);
+        ctx.rotate(angle);
+        // Leg skin
+        ctx.fillStyle = state.skin;
+        roundRect(ctx, -spec.legW / 2, 0, spec.legW, spec.legLen, spec.legW / 2);
+        ctx.fill();
+        // Pants leg
+        if (state.pants === 'long' || state.pants === 'tet') {
+          ctx.fillStyle = state.pantsColor;
+          roundRect(ctx, -spec.legW / 2 - 2, -2, spec.legW + 4, spec.legLen - 6, 6);
+          ctx.fill();
+          if (state.pants === 'tet') {
+            ctx.fillStyle = '#E5A910';
+            ctx.fillRect(-spec.legW / 2 - 2, spec.legLen - 14, spec.legW + 4, 4);
+          }
+        } else {
+          // Shorts cuff
+          ctx.fillStyle = state.pantsColor;
+          roundRect(ctx, -spec.legW / 2 - 3, -2, spec.legW + 6, 26, 5);
+          ctx.fill();
+        }
+        // Shoes
+        drawShoes(ctx, 0, spec.legLen - 6, spec.legW + 14, 14);
+        ctx.restore();
+      }
+      drawLeg(-1, legL);
+      drawLeg(1, legR);
+
+      // Pelvis / shorts base
+      ctx.fillStyle = state.pantsColor;
+      roundRect(ctx, px - spec.waistW / 2 - 2, hipY - 12, spec.waistW + 4, 24, 8);
+      ctx.fill();
+
+      // === ARMS ===
+      function drawArm(side, angle) {
+        const ax = px + side * (spec.shoulderW / 2 + (state.body === 'buff' ? -4 : 4));
+        const ay = shoulderY + (state.body === 'buff' ? 18 : 12);
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(-side * (state.body === 'buff' ? 0.26 : 0.18) + angle);
+
+        // Skin arm
+        ctx.fillStyle = state.skin;
+        roundRect(ctx, -spec.armW / 2, 0, spec.armW, spec.armLen, spec.armW / 2);
+        ctx.fill();
+
+        // Sleeves for tshirt/hoodie/aodai/vest
+        if (state.shirt === 'tshirt' || state.shirt === 'hoodie' || state.shirt === 'aodai' || state.shirt === 'vest') {
+          ctx.fillStyle = state.shirtColor;
+          const sleeveLen = state.shirt === 'tshirt' ? spec.armLen * 0.35 : (state.shirt === 'vest' ? spec.armLen * 0.84 : spec.armLen * 0.78);
+          roundRect(ctx, -spec.armW / 2 - 2, -2, spec.armW + 4, sleeveLen, 7);
+          ctx.fill();
+          if (state.shirt === 'vest') {
+            ctx.fillStyle = '#FFFFFF';
+            roundRect(ctx, -spec.armW / 2 - 1, sleeveLen - 3, spec.armW + 2, 7, 3);
+            ctx.fill();
+          }
+        }
+
+        // Gold bracelet accessory
+        if (state.acc.bracelet && side === 1) {
+          ctx.fillStyle = '#FACC15';
+          ctx.strokeStyle = '#2A1D17';
+          ctx.lineWidth = 1.5;
+          roundRect(ctx, -spec.armW / 2 - 2, spec.armLen - 22, spec.armW + 4, 7, 3);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Cute Play Together mitten hand with thumb
+        ctx.fillStyle = state.skin;
+        ctx.beginPath();
+        ctx.arc(0, spec.armLen, spec.armW * 0.62, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(-side * spec.armW * 0.48, spec.armLen - 2, spec.armW * 0.32, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Handheld Prop in left (side === -1) or right (side === 1) hand
+        const handKey = side === -1 ? 'left' : 'right';
+        const hState = state.hands[handKey];
+        if (hState.prop !== 'none') {
+          ctx.save();
+          ctx.translate(side * 6, spec.armLen + 2);
+          ctx.rotate((hState.rotation * Math.PI) / 180);
+          ctx.scale(hState.scale, hState.scale * (hState.flipY ? -1 : 1));
+          if (hState.prop === 'lixi') {
+            ctx.rotate(side * -0.22);
+            ctx.fillStyle = '#C8232C';
+            ctx.strokeStyle = '#2A1D17';
+            ctx.lineWidth = 2;
+            roundRect(ctx, -12, -16, 24, 32, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#E5A910';
+            ctx.beginPath();
+            ctx.arc(0, -1, 6, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (hState.prop === 'banhchung') {
+            ctx.rotate(side * -0.15);
+            // Green dong leaf square rice cake
+            ctx.fillStyle = '#2E8B57';
+            ctx.strokeStyle = '#2A1D17';
+            ctx.lineWidth = 2.2;
+            roundRect(ctx, -18, -18, 36, 36, 5);
+            ctx.fill();
+            ctx.stroke();
+            // Criss-cross bamboo strings
+            ctx.strokeStyle = '#F2D16B';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-18, -6); ctx.lineTo(18, -6);
+            ctx.moveTo(-18, 6);  ctx.lineTo(18, 6);
+            ctx.moveTo(-6, -18); ctx.lineTo(-6, 18);
+            ctx.moveTo(6, -18);  ctx.lineTo(6, 18);
+            ctx.stroke();
+            // Red Tet diamond sticker in center
+            ctx.fillStyle = '#C8232C';
+            ctx.beginPath();
+            ctx.moveTo(0, -7); ctx.lineTo(7, 0); ctx.lineTo(0, 7); ctx.lineTo(-7, 0);
+            ctx.closePath();
+            ctx.fill();
+          } else if (hState.prop === 'deplao') {
+            ctx.rotate(side * -0.35);
+            // Classic white-and-blue Vietnamese flip-flop
+            ctx.fillStyle = '#FFFFFF';
+            ctx.strokeStyle = '#2A1D17';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 12, 24, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#2B9CF0';
+            ctx.beginPath();
+            ctx.ellipse(0, 2, 9, 19, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Y-strap
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0, -11); ctx.lineTo(-8, 4);
+            ctx.moveTo(0, -11); ctx.lineTo(8, 4);
+            ctx.stroke();
+          } else if (hState.prop === 'choi') {
+            ctx.rotate(side * -0.45);
+            // Broom handle
+            ctx.fillStyle = '#A46434';
+            ctx.strokeStyle = '#2A1D17';
+            ctx.lineWidth = 2;
+            roundRect(ctx, -4, -38, 8, 52, 4);
+            ctx.fill();
+            ctx.stroke();
+            // Red binding wrap
+            ctx.fillStyle = '#C8232C';
+            roundRect(ctx, -6, 8, 12, 8, 2);
+            ctx.fill();
+            ctx.stroke();
+            // Flared golden-brown broom bristles
+            ctx.fillStyle = '#D8A353';
+            ctx.beginPath();
+            ctx.moveTo(-6, 16);
+            ctx.lineTo(6, 16);
+            ctx.lineTo(18, 46);
+            ctx.lineTo(-18, 46);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Bristle texture lines
+            ctx.strokeStyle = '#8C5E22';
+            ctx.lineWidth = 1.4;
+            for (let bx = -10; bx <= 10; bx += 5) {
+              ctx.beginPath();
+              ctx.moveTo(bx * 0.4, 18);
+              ctx.lineTo(bx, 45);
+              ctx.stroke();
+            }
+          } else if (hState.prop === 'custom' && hState.hasCustom) {
+            ctx.rotate(side * -0.15);
+            ctx.drawImage(appliedCanvases[handKey], -34, -34, 68, 68);
+          }
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+      // Arms are rendered in front after head & face
+
+      // === TORSO / SHIRT ===
+      ctx.save();
+      ctx.fillStyle = state.shirtColor;
+      ctx.strokeStyle = state.shirtColor === '#FFFFFF' ? '#E5DCCB' : 'rgba(42,29,23,0.16)';
+      ctx.lineWidth = 2;
+      if (state.body === 'buff') {
+        // Iconic wide V-taper muscular Play Together torso
+        ctx.beginPath();
+        ctx.moveTo(px - spec.shoulderW / 2, shoulderY + 6);
+        ctx.quadraticCurveTo(px, shoulderY - 8, px + spec.shoulderW / 2, shoulderY + 6);
+        ctx.quadraticCurveTo(px + spec.shoulderW * 0.56, shoulderY + spec.torsoH * 0.45, px + spec.waistW / 2, hipY + 2);
+        ctx.lineTo(px - spec.waistW / 2, hipY + 2);
+        ctx.quadraticCurveTo(px - spec.shoulderW * 0.56, shoulderY + spec.torsoH * 0.45, px - spec.shoulderW / 2, shoulderY + 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        roundRect(ctx, px - spec.shoulderW / 2, shoulderY, spec.shoulderW, spec.torsoH + 2, 14);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Ao Dai Tet decorative flap & golden coin medallion
+      if (state.shirt === 'aodai') {
+        ctx.fillStyle = state.shirtColor;
+        roundRect(ctx, px - spec.waistW * 0.44, hipY - 2, spec.waistW * 0.88, 44, 8);
+        ctx.fill();
+        ctx.strokeStyle = '#E5A910';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(px, shoulderY + spec.torsoH * 0.44, 15, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#E5A910';
+        ctx.fillRect(px - 4, shoulderY + spec.torsoH * 0.44 - 4, 8, 8);
+      } else if (state.shirt === 'vest') {
+        const chestW = spec.shoulderW * 0.34;
+        const vDepth = spec.torsoH * 0.56;
+        // White dress shirt V-neck
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.moveTo(px - chestW, shoulderY);
+        ctx.lineTo(px + chestW, shoulderY);
+        ctx.lineTo(px, shoulderY + vDepth);
+        ctx.closePath();
+        ctx.fill();
+
+        // Tie (red Tet tie, or gold tie if vest is red)
+        const tieColor = state.shirtColor === '#C8232C' ? '#E5A910' : '#C8232C';
+        ctx.fillStyle = tieColor;
+        ctx.beginPath();
+        ctx.moveTo(px - 5, shoulderY + 3);
+        ctx.lineTo(px + 5, shoulderY + 3);
+        ctx.lineTo(px + 3, shoulderY + 13);
+        ctx.lineTo(px - 3, shoulderY + 13);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(px - 3, shoulderY + 13);
+        ctx.lineTo(px + 3, shoulderY + 13);
+        ctx.lineTo(px + 6, shoulderY + vDepth - 10);
+        ctx.lineTo(px, shoulderY + vDepth - 2);
+        ctx.lineTo(px - 6, shoulderY + vDepth - 10);
+        ctx.closePath();
+        ctx.fill();
+
+        // Sharp jacket lapels
+        ctx.fillStyle = 'rgba(255,255,255,0.16)';
+        ctx.beginPath();
+        ctx.moveTo(px - chestW, shoulderY);
+        ctx.lineTo(px - chestW - 8, shoulderY + vDepth * 0.52);
+        ctx.lineTo(px, shoulderY + vDepth);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(px + chestW, shoulderY);
+        ctx.lineTo(px + chestW + 8, shoulderY + vDepth * 0.52);
+        ctx.lineTo(px, shoulderY + vDepth);
+        ctx.closePath();
+        ctx.fill();
+
+        // Pocket square & buttons
+        ctx.fillStyle = '#E5A910';
+        ctx.fillRect(px + spec.shoulderW * 0.16, shoulderY + spec.torsoH * 0.28, 10, 4);
+        ctx.beginPath();
+        ctx.arc(px, shoulderY + vDepth + 12, 3, 0, Math.PI * 2);
+        ctx.arc(px, shoulderY + vDepth + 24, 3, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (state.shirt === 'hoodie') {
+        // Hoodie pocket & strings
+        ctx.fillStyle = 'rgba(0,0,0,0.09)';
+        roundRect(ctx, px - spec.waistW * 0.36, hipY - 30, spec.waistW * 0.72, 22, 8);
+        ctx.fill();
+        ctx.strokeStyle = '#FFFDF8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(px - 8, shoulderY + 8);
+        ctx.lineTo(px - 8, shoulderY + 34);
+        ctx.moveTo(px + 8, shoulderY + 8);
+        ctx.lineTo(px + 8, shoulderY + 34);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Neck
+      ctx.fillStyle = state.skin;
+      roundRect(ctx, px - 10, shoulderY - spec.neckH - 4, 20, spec.neckH + 14, 8);
+      ctx.fill();
+
+      // Gold Chain accessory
+      if (state.acc.chain) {
+        ctx.save();
+        ctx.strokeStyle = '#F5B800';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.arc(px, shoulderY + 4, 22, 0.25, Math.PI - 0.25);
+        ctx.stroke();
+        ctx.fillStyle = '#FFE066';
+        ctx.strokeStyle = '#2A1D17';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(px, shoulderY + 28, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Red Tet Scarf accessory
+      if (state.acc.scarf) {
+        ctx.save();
+        ctx.fillStyle = '#C8232C';
+        ctx.strokeStyle = '#2A1D17';
+        ctx.lineWidth = 2;
+        roundRect(ctx, px - 26, shoulderY - 6, 52, 16, 8);
+        ctx.fill();
+        ctx.stroke();
+        roundRect(ctx, px + 8, shoulderY + 6, 14, 34, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#E5A910';
+        ctx.fillRect(px + 8, shoulderY + 32, 14, 4);
+        ctx.restore();
+      }
+
+      // === HEAD & ELEMENTAL CROWN (unified rig: zoom & offset apply to head + all head accessories) ===
+      ctx.save();
+      ctx.translate(px + state.faceOffX, headY + state.faceOffY);
+      ctx.scale(state.faceZoom, state.faceZoom);
+
+      // Draw element fire/water crown behind upper head
+      drawElementCrown(ctx, 0, 0, spec.headR, t);
+
+      // Ears (tucked naturally behind cheeks in popout mode)
+      const earX = spec.headR * (state.faceMode === 'photo' && state.faceStyle === 'popout' ? 0.78 : 0.98);
+      ctx.fillStyle = state.skin;
+      ctx.beginPath();
+      ctx.arc(-earX, 4, 10, 0, Math.PI * 2);
+      ctx.arc(earX, 4, 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Earrings (scale & move with head)
+      if (state.acc.earrings) {
+        ctx.strokeStyle = '#FACC15';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(-(earX + 2), 15, 5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(earX + 2, 15, 5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Face content (Pop-out cutout head, Circle-cropped photo, or Cartoon Face)
+      if (state.faceMode === 'photo' && faceLoaded && state.faceStyle === 'popout') {
+        ctx.save();
+        const aspect = (faceImg.naturalWidth || 186) / (faceImg.naturalHeight || 280);
+        const drawH = spec.headR * 2.55;
+        const drawW = drawH * aspect;
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 6;
+        ctx.drawImage(faceImg, -drawW / 2, -drawH / 2, drawW, drawH);
+        ctx.restore();
+      } else if (state.faceMode === 'photo' && faceLoaded) {
+        ctx.fillStyle = state.skin;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, spec.headR, spec.headR * 0.94, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(0, 1, spec.headR * 0.93, spec.headR * 0.88, 0, 0, Math.PI * 2);
+        ctx.clip();
+        const aspect = (faceImg.naturalWidth || 1) / (faceImg.naturalHeight || 1);
+        const drawH = spec.headR * 2.1;
+        const drawW = drawH * aspect;
+        ctx.drawImage(faceImg, -drawW / 2, -drawH / 2, drawW, drawH);
+        ctx.restore();
+
+        ctx.strokeStyle = state.element === 'fire' ? 'rgba(230, 57, 23, 0.45)' : 'rgba(15, 163, 177, 0.45)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, 1, spec.headR * 0.93, spec.headR * 0.88, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = state.skin;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, spec.headR, spec.headR * 0.94, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Play Together classic cute face
+        ctx.fillStyle = '#2A1D17';
+        ctx.beginPath();
+        ctx.arc(-16, -2, 6, 0, Math.PI * 2);
+        ctx.arc(16, -2, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(-14, -4, 2, 0, Math.PI * 2);
+        ctx.arc(18, -4, 2, 0, Math.PI * 2);
+        ctx.fill();
+        // Big smile
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#2A1D17';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(-14, 12);
+        ctx.quadraticCurveTo(0, 16, 14, 12);
+        ctx.quadraticCurveTo(0, 28, -14, 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Cool Sunglasses accessory (scales & moves with head)
+      if (state.acc.glasses) {
+        ctx.save();
+        ctx.fillStyle = '#1C1917';
+        ctx.strokeStyle = '#E5A910';
+        ctx.lineWidth = 2.4;
+        roundRect(ctx, -36, -16, 30, 18, 5);
+        ctx.fill();
+        ctx.stroke();
+        roundRect(ctx, 6, -16, 30, 18, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-6, -8);
+        ctx.lineTo(6, -8);
+        ctx.stroke();
+        // Glint
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-30, -4);
+        ctx.lineTo(-22, -12);
+        ctx.moveTo(12, -4);
+        ctx.lineTo(20, -12);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Floating fire embers / water bubbles (scale & move with head)
+      drawParticles(ctx, 0, 0, spec.headR);
+
+      ctx.restore();
+
+      // === ARMS IN FRONT (never hidden behind face or torso) ===
+      drawArm(-1, armL);
+      drawArm(1, armR);
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    let rafId = null;
+    function loop(ts) {
+      drawCharacter(ts / 1000);
+      rafId = requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    window.onload = () => {
+      resizeCanvas();
+      renderSwatches();
+      syncButtons();
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(loop);
+    };
+  </script>
+<script>
+(function(){
+  const bar=document.createElement('div');
+  bar.style.cssText='position:fixed;bottom:12px;left:12px;z-index:99999;background:#2a1d17;padding:10px;border-radius:14px;display:flex;gap:8px;flex-wrap:wrap;box-shadow:0 4px 16px #0004';
+  ['fire','water'].forEach(element=>{
+    const b=document.createElement('button');
+    b.textContent=element==='fire'?'Dùng hình Bé Lửa':'Dùng hình Bé Nước';
+    b.style.cssText='background:'+(element==='fire'?'#c8232c':'#147d73')+';color:white;border:0;border-radius:8px;padding:10px;font-weight:bold;cursor:pointer';
+    b.onclick=()=>{
+      if(parent===window){alert('Mở xưởng từ trang game để dùng nhân vật.');return;}
+      state.element=element;
+      syncButtons();
+      drawCharacter(performance.now()/1000);
+      parent.postMessage({type:'tet-character',element,image:canvas.toDataURL('image/png')},location.origin==='null'?'*':location.origin);
+      b.textContent='Đã cập nhật '+(element==='fire'?'Bé Lửa':'Bé Nước');
+    };
+    bar.append(b);
+  });
+  document.body.append(bar);
+})();
+</script></body>
+</html>
+
+
