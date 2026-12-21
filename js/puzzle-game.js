@@ -568,8 +568,11 @@
 
     ctx.scale(p.face, 1);
 
+    const action=!p.grounded?'jump':Math.abs(p.vx)>5?'run':'idle';
     if (img && img.complete && img.naturalWidth > 0) {
       ctx.drawImage(img, -22, -PH - 8, 44, PH + 10);
+    } else if (typeof TetScene!=='undefined' && TetScene.actor(ctx,p.element,action,elapsed)) {
+      // Playground sprite sheets provide the default elemental characters.
     } else {
       const bob = p.grounded && Math.abs(p.vx) > 5 ? Math.sin(elapsed * 16) * 2 : 0;
       ctx.translate(0, bob);
@@ -615,16 +618,19 @@
   function render() {
     if (!ctx || !room) return;
     const L = room;
-    drawBackground(L);
+    if(typeof TetScene==='undefined'||!TetScene.background(ctx,L.width,L.height,elapsed))drawBackground(L);
 
     // Floor
-    ctx.fillStyle = '#4e3528';
-    ctx.fillRect(0, L.floor, L.width, L.height - L.floor);
-    ctx.fillStyle = '#73503d';
-    ctx.fillRect(0, L.floor, L.width, 8);
+    if(typeof TetScene==='undefined'||!TetScene.platform(ctx,{x:0,y:L.floor,w:L.width,h:L.height-L.floor})){
+      ctx.fillStyle = '#4e3528';
+      ctx.fillRect(0, L.floor, L.width, L.height - L.floor);
+      ctx.fillStyle = '#73503d';
+      ctx.fillRect(0, L.floor, L.width, 8);
+    }
 
     // Platforms
     for (const p of L.platforms) {
+      if(typeof TetScene!=='undefined'&&TetScene.platform(ctx,p))continue;
       ctx.fillStyle = '#5c4132';
       ctx.fillRect(p.x, p.y, p.w, p.h);
       ctx.fillStyle = '#d99c4e';
@@ -633,7 +639,7 @@
 
     // Moving lift
     ctx.fillStyle = '#b45309';
-    ctx.fillRect(L.lift.x, L.lift.y, L.lift.w, L.lift.h);
+    if(typeof TetScene==='undefined'||!TetScene.lift(ctx,L.lift))ctx.fillRect(L.lift.x, L.lift.y, L.lift.w, L.lift.h);
     ctx.strokeStyle = '#ffd477';
     ctx.lineWidth = 2;
     ctx.strokeRect(L.lift.x, L.lift.y, L.lift.w, L.lift.h);
@@ -666,10 +672,12 @@
       ctx.strokeStyle = '#ffd477';
       ctx.lineWidth = 2;
       ctx.strokeRect(L.gate.x, gy, L.gate.w, L.gate.h);
+      if(typeof TetScene!=='undefined')TetScene.gate(ctx,L.gate.x,gy+L.gate.h);
     }
 
     // Exit doors
     for (const [el, x] of [['fire', L.exits.fire], ['water', L.exits.water]]) {
+      if(typeof TetScene!=='undefined'&&TetScene.exit(ctx,el,x,L.floor,elapsed))continue;
       ctx.fillStyle = el === 'fire' ? '#7f1d1d' : '#134e4a';
       ctx.strokeStyle = gateOpen ? '#ffd477' : '#9ca3af';
       ctx.lineWidth = 3;
@@ -714,6 +722,7 @@
     // Gems
     for (const g of L.gems) {
       if (g.taken) continue;
+      if(typeof TetScene!=='undefined'&&TetScene.gem(ctx,g.kind,g.x,g.y,elapsed))continue;
       const by = g.y + Math.sin(elapsed * 4 + g.x * 0.05) * 4;
       ctx.fillStyle = g.kind === 'fire' ? '#ff5733' : '#38bdf8';
       ctx.strokeStyle = '#fff7e6';

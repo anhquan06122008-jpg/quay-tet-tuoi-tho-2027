@@ -207,12 +207,25 @@
             <label for="faceUpload" class="toy-btn bg-[#E5A910] text-[#2A1D17] px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer">
               📷 Tải ảnh mặt khác
             </label>
-            <input id="faceUpload" type="file" accept="image/*" class="hidden" />
+            <input id="faceUpload" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" />
             <button id="btnResetPhoto" type="button" class="toy-btn bg-white px-3.5 py-2 rounded-xl text-xs font-bold">
               ↩ Dùng lại ảnh mẫu của bạn
             </button>
           </div>
 
+          <details id="faceManual" style="padding:12px;border:1px solid #eadcc5;border-radius:12px">
+            <summary>Chỉnh vùng cắt thủ công khi cần</summary>
+            <p>Chọn vùng chứa một khuôn mặt. Ảnh được xử lý trên thiết bị.</p>
+            <img id="faceSourcePreview" alt="Ảnh gốc để chọn vùng mặt" hidden style="max-width:180px;max-height:160px;object-fit:contain">
+            <label>Ngang <input id="cropX" type="range" min="-40" max="40" value="0"></label>
+            <label>Dọc <input id="cropY" type="range" min="-40" max="40" value="0"></label>
+            <label>Thu phóng <input id="cropZoom" type="range" min="50" max="250" value="100"></label>
+            <button id="applyFaceCrop" type="button">Áp dụng vùng cắt</button>
+          </details>
+          <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+            <img id="faceCutPreview" alt="Khuôn mặt sau khi tách nền" hidden style="width:88px;height:88px;object-fit:contain;background:repeating-conic-gradient(#ddd 0% 25%,#fff 0% 50%) 50% / 14px 14px;border-radius:8px">
+            <span id="faceProcessStatus" role="status"></span>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="p-3 rounded-xl border border-[#EADCC5] bg-white">
               <div class="flex justify-between text-xs font-bold mb-1">
@@ -804,20 +817,59 @@
     document.getElementById('btnStylePopout').addEventListener('click', () => { state.faceStyle = 'popout'; state.faceMode = 'photo'; syncButtons(); });
     document.getElementById('btnStyleCircle').addEventListener('click', () => { state.faceStyle = 'circle'; state.faceMode = 'photo'; syncButtons(); });
 
+    let sourceFaceFile = null, sourceFaceUrl = null, faceRequest = 0;
+    function showFaceCut(result) {
+      const preview = document.getElementById('faceCutPreview');
+      preview.src = result.dataUrl; preview.hidden = false;
+      document.getElementById('faceProcessStatus').textContent = result.detected
+        ? 'MediaPipe đã tách mặt và làm trong suốt phần nền.'
+        : 'Chưa tách tự động được. Hãy chỉnh vùng cắt thủ công.';
+    }
     document.getElementById('faceUpload').addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
+      sourceFaceFile = file;
+      const request = ++faceRequest;
       try {
+        showToast('Đang tải mô hình và tách khuôn mặt…');
         const result = await TetFace.prepare(file);
+        if (request !== faceRequest) return;
+        if (sourceFaceUrl) URL.revokeObjectURL(sourceFaceUrl);
+        sourceFaceUrl = URL.createObjectURL(file);
+        const sourcePreview = document.getElementById('faceSourcePreview');
+        sourcePreview.src = sourceFaceUrl; sourcePreview.hidden = false;
+        showFaceCut(result);
         loadFaceImage(result.dataUrl);
         state.faceMode = 'photo';
+        state.faceStyle = 'popout';
         syncButtons();
-        showToast(result.detected ? 'Đã tự động căn vùng mặt.' : 'Đã cắt giữa ảnh. Bạn có thể chỉnh vị trí và kích thước.');
+        document.getElementById('faceManual').open = !result.detected;
+        showToast(result.detected ? 'Đã tách khuôn mặt trong suốt bằng MediaPipe.' : 'Chưa xác định được một mặt. Hãy chỉnh vùng cắt thủ công.');
       } catch (error) { showToast(error.message); }
       e.target.value = '';
     });
+    document.getElementById('applyFaceCrop').addEventListener('click', async () => {
+      if (!sourceFaceFile) { showToast('Hãy tải ảnh trước.'); return; }
+      const value = id => Number(document.getElementById(id).value) / 100;
+      const request = ++faceRequest;
+      try {
+        const result = await TetFace.prepare(sourceFaceFile, { manual: true,
+          crop: { x: value('cropX'), y: value('cropY'), zoom: value('cropZoom') } });
+        if (request !== faceRequest) return;
+        showFaceCut(result);
+        loadFaceImage(result.dataUrl); state.faceMode = 'photo'; state.faceStyle = 'popout';
+        syncButtons(); showToast('Đã áp dụng vùng cắt thủ công.');
+      } catch (error) { showToast(error.message); }
+    });
 
     document.getElementById('btnResetPhoto').addEventListener('click', () => {
+      sourceFaceFile = null; faceRequest++;
+      if (sourceFaceUrl) URL.revokeObjectURL(sourceFaceUrl);
+      sourceFaceUrl = null;
+      for (const id of ['faceSourcePreview','faceCutPreview']) {
+        const image = document.getElementById(id); image.removeAttribute('src'); image.hidden = true;
+      }
+      document.getElementById('faceProcessStatus').textContent = '';
       if (DEFAULT_FACE_DATA_URI) loadFaceImage(DEFAULT_FACE_DATA_URI);
       state.faceMode = DEFAULT_FACE_DATA_URI ? 'photo' : 'cartoon';
       state.faceStyle = 'popout';
@@ -1497,7 +1549,7 @@
       if (state.faceMode === 'photo' && faceLoaded && state.faceStyle === 'popout') {
         ctx.save();
         const aspect = (faceImg.naturalWidth || 186) / (faceImg.naturalHeight || 280);
-        const drawH = spec.headR * 2.55;
+        const drawH = spec.headR * 2.05;
         const drawW = drawH * aspect;
         ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
         ctx.shadowBlur = 14;

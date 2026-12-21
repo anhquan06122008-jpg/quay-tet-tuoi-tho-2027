@@ -1,7 +1,7 @@
 // Local development server. Webcam access requires localhost or HTTPS.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const root=__dirname;
-const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.png':'image/png','.pdf':'application/pdf'};
+const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.wasm':'application/wasm','.task':'application/octet-stream','.json':'application/json','.png':'image/png','.webp':'image/webp','.mp3':'audio/mpeg','.pdf':'application/pdf'};
 http.createServer((req,res)=>{
   let pathname;
   try{pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);}catch{res.writeHead(400);return res.end();}

@@ -30,12 +30,21 @@
       if(!raw){status.textContent='Chưa có nhân vật đã lưu cho hệ này.';return;}
       const data=JSON.parse(raw);Object.assign(state,data.config);state.element=element;
       faceLoaded=false;
-      if(data.face)await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{faceImg=img;faceLoaded=true;resolve();};img.onerror=reject;img.src=data.face;});
+      if(data.face){
+        let face=data.face;
+        // Earlier saves used opaque JPEG crops. Reprocess them locally on load.
+        if(face.startsWith('data:image/jpeg')){
+          const blob=await (await fetch(face)).blob();
+          const result=await TetFace.prepare(blob);face=result.dataUrl;
+          status.textContent=result.detected?'Đã tách lại mặt cũ. Hãy lưu để cập nhật.':'Hãy tải lại ảnh gốc để tách mặt chính xác.';
+        }
+        await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{faceImg=img;faceLoaded=true;resolve();};img.onerror=reject;img.src=face;});
+      }
       for(const hand of ['left','right']){
         const c=appliedCanvases[hand],cx=c.getContext('2d');cx.clearRect(0,0,c.width,c.height);
         if(data.props?.[hand])await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{cx.drawImage(img,0,0,c.width,c.height);resolve();};img.onerror=reject;img.src=data.props[hand];});
       }
-      syncButtons();status.textContent='Đã tải nhân vật đã lưu.';
+      syncButtons();if(!status.textContent)status.textContent='Đã tải nhân vật đã lưu.';
     }catch(e){status.textContent='Không đọc được nhân vật đã lưu.';}
   }
   button('Lưu nhân vật',store);

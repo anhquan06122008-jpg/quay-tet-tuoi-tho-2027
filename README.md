@@ -18,7 +18,11 @@ Cài Node.js, mở thư mục dự án và chạy `node serve.cjs`. Mở http://
 
 Mở Xưởng nhân vật từ game, chọn hệ, dáng, trang phục, phụ kiện và đạo cụ. Tải JPG, PNG hoặc WebP tối đa 8 MB để dùng ảnh mặt. Trình duyệt hỗ trợ FaceDetector sẽ thử căn vùng mặt trên máy. Khi không có hoặc không phát hiện được, ảnh được cắt ở giữa và có thể chỉnh phóng to, vị trí bằng thanh trượt. Chọn **Lưu nhân vật** hoặc **Lưu & bắt đầu chơi**. Lưu riêng cho Lửa và Nước. Có thể tải lại hoặc xóa bản lưu ngay trong xưởng.
 
-Ảnh và sprite được lưu trong localStorage của trình duyệt khi người chơi bấm lưu. Không có dịch vụ tạo ảnh minh họa bằng AI hoặc API key bắt buộc. FaceDetector không có trên mọi trình duyệt, và bản cắt giữa cần chỉnh tay khi không phát hiện được mặt. Xưởng dùng Tailwind và Google Fonts qua CDN để hiển thị đầy đủ.
+Xưởng dùng MediaPipe Face Landmarker 0.10.32 và mô hình tải kèm trong `vendor/mediapipe/`. Khi tải ảnh, mô hình căn theo hai mắt, cắt theo đường viền mặt và xuất PNG nền trong suốt để ghép lên nhân vật. Ảnh chỉ được xử lý tại thiết bị. Nếu không phát hiện đúng một mặt hoặc mô hình không tải được, xưởng mở công cụ chỉnh vùng cắt thủ công. Có thể xem ảnh gốc và PNG đã cắt. Ảnh và sprite được lưu trong localStorage khi bấm lưu. Không cần API key. Chưa có dịch vụ tạo ảnh minh họa bằng AI. Xưởng dùng Tailwind và Google Fonts qua CDN để hiển thị đầy đủ.
+
+## Giao diện Playground
+
+Thư mục `playground/` chứa bản xuất mã và tài nguyên của [bản nháp Playground](https://playground.google/create/3042480492721546349). Bộ dựng `js/playground-scene.js` sử dụng ảnh nền hang, gạch, đèn lồng, hoa mai, linh vật, sprite nhân vật, cửa và kim cương từ bản xuất. Bộ dựng được nối vào game 20 màn hiện tại. Nhân vật đã lưu trong xưởng được ưu tiên khi chơi. Mã TypeScript gốc được giữ để tham khảo, không cần chạy môi trường Playground.
 
 ## Webcam Pose tùy chọn
 
@@ -30,6 +34,8 @@ Trong phần điều khiển webcam của game, dán URL mô hình Teachable Mac
 node tests/game-test.cjs
 node tests/puzzle-game-test.cjs
 node tests/puzzle-audio-test.cjs
+node tests/puzzle-layout-test.cjs
+node tests/face-scene-test.cjs
 ```
 
 Các kiểm thử Node mô phỏng logic và âm thanh. Hướng dẫn bàn giao cùng các giới hạn nằm trong `docs/bao-cao-nang-cap.md`. GitHub Pages có thể phục vụ các trang tĩnh qua HTTPS.
