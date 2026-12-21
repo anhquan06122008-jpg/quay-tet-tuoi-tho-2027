@@ -95,6 +95,7 @@
       opacity: 1;
     }
   </style>
+  <link rel="stylesheet" href="css/studio-theme.css?v=3" />
 </head>
 <body class="min-h-screen py-4 px-3 sm:px-6">
   <div class="max-w-6xl mx-auto">
@@ -258,6 +259,8 @@
               <button data-shirt="aodai" class="shirt-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Áo dài Tết</button>
               <button data-shirt="hoodie" class="shirt-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Áo Hoodie</button>
               <button data-shirt="tshirt" class="shirt-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Áo thun cổ tròn</button>
+              <button data-shirt="maid" class="shirt-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Hầu gái</button>
+              <button data-shirt="dress" class="shirt-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Đầm</button>
             </div>
             <div class="mt-2.5 flex items-center gap-2.5 flex-wrap">
               <span class="text-xs font-bold text-[#6E5649]">Màu áo:</span>
@@ -265,12 +268,13 @@
             </div>
           </div>
 
-          <div>
-            <h2 class="text-sm font-extrabold mb-2">Kiểu quần</h2>
+          <div id="bottomControls">
+            <h2 class="text-sm font-extrabold mb-2">Kiểu quần / váy</h2>
             <div class="grid grid-cols-3 gap-2">
               <button data-pants="shorts" class="pants-btn toy-btn active-fire py-2 px-2 rounded-xl text-xs font-bold">Quần short</button>
               <button data-pants="long" class="pants-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Quần dài</button>
               <button data-pants="tet" class="pants-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Quần lụa Tết</button>
+              <button data-pants="skirt" class="pants-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Váy</button>
             </div>
             <div class="mt-2.5 flex items-center gap-2.5 flex-wrap">
               <span class="text-xs font-bold text-[#6E5649]">Màu quần:</span>
@@ -285,6 +289,9 @@
               <button data-shoes="sneakers" class="shoes-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Sneaker trắng</button>
               <button data-shoes="boots" class="shoes-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Hài Tết đỏ</button>
             </div>
+            <label class="mt-3 flex items-center gap-2 text-xs font-bold">Màu giày / dép
+              <input id="shoeColor" type="color" value="#2a1d17">
+            </label>
           </div>
         </div>
 
@@ -379,7 +386,7 @@
     const state = {
       element: 'fire',      // 'fire' | 'water'
       gender: 'male',
-      hairStyle: 'short',
+      hairStyle: 'sidepart',
       body: 'slim',         // 'slim' | 'buff' | 'classic'
       skin: '#F7C191',
       faceMode: 'cartoon',    // 'photo' | 'cartoon'
@@ -392,6 +399,7 @@
       pants: 'shorts',      // 'shorts' | 'long' | 'tet'
       pantsColor: '#2B9CF0',
       shoes: 'sandals',     // 'sandals' | 'sneakers' | 'boots'
+      shoeColor: null,
       activeHand: 'right',  // 'left' | 'right'
       hands: {
         left:  { prop: 'none', rotation: 0, flipY: false, scale: 1.0, hasCustom: false },
@@ -526,6 +534,16 @@
 
     // Sync active button states
     function syncButtons() {
+      TetWardrobe.normalize(state);
+      const wardrobeGender = TetWardrobe.genderOf(state);
+      document.querySelectorAll('.shirt-btn').forEach(b => {
+        b.style.display = TetWardrobe.shirts[wardrobeGender].includes(b.dataset.shirt) ? '' : 'none';
+      });
+      document.querySelectorAll('.pants-btn').forEach(b => {
+        b.style.display = TetWardrobe.bottoms[wardrobeGender].includes(b.dataset.pants) ? '' : 'none';
+      });
+      document.getElementById('bottomControls').style.display = state.shirt === 'dress' ? 'none' : '';
+      document.getElementById('shoeColor').value = state.shoeColor || shoeDefaultColor();
       const activeCls = state.element === 'fire' ? 'active-fire' : 'active-water';
       document.querySelectorAll('.el-btn').forEach(b => {
         b.classList.remove('active-fire', 'active-water', 'bg-white');
@@ -646,6 +664,7 @@
       state.shoes = b.dataset.shoes;
       syncButtons();
     }));
+    document.getElementById('shoeColor').addEventListener('input', e => { state.shoeColor = e.target.value; });
     document.querySelectorAll('.acc-btn').forEach(b => b.addEventListener('click', () => {
       const k = b.dataset.acc;
       state.acc[k] = !state.acc[k];
@@ -914,11 +933,12 @@
       const pick = arr => arr[Math.floor(Math.random() * arr.length)];
       state.body = pick(['slim', 'buff', 'classic']);
       state.skin = pick(SKIN_TONES).hex;
-      state.shirt = pick(['tank', 'vest', 'aodai', 'hoodie', 'tshirt']);
+      state.shirt = pick(TetWardrobe.shirts[TetWardrobe.genderOf(state)]);
       state.shirtColor = pick(SHIRT_COLORS);
-      state.pants = pick(['shorts', 'long', 'tet']);
+      state.pants = pick(TetWardrobe.bottoms[TetWardrobe.genderOf(state)]);
       state.pantsColor = pick(PANTS_COLORS);
       state.shoes = pick(['sandals', 'sneakers', 'boots']);
+      state.shoeColor = pick(PANTS_COLORS);
       Object.keys(state.acc).forEach(k => { state.acc[k] = Math.random() > 0.55; });
       state.hands.left.prop = pick(['none', 'lixi', 'banhchung', 'deplao', 'choi']);
       state.hands.right.prop = pick(['lixi', 'banhchung', 'deplao', 'choi']);
@@ -1071,19 +1091,23 @@
       });
     }
 
+    function shoeDefaultColor() {
+      return state.shoes === 'sneakers' ? '#ffffff' : state.shoes === 'boots' ? '#c8232c' : '#2a1d17';
+    }
     function drawShoes(c, x, y, w, h) {
       c.save();
+      const color = state.shoeColor || shoeDefaultColor();
       if (state.shoes === 'sandals') {
-        c.fillStyle = '#2A1D17';
+        c.fillStyle = color;
         roundRect(c, x - w / 2, y, w, h * 0.5, 4);
         c.fill();
-        c.strokeStyle = '#2A1D17';
+        c.strokeStyle = color;
         c.lineWidth = 2.6;
         c.beginPath();
         c.arc(x, y + 2, w * 0.34, Math.PI, 0);
         c.stroke();
       } else if (state.shoes === 'sneakers') {
-        c.fillStyle = '#FFFFFF';
+        c.fillStyle = color;
         c.strokeStyle = '#2A1D17';
         c.lineWidth = 2.2;
         roundRect(c, x - w / 2 - 2, y - 4, w + 4, h * 0.85, 6);
@@ -1092,7 +1116,7 @@
         c.fillStyle = state.element === 'fire' ? '#C8232C' : '#147D73';
         c.fillRect(x - w / 2 + 2, y + h * 0.15, w - 4, 3);
       } else {
-        c.fillStyle = '#C8232C';
+        c.fillStyle = color;
         c.strokeStyle = '#2A1D17';
         c.lineWidth = 2.2;
         roundRect(c, x - w / 2 - 2, y - 5, w + 4, h * 0.9, 6);
@@ -1204,7 +1228,9 @@
         roundRect(ctx, -spec.legW / 2, 0, spec.legW, spec.legLen, spec.legW / 2);
         ctx.fill();
         // Pants leg
-        if (state.pants === 'long' || state.pants === 'tet') {
+        if (state.shirt === 'dress' || state.pants === 'skirt') {
+          // Skirt fabric is drawn over both legs below.
+        } else if (state.pants === 'long' || state.pants === 'tet') {
           ctx.fillStyle = state.pantsColor;
           roundRect(ctx, -spec.legW / 2 - 2, -2, spec.legW + 4, spec.legLen - 6, 6);
           ctx.fill();
@@ -1226,9 +1252,22 @@
       drawLeg(1, legR);
 
       // Pelvis / shorts base
-      ctx.fillStyle = state.pantsColor;
-      roundRect(ctx, px - spec.waistW / 2 - 2, hipY - 12, spec.waistW + 4, 24, 8);
-      ctx.fill();
+      if (state.shirt === 'dress' || state.pants === 'skirt') {
+        const top = spec.waistW / 2 + 2, hem = top * 1.48;
+        const bottom = hipY + spec.legLen * .49;
+        ctx.fillStyle = state.shirt === 'dress' ? state.shirtColor : state.pantsColor;
+        ctx.beginPath();ctx.moveTo(px-top,hipY-12);ctx.lineTo(px+top,hipY-12);
+        ctx.lineTo(px+hem,bottom);ctx.quadraticCurveTo(px,bottom+7,px-hem,bottom);
+        ctx.closePath();ctx.fill();
+        ctx.strokeStyle='rgba(42,29,23,.22)';ctx.lineWidth=2;
+        for(const d of [-.6,0,.6]){
+          ctx.beginPath();ctx.moveTo(px+d*top,hipY);ctx.lineTo(px+d*hem,bottom);ctx.stroke();
+        }
+      } else {
+        ctx.fillStyle = state.pantsColor;
+        roundRect(ctx, px - spec.waistW / 2 - 2, hipY - 12, spec.waistW + 4, 24, 8);
+        ctx.fill();
+      }
 
       // === ARMS ===
       function drawArm(side, angle) {
@@ -1244,9 +1283,9 @@
         ctx.fill();
 
         // Sleeves for tshirt/hoodie/aodai/vest
-        if (state.shirt === 'tshirt' || state.shirt === 'hoodie' || state.shirt === 'aodai' || state.shirt === 'vest') {
-          ctx.fillStyle = state.shirtColor;
-          const sleeveLen = state.shirt === 'tshirt' ? spec.armLen * 0.35 : (state.shirt === 'vest' ? spec.armLen * 0.84 : spec.armLen * 0.78);
+        if (['tshirt','hoodie','aodai','vest','maid','dress'].includes(state.shirt)) {
+          ctx.fillStyle = state.shirt === 'maid' ? '#ffffff' : state.shirtColor;
+          const sleeveLen = ['tshirt','dress'].includes(state.shirt) ? spec.armLen * 0.35 : (state.shirt === 'vest' ? spec.armLen * 0.84 : spec.armLen * 0.78);
           roundRect(ctx, -spec.armW / 2 - 2, -2, spec.armW + 4, sleeveLen, 7);
           ctx.fill();
           if (state.shirt === 'vest') {
@@ -1419,6 +1458,24 @@
         ctx.stroke();
         ctx.fillStyle = '#E5A910';
         ctx.fillRect(px - 4, shoulderY + spec.torsoH * 0.44 - 4, 8, 8);
+      } else if (state.shirt === 'dress') {
+        ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=3;
+        ctx.beginPath();ctx.moveTo(px-spec.shoulderW*.22,shoulderY+3);
+        ctx.quadraticCurveTo(px,shoulderY+spec.torsoH*.28,px+spec.shoulderW*.22,shoulderY+3);ctx.stroke();
+        ctx.fillStyle='#e5a910';ctx.beginPath();ctx.arc(px,hipY-8,4,0,Math.PI*2);ctx.fill();
+      } else if (state.shirt === 'maid') {
+        // White bib, collar and apron work with any trouser or skirt style.
+        ctx.fillStyle='#ffffff';ctx.beginPath();
+        ctx.moveTo(px-spec.shoulderW*.28,shoulderY+3);
+        ctx.lineTo(px+spec.shoulderW*.28,shoulderY+3);
+        ctx.lineTo(px+spec.waistW*.31,hipY-7);
+        ctx.lineTo(px-spec.waistW*.31,hipY-7);ctx.closePath();ctx.fill();
+        ctx.fillStyle='#fff8e8';ctx.beginPath();
+        ctx.moveTo(px-spec.waistW*.39,hipY-15);ctx.lineTo(px+spec.waistW*.39,hipY-15);
+        ctx.lineTo(px+spec.waistW*.66,hipY+spec.legLen*.37);
+        ctx.quadraticCurveTo(px,hipY+spec.legLen*.42,px-spec.waistW*.66,hipY+spec.legLen*.37);
+        ctx.closePath();ctx.fill();
+        ctx.fillStyle='#e5a910';ctx.beginPath();ctx.arc(px,shoulderY+19,3,0,Math.PI*2);ctx.fill();
       } else if (state.shirt === 'vest') {
         const chestW = spec.shoulderW * 0.34;
         const vDepth = spec.torsoH * 0.56;
@@ -1538,7 +1595,15 @@
 
       // Draw side locks and braids behind the face, leaving the jaw clear.
       const hairStyle = state.hairStyle || (state.gender === 'female' ? 'braid' : 'short');
-      TetHair.back(ctx, spec.headR, hairStyle, state.element === 'fire' ? '#d94336' : '#159ba9');
+      const photoHair = state.faceMode === 'photo' && faceLoaded;
+      const hairLayer = draw => {
+        if (photoHair) {
+          const h = spec.headR * (state.faceStyle === 'popout' ? 2.05 : 2.1);
+          TetHair.onFace(ctx, spec.headR, faceImg, h, draw);
+        } else draw();
+      };
+      if (hairStyle !== 'short') hairLayer(() =>
+        TetHair.back(ctx, spec.headR, hairStyle, state.element === 'fire' ? '#d94336' : '#159ba9'));
 
       // Ears (tucked naturally behind cheeks in popout mode)
       const earX = spec.headR * (state.faceMode === 'photo' && state.faceStyle === 'popout' ? 0.78 : 0.98);
@@ -1611,14 +1676,7 @@
       }
 
       if (hairStyle !== 'short') {
-        TetHair.front(ctx, spec.headR, hairStyle);
-      } else if (state.faceMode !== 'photo') {
-        ctx.fillStyle = '#513426';
-        ctx.beginPath();
-        ctx.moveTo(-spec.headR * .86, -spec.headR * .48);
-        ctx.quadraticCurveTo(-spec.headR * .3, -spec.headR * 1.12, spec.headR * .82, -spec.headR * .53);
-        ctx.quadraticCurveTo(0, -spec.headR * .72, -spec.headR * .86, -spec.headR * .48);
-        ctx.fill();
+        hairLayer(() => TetHair.front(ctx, spec.headR, hairStyle, photoHair));
       }
 
       // Cool Sunglasses accessory (scales & moves with head)
@@ -1678,8 +1736,9 @@
     };
   </script>
 <script src="js/tet-face.js"></script>
-<script src="js/studio-hair.js"></script>
-<script src="js/studio-integration.js"></script></body>
+<script src="js/studio-wardrobe.js?v=3"></script>
+<script src="js/studio-hair.js?v=3"></script>
+<script src="js/studio-integration.js?v=3"></script></body>
 </html>
 
 

@@ -14,4 +14,23 @@ calls.length=0;hair.back(ctx,50,'pigtails','#0ff');
 assert.equal(calls.filter(c=>c[0]==='rotate').length,10,'Two braids');
 calls.length=0;hair.front(ctx,50,'braid');
 assert.ok(calls.some(c=>c[0]==='bezierCurveTo'),'Swept fringe');
+for (const style of ['sidepart','layer','mullet']) {
+  calls.length=0;hair.back(ctx,50,style,'#fff');hair.front(ctx,50,style);
+  assert.ok(calls.some(c=>c[0]==='bezierCurveTo'),style+' has a shaped fringe');
+}
+let reads=0;
+global.document={createElement:()=>({getContext:()=>({
+  drawImage(){},getImageData(){
+    reads++;
+    const data=new Uint8ClampedArray(256*256*4);
+    for(let y=32;y<224;y++) for(let x=64;x<192;x++) data[(y*256+x)*4+3]=255;
+    return {data};
+  }
+})})};
+const image={naturalWidth:512,naturalHeight:512};
+assert.deepEqual(hair.alphaBounds(image),{left:.25,top:.125,right:.75,bottom:.875});
+hair.alphaBounds(image);
+assert.equal(reads,1,'Cutout bounds are cached');
+let drawn=false;hair.onFace(ctx,50,image,100,()=>{drawn=true;});
+assert.ok(drawn,'Hair is positioned from the cutout');
 console.log('PASS: short, single braid, double braid and fringe');

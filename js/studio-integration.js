@@ -5,6 +5,7 @@
   const editing = params.get('return') === 'game' && params.get('mode') === 'edit';
   const defaults = structuredClone(state);
   const bar = document.createElement('section');
+  bar.className = 'studio-toolbar';
   bar.style.cssText = 'position:relative;margin:12px auto;padding:16px;max-width:900px;background:#fff8e8;color:#2a1d17;border:2px solid #aa6c28;border-radius:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;z-index:10';
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
@@ -27,6 +28,11 @@
   const genderButtons = {};
   const elementButtons = {};
   const hairButtons = {};
+  const hairOptions = {
+    male: [['sidepart','Side part'],['layer','Layer'],['mullet','Mullet']],
+    female: [['braid','Một bím'],['pigtails','Hai bím'],['loose','Tóc xõa']]
+  };
+  function defaultHair(gender) { return hairOptions[gender][0][0]; }
   const hairGroup = document.createElement('div');
   hairGroup.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;width:100%';
   const hairLabel = document.createElement('span');
@@ -35,15 +41,17 @@
   function syncGender() {
     for (const [value, b] of Object.entries(elementButtons)) {
       b.setAttribute('aria-pressed', String(state.element === value));
-      b.style.background = state.element === value ? '#147d73' : '#66534b';
+      b.style.background = state.element === value ? '#126d77' : '#35425f';
     }
     for (const [value, b] of Object.entries(genderButtons)) {
       b.setAttribute('aria-pressed', String(state.gender === value));
-      b.style.background = state.gender === value ? '#147d73' : '#66534b';
+      b.style.background = state.gender === value ? '#126d77' : '#35425f';
     }
     for (const [value, b] of Object.entries(hairButtons)) {
+      const available = hairOptions[state.gender] || hairOptions.male;
+      b.style.display = available.some(([id]) => id === value) ? '' : 'none';
       b.setAttribute('aria-pressed', String(state.hairStyle === value));
-      b.style.background = state.hairStyle === value ? '#147d73' : '#66534b';
+      b.style.background = state.hairStyle === value ? '#126d77' : '#35425f';
     }
   }
   for (const [value, label] of [['male', 'Nam'], ['female', 'Nữ']]) {
@@ -51,8 +59,8 @@
     b.type = 'button'; b.textContent = label;
     b.style.cssText = 'color:white;border:0;padding:8px 14px;border-radius:8px;cursor:pointer';
     b.onclick = () => {
-      if (state.gender !== value) state.hairStyle = value === 'female' ? 'braid' : 'short';
-      state.gender = value; syncGender(); drawCharacter(performance.now()/1000);
+      if (state.gender !== value) state.hairStyle = defaultHair(value);
+      state.gender = value; syncButtons(); syncGender(); drawCharacter(performance.now()/1000);
     };
     genderButtons[value] = b; genderGroup.append(b);
   }
@@ -90,7 +98,8 @@
       const preview = document.getElementById(id); preview.removeAttribute('src'); preview.hidden = true;
     }
     document.getElementById('faceProcessStatus').textContent = '';
-    Object.assign(state, structuredClone(defaults), {element, gender: element === 'fire' ? 'male' : 'female', hairStyle: element === 'fire' ? 'short' : 'braid'});
+    const gender = element === 'fire' ? 'male' : 'female';
+    Object.assign(state, structuredClone(defaults), {element, gender, hairStyle: defaultHair(gender)});
     faceLoaded = false; faceImg = new Image();
     for (const hand of ['left','right']) {
       const c = appliedCanvases[hand]; c.getContext('2d').clearRect(0,0,c.width,c.height);
@@ -105,7 +114,9 @@
     if (raw) {
       const data = JSON.parse(raw);
       const gender = data.config.gender || (element === 'fire' ? 'male' : 'female');
-      Object.assign(state, data.config, {element, gender, hairStyle: data.config.hairStyle || (gender === 'female' ? 'braid' : 'short')});
+      const hairStyle = hairOptions[gender]?.some(([id]) => id === data.config.hairStyle)
+        ? data.config.hairStyle : defaultHair(gender);
+      Object.assign(state, data.config, {element, gender, hairStyle});
       if (data.face) {
         let face = data.face;
         if (face.startsWith('data:image/jpeg')) {
@@ -154,7 +165,7 @@
     }
   });
   bar.append(genderGroup);
-  for (const [value, label] of [['braid','Một bím'],['pigtails','Hai bím'],['loose','Tóc xõa'],['short','Tóc ngắn']]) {
+  for (const [value, label] of Object.values(hairOptions).flat()) {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = label;
     b.style.cssText = 'color:white;border:0;padding:8px 12px;border-radius:8px;cursor:pointer';
@@ -162,6 +173,7 @@
     hairButtons[value] = b; hairGroup.append(b);
   }
   bar.append(hairGroup);
+  syncGender();
   for (const element of ['fire','water']) button('Xóa bản lưu ' + (element === 'fire' ? 'Lửa' : 'Nước'), () => {
     if (!confirm('Xóa nhân vật và ảnh mặt đã lưu trên trình duyệt?')) return;
     try {

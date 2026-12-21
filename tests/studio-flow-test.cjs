@@ -41,7 +41,7 @@ const gender=bar.children.find(x=>x.tag==='div').children.filter(x=>x.tag==='but
   assert.equal(context.state.element,'water');
   assert.equal(context.state.gender,'female');
   gender[0].onclick(); context.state.shirtColor='blue';
-  assert.equal(context.state.hairStyle,'short');
+  assert.equal(context.state.hairStyle,'sidepart');
   await find('Lửa').onclick();
   assert.equal(context.state.gender,'female');
   assert.equal(context.state.hairStyle,'braid');

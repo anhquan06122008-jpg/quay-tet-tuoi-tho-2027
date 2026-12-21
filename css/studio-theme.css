@@ -1,0 +1,62 @@
+:root {
+  color-scheme: dark;
+  --studio-bg:#10172b;
+  --studio-panel:#19243d;
+  --studio-line:#455273;
+  --studio-gold:#ffd166;
+  --studio-text:#f5eddc;
+}
+body {
+  background-color:var(--studio-bg);
+  background-image:radial-gradient(ellipse at 15% 0%,#293858 0%,transparent 42%),
+    radial-gradient(ellipse at 90% 35%,#222c49 0%,transparent 45%);
+  color:var(--studio-text);
+}
+body h1,body h2 {color:var(--studio-gold)}
+body .toy-card {
+  background:linear-gradient(145deg,#202d49,var(--studio-panel));
+  border:1px solid var(--studio-line);
+  box-shadow:0 12px 30px #080e2080;
+}
+body .toy-btn {
+  color:var(--studio-text);
+  background:#25324e;
+  border:1px solid #526082;
+  box-shadow:0 2px 0 #10172b;
+}
+body .toy-btn:hover {border-color:var(--studio-gold)}
+body .toy-btn.active-fire {background:#9d343b;border-color:#f27c69}
+body .toy-btn.active-water {background:#126d77;border-color:#62dce0}
+body .toy-btn.active-ink {background:#51412a;border-color:var(--studio-gold);color:#ffe29a}
+body .toy-card [class*="text-[#6E5649]"],
+body .toy-card [class*="text-[#2A1D17]"] {color:#ddd3be}
+body .toy-card [class*="bg-[#FFFDF8]"],
+body .toy-card [class*="bg-[#F"] {background:#25324e}
+body .toy-card .stage-bg-fire {
+  background:radial-gradient(ellipse at 50% 36%,#613434 0%,#34213a 48%,#171c32 100%);
+}
+body .toy-card .stage-bg-water {
+  background:radial-gradient(ellipse at 50% 36%,#235a67 0%,#183a50 48%,#151e35 100%);
+}
+body #stageWrap {border-color:#8d7446;box-shadow:inset 0 0 40px #10172b88}
+body #stageWrap canvas {position:relative;z-index:1}
+body #badgeStatus {z-index:2}
+body .studio-toolbar {
+  max-width:1152px!important;
+  margin:12px auto 22px!important;
+  background:linear-gradient(120deg,#263451,#19243d)!important;
+  color:var(--studio-text)!important;
+  border:1px solid #a88a4b!important;
+  box-shadow:0 10px 24px #080e2060;
+}
+body .studio-toolbar strong {color:var(--studio-gold);font-size:1.15rem}
+body .studio-toolbar button {border:1px solid #526082!important}
+body .studio-toolbar button[aria-pressed="true"] {
+  border-color:var(--studio-gold)!important;
+  box-shadow:0 0 0 1px #ffd16655;
+}
+body input[type="range"] {accent-color:#e8b64f}
+body .swatch-btn {border-color:#8290aa}
+body button:focus-visible,body input:focus-visible {
+  outline:2px solid #ffd166;outline-offset:3px;
+}
