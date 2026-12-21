@@ -75,6 +75,11 @@
     input[type="range"] {
       accent-color: #C8232C;
     }
+    #stageWrap { position: relative; }
+    #charCanvas { display: block; width: 100%; height: 100%; min-width: 0; }
+    #turnCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+    }
     .stage-bg-fire {
       background: radial-gradient(circle at 50% 38%, #4A2322 0%, #2D1517 65%, #1E0E10 100%);
     }
@@ -95,7 +100,7 @@
       opacity: 1;
     }
   </style>
-  <link rel="stylesheet" href="css/studio-theme.css?v=3" />
+  <link rel="stylesheet" href="css/studio-theme.css?v=4" />
 </head>
 <body class="min-h-screen py-4 px-3 sm:px-6">
   <div class="max-w-6xl mx-auto">
@@ -1307,7 +1312,7 @@
       c.restore();
     }
 
-    function drawCharacter(t) {
+    function drawCharacter(t, stationary = false) {
       const W = canvas.width;
       const H = canvas.height;
       ctx.clearRect(0, 0, W, H);
@@ -1326,7 +1331,9 @@
       let leanX = 0;
       let armL = 0, armR = 0, legL = 0, legR = 0, breath = 0;
 
-      if (state.anim === 'idle') {
+      if (stationary) {
+        // A turntable pose keeps the feet and the rotation axis fixed.
+      } else if (state.anim === 'idle') {
         breath = Math.sin(t * 3.2) * 2.5;
         armL = Math.sin(t * 3.2) * 0.04;
         armR = -Math.sin(t * 3.2) * 0.04;
@@ -1395,7 +1402,7 @@
       const px = cx + leanX;
       const transform = ctx.getTransform();
       turnLayout = {
-        cx:transform.a*px+transform.e,
+        cx:canvas.width/2,
         headY:transform.d*(headY+state.faceOffY)+transform.f,
         headR:transform.d*spec.headR*state.faceZoom,
         shoulderW:transform.a*spec.shoulderW,
@@ -1924,7 +1931,7 @@
 
     let rafId = null;
     function loop(ts) {
-      drawCharacter(ts / 1000);
+      drawCharacter(ts / 1000, turntable && turntable.isActive());
       if (turntable) turntable.render(ts);
       rafId = requestAnimationFrame(loop);
     }
@@ -1944,7 +1951,7 @@
 <script src="js/studio-female-clothes.js?v=1"></script>
 <script src="js/studio-male-clothes.js?v=1"></script>
 <script src="js/studio-maid.js?v=1"></script>
-<script src="js/studio-turntable.js?v=1"></script>
+<script src="js/studio-turntable.js?v=2"></script>
 <script src="js/studio-hair.js?v=6"></script>
 <script src="js/studio-integration.js?v=5"></script></body>
 </html>

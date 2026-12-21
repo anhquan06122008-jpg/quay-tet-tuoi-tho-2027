@@ -87,6 +87,8 @@
         front.width=back.width=w;front.height=back.height=h;
         const f=front.getContext('2d',{willReadFrequently:true});f.drawImage(source,0,0,w,h);
         const l={};for(const [k,v] of Object.entries(layout)) l[k]=v*(['cx','shoulderW','waistW'].includes(k)?sx:sy);
+        // The source and destination share the canvas midpoint as a fixed pivot.
+        l.cx=w/2;
         const pixels=f.getImageData(0,0,w,h), data=pixels.data;
         for(let y=Math.max(0,Math.floor(l.groundY-12));y<h;y++) for(let x=0;x<w;x++){
           const i=(y*w+x)*4;if(data[i+3]<115) data[i+3]=0;
@@ -104,7 +106,7 @@
       }
       const c=overlay.getContext('2d');c.clearRect(0,0,overlay.width,overlay.height);
       c.save();c.scale(source.width/w,source.height/h);
-      const center=layout.cx*sx, bottom=Math.min(h,Math.ceil((layout.groundY+12)*sy));
+      const center=w/2, bottom=Math.min(h,Math.ceil((layout.groundY+12)*sy));
       const start=visibleStart(angle), n=32;
       for(let y=0;y<bottom;y+=6){
         const r=radii[Math.floor(y/6)]||0;if(r<1) continue;
@@ -123,7 +125,7 @@
       }
       c.restore();
     }
-    set(0);return {render,getAngle:()=>angle};
+    set(0);return {render,getAngle:()=>angle,isActive:()=>spinning || angle!==0 || !!drag};
   }
   const api={wrap,projection,visibleStart,makeBack,bind};root.TetTurntable=api;
   if(typeof module!=='undefined'&&module.exports) module.exports=api;

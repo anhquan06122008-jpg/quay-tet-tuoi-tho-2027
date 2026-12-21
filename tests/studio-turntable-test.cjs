@@ -7,7 +7,13 @@ for(const a of [0,90,180,270,360]){
   const p=turn.projection(a,.7,40);
   assert.ok(Number.isFinite(p)&&Math.abs(p)<=40.001);
   assert.ok(Number.isFinite(turn.visibleStart(a)));
+  const start=turn.visibleStart(a);
+  assert.ok(Math.abs(turn.projection(a,start,40)+turn.projection(a,start+Math.PI,40))<1e-8,
+    'Projected edges remain centered at '+a);
 }
+const css=require('node:fs').readFileSync('css/studio-theme.css','utf8');
+assert.match(css,/body #stageWrap #turnCanvas\s*\{[^}]*position:absolute/,
+  'Turn canvas overlays the front canvas instead of taking flex space');
 assert.ok(Math.abs(turn.projection(0,.7,40)-turn.projection(360,.7,40))<1e-8);
 const calls=[];
 function context(){
@@ -35,10 +41,12 @@ const source=element(true),overlay=element(true);
 const rig=turn.bind(source,overlay,()=>({shirt:'maid',gender:'female',shirtColor:'#24212B',
   maidTrimColor:'#FFFFFF',acc:{crown:true}}),()=>({cx:190,headY:120,headR:40,shoulderY:170,
   hipY:250,groundY:400,shoulderW:60,waistW:50}));
-view.events.click();assert.equal(rig.getAngle(),180);
+assert.equal(rig.isActive(),false);
+view.events.click();assert.equal(rig.getAngle(),180);assert.equal(rig.isActive(),true);
 rig.render(1000);assert.ok(calls.some(c=>c[0]==='drawImage'));
 elements.turnAngle.value=0;elements.turnAngle.events.input();
 assert.equal(rig.getAngle(),0);
+assert.equal(rig.isActive(),false);
 for(const gender of ['male','female']){
   const s={gender,outer:'longCoat',outfitAccessory:'wrap'};
   wardrobe.applyPreset(s,'maid');assert.ok(wardrobe.onePiece(s));

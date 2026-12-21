@@ -39,7 +39,8 @@ body .toy-card .stage-bg-water {
   background:radial-gradient(ellipse at 50% 36%,#235a67 0%,#183a50 48%,#151e35 100%);
 }
 body #stageWrap {border-color:#8d7446;box-shadow:inset 0 0 40px #10172b88}
-body #stageWrap canvas {position:relative;z-index:1}
+body #stageWrap canvas {z-index:1}
+body #stageWrap #turnCanvas {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 body #badgeStatus {z-index:2}
 body .studio-toolbar {
   max-width:1152px!important;
