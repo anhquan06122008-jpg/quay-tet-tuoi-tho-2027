@@ -1,7 +1,8 @@
 // Hair is drawn behind the face and in front of the forehead on the studio rig.
 (function(root) {
   'use strict';
-  const styles = ['sidepart', 'layer', 'mullet', 'ivy', 'braid', 'pigtails', 'loose'];
+  const femaleStyles = ['curtain', 'ponytail', 'nezha', 'updo'];
+  const styles = ['sidepart', 'layer', 'mullet', 'ivy', ...femaleStyles];
   const maleStyles = ['sidepart', 'layer', 'mullet', 'ivy'];
   const boundsCache = new WeakMap();
   // Measure the visible cutout once. The image can contain transparent padding.
@@ -32,69 +33,138 @@
     ctx.scale(w*(b.right-b.left)/(2*r),drawHeight*(b.bottom-b.top)/(1.88*r));
     draw();ctx.restore();
   }
-  function back(ctx, r, style, ribbon) {
-    if (style === 'short' || (maleStyles.includes(style) && style !== 'mullet')) return;
-    if (style === 'mullet') {
-      ctx.save();ctx.scale(r,r);ctx.fillStyle='#38251e';
-      // Short nape locks stay outside the jaw and never cross the chin.
+  function brownFill(ctx) {
+    const g=ctx.createLinearGradient(-1,-1.4,1,1.5);
+    g.addColorStop(0,'#805740');g.addColorStop(.34,'#523426');
+    g.addColorStop(.68,'#68422e');g.addColorStop(1,'#382318');
+    ctx.fillStyle=g;ctx.fill();
+  }
+  function bun(ctx,x,y,r) {
+    ctx.save();ctx.translate(x,y);ctx.scale(r,r);
+    ctx.beginPath();ctx.moveTo(-.93,.19);
+    ctx.bezierCurveTo(-1.22,-.35,-.62,-1.05,.03,-.98);
+    ctx.bezierCurveTo(.79,-1.10,1.17,-.44,.97,.20);
+    ctx.bezierCurveTo(.86,.88,-.10,1.05,-.69,.68);
+    ctx.quadraticCurveTo(-1.04,.49,-.93,.19);ctx.closePath();brownFill(ctx);
+    ctx.save();ctx.clip();ctx.lineCap='round';
+    for (let i=0;i<6;i++) {
+      const d=i*.14;
+      ctx.beginPath();ctx.moveTo(-.92+d*.35,.31+d*.25);
+      ctx.bezierCurveTo(-.77+d,-.84+d*.13,.62,-.85+d,.78-d*.20,.27+d*.24);
+      ctx.strokeStyle=i%2 ? '#9a6c4c' : '#392319';ctx.lineWidth=.055;ctx.stroke();
+    }
+    ctx.restore();ctx.restore();
+  }
+  function femaleBack(ctx,r,style) {
+    ctx.save();ctx.scale(r,r);
+    if (style==='curtain') {
       for (const side of [-1,1]) {
-        ctx.save();ctx.scale(side,1);ctx.beginPath();ctx.moveTo(.88,-.36);
-        ctx.bezierCurveTo(1.10,.05,.92,.65,1.03,1.06);
-        ctx.quadraticCurveTo(.83,1.01,.77,.79);
-        ctx.quadraticCurveTo(.90,.31,.72,-.12);
-        ctx.closePath();ctx.fill();ctx.restore();
+        ctx.save();ctx.scale(side,1);
+        ctx.beginPath();ctx.moveTo(.25,-1.01);
+        ctx.bezierCurveTo(1.08,-1.05,1.11,-.25,1.02,.29);
+        ctx.bezierCurveTo(1.01,.75,1.40,1.13,1.08,1.70);
+        ctx.quadraticCurveTo(.97,1.93,.72,1.98);
+        ctx.bezierCurveTo(.96,1.52,.61,1.29,.74,.82);
+        ctx.bezierCurveTo(.87,.39,.65,-.13,.25,-1.01);
+        ctx.closePath();brownFill(ctx);
+        ctx.save();ctx.clip();
+        for(let i=0;i<4;i++) {
+          const x=.74+i*.085;
+          ctx.beginPath();ctx.moveTo(x,-.30);
+          ctx.bezierCurveTo(x-.15,.44,x+.29,1.04,x-.02,1.79);
+          ctx.strokeStyle=i%2 ? '#976547' : '#42291e';ctx.lineWidth=.025;ctx.stroke();
+        }
+        ctx.restore();ctx.restore();
       }
-      ctx.restore();return;
-    }
-    ctx.save();
-    ctx.scale(r, r);
-    ctx.fillStyle = '#513426';
-    // The center below the jaw stays clear so hair never forms a beard.
-    for (const side of [-1, 1]) {
-      ctx.save(); ctx.scale(side, 1);
-      ctx.beginPath();
-      ctx.moveTo(.02, -1.02);
-      ctx.bezierCurveTo(.82,-1.18,1.12,-.63,1.01,.08);
-      ctx.bezierCurveTo(1.02,.30,.99,.43,.94,.52);
-      ctx.bezierCurveTo(.87,.35,.70,.23,.72,-.12);
-      ctx.quadraticCurveTo(.42,-.73,.02,-1.02);
-      ctx.fill(); ctx.restore();
-    }
-    function braid(side) {
-      ctx.save(); ctx.scale(side, 1);
-      const x = 1.06;
-      ctx.fillStyle = '#513426';
-      ctx.beginPath(); ctx.ellipse(x,.53,.20,.28,0,0,Math.PI*2); ctx.fill();
-      // Alternating overlapping locks form a plait.
-      for (let i=0;i<5;i++) {
-        const y=.72+i*.21, dir=i%2 ? -1 : 1;
-        ctx.save(); ctx.translate(x + i*.025, y); ctx.rotate(dir*.52);
-        ctx.fillStyle = i%2 ? '#754a32' : '#68402c';
-        ctx.beginPath(); ctx.ellipse(0,0,.17,.25,0,0,Math.PI*2); ctx.fill();
-        ctx.strokeStyle='#9a6745'; ctx.lineWidth=.025;
-        ctx.beginPath(); ctx.moveTo(-.07,-.13); ctx.quadraticCurveTo(0,-.05,.07,.05); ctx.stroke();
-        ctx.restore();
+    } else if (style==='ponytail') {
+      ctx.beginPath();ctx.moveTo(.38,-1.10);
+      ctx.bezierCurveTo(.48,-1.67,1.24,-1.56,1.31,-.82);
+      ctx.bezierCurveTo(1.21,-.06,1.57,.68,1.38,1.40);
+      ctx.quadraticCurveTo(1.28,1.78,.98,1.96);
+      ctx.bezierCurveTo(1.16,1.42,.84,1.12,.95,.51);
+      ctx.bezierCurveTo(1.01,-.13,.73,-.55,.38,-1.10);
+      ctx.closePath();brownFill(ctx);
+      ctx.save();ctx.clip();
+      for(let i=0;i<4;i++) {
+        const x=.94+i*.085;
+        ctx.beginPath();ctx.moveTo(x,-1.28);
+        ctx.bezierCurveTo(x+.30,-.54,x-.14,.73,x+.07,1.66);
+        ctx.strokeStyle=i%2 ? '#976547' : '#42291e';ctx.lineWidth=.03;ctx.stroke();
       }
-      const endX=x+.1, endY=1.68;
-      ctx.fillStyle=ribbon;
-      ctx.beginPath(); ctx.ellipse(endX,endY,.16,.07,0,0,Math.PI*2); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(endX-.10,endY+.05);
-      ctx.quadraticCurveTo(endX-.15,endY+.25,endX+.02,endY+.34);
-      ctx.quadraticCurveTo(endX+.18,endY+.23,endX+.10,endY+.05);
-      ctx.closePath(); ctx.fillStyle='#68402c'; ctx.fill(); ctx.restore();
-    }
-    if (style === 'braid') braid(1);
-    if (style === 'pigtails') { braid(-1); braid(1); }
-    if (style === 'loose') {
-      for (const side of [-1,1]) {
-        ctx.save(); ctx.scale(side,1); ctx.fillStyle='#68402c';
-        ctx.beginPath(); ctx.moveTo(.75,-.45);
-        ctx.bezierCurveTo(1.10,-.05,1.0,.72,1.10,1.28);
-        ctx.quadraticCurveTo(.75,1.18,.77,.76);
-        ctx.quadraticCurveTo(.87,.12,.75,-.45); ctx.fill(); ctx.restore();
-      }
+      ctx.restore();
+    } else if (style==='nezha') {
+      bun(ctx,-.78,-1.11,.37);bun(ctx,.78,-1.11,.37);
+    } else if (style==='updo') {
+      bun(ctx,.12,-1.27,.47);
     }
     ctx.restore();
+  }
+  function back(ctx, r, style, ribbon) {
+    if (femaleStyles.includes(style)) { femaleBack(ctx,r,style); return; }
+    if (style !== 'mullet') return;
+    ctx.save();ctx.scale(r,r);ctx.fillStyle='#38251e';
+    for (const side of [-1,1]) {
+      ctx.save();ctx.scale(side,1);ctx.beginPath();ctx.moveTo(.88,-.36);
+      ctx.bezierCurveTo(1.10,.05,.92,.65,1.03,1.06);
+      ctx.quadraticCurveTo(.83,1.01,.77,.79);
+      ctx.quadraticCurveTo(.90,.31,.72,-.12);
+      ctx.closePath();ctx.fill();ctx.restore();
+    }
+    ctx.restore();
+  }
+  function femaleFront(ctx,style) {
+    ctx.beginPath();ctx.moveTo(-.98,-.22);
+    ctx.bezierCurveTo(-1.08,-.80,-.65,-1.20,0,-1.13);
+    ctx.bezierCurveTo(.65,-1.20,1.08,-.80,.98,-.22);
+    ctx.quadraticCurveTo(.85,-.53,.70,-.65);
+    ctx.quadraticCurveTo(.30,-.78,0,-.91);
+    ctx.quadraticCurveTo(-.30,-.78,-.70,-.65);
+    ctx.quadraticCurveTo(-.85,-.53,-.98,-.22);
+    ctx.closePath();brownFill(ctx);
+    ctx.save();ctx.clip();ctx.lineCap='round';
+    for (const side of [-1,1]) {
+      ctx.save();ctx.scale(side,1);
+      for(let i=0;i<5;i++) {
+        ctx.beginPath();ctx.moveTo(.025+i*.055,-1.13+i*.025);
+        ctx.quadraticCurveTo(.54+i*.08,-1.05,.92,-.30-i*.09);
+        ctx.strokeStyle=i%2 ? '#99694b' : '#44291e';ctx.lineWidth=.023;ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+    if (style==='ponytail' || style==='nezha') {
+      // Wispy bangs leave gaps above the eyes.
+      for (let i=0;i<9;i++) {
+        const x=-.64+i*.16;
+        ctx.beginPath();ctx.moveTo(x*.45,-.98);
+        ctx.quadraticCurveTo(x,-.79,x-.045,-.43-Math.abs(x)*.10);
+        ctx.quadraticCurveTo(x+.07,-.67,x*.45+.075,-.96);
+        ctx.closePath();ctx.fillStyle=i%2 ? '#67412d' : '#513325';ctx.fill();
+      }
+    }
+    for (const side of [-1,1]) {
+      ctx.save();ctx.scale(side,1);
+      ctx.beginPath();
+      if (style==='curtain') {
+        ctx.moveTo(.015,-1.03);
+        ctx.bezierCurveTo(.64,-1.12,.68,-.49,1.04,-.32);
+        ctx.quadraticCurveTo(.82,-.31,.64,-.47);
+        ctx.bezierCurveTo(.39,-.63,.24,-.91,.015,-1.03);
+      } else if (style==='updo') {
+        ctx.moveTo(.015,-1.02);
+        ctx.bezierCurveTo(.55,-1.05,.83,-.65,.87,-.20);
+        ctx.bezierCurveTo(.91,.13,1.12,.35,.93,.72);
+        ctx.bezierCurveTo(1.02,.27,.73,.12,.76,-.19);
+        ctx.quadraticCurveTo(.52,-.74,.015,-1.02);
+      } else {
+        ctx.moveTo(.69,-.77);
+        ctx.bezierCurveTo(1.02,-.56,.83,-.16,.99,.16);
+        ctx.bezierCurveTo(1.15,.42,.95,.66,.88,.77);
+        ctx.bezierCurveTo(1.02,.41,.75,.25,.77,-.05);
+        ctx.quadraticCurveTo(.81,-.41,.69,-.77);
+      }
+      ctx.closePath();brownFill(ctx);ctx.restore();
+    }
   }
   // Swept-back side part with a raised front, exposed forehead and short temples.
   function sidePartFront(ctx) {
@@ -211,22 +281,13 @@
     if (style === 'short') return;
     ctx.save(); ctx.scale(r,r);
     if(photo) ctx.translate(0,-.22);
+    if (femaleStyles.includes(style)) {
+      femaleFront(ctx,style);ctx.restore();return;
+    }
     ctx.fillStyle='#68402c';
     if (maleStyles.includes(style)) {
       maleFront(ctx,style);ctx.restore();return;
     }
-    // Swept fringe above the eyes, with a small part at the right.
-    ctx.beginPath(); ctx.moveTo(-.96,-.37);
-    ctx.bezierCurveTo(-.93,-.94,-.47,-1.10,.12,-1.03);
-    ctx.bezierCurveTo(.65,-1.03,.96,-.76,.96,-.38);
-    ctx.quadraticCurveTo(.69,-.54,.48,-.76);
-    ctx.quadraticCurveTo(.06,-.46,-.39,-.45);
-    ctx.lineTo(-.27,-.59);
-    ctx.quadraticCurveTo(-.65,-.39,-.96,-.37);
-    ctx.fill();
-    ctx.strokeStyle='#a16b47'; ctx.lineWidth=.035; ctx.lineCap='round';
-    ctx.beginPath(); ctx.moveTo(-.65,-.76);
-    ctx.quadraticCurveTo(-.34,-.94,.03,-.91); ctx.stroke();
     ctx.restore();
   }
   const api={styles,back,front,alphaBounds,onFace};

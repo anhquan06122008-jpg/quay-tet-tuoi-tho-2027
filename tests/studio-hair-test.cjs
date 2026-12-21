@@ -8,13 +8,15 @@ const ctx=new Proxy({}, {
 });
 hair.back(ctx,50,'short','#fff'); hair.front(ctx,50,'short');
 assert.equal(calls.length,0,'Short hair has no back disk');
-hair.back(ctx,50,'braid','#f00');
-assert.ok(calls.filter(c=>c[0]==='rotate').length===5,'Single braid has five alternating locks');
-assert.ok(calls.every(c=>c.slice(1).every(n=>typeof n!=='number'||Number.isFinite(n))));
-calls.length=0;hair.back(ctx,50,'pigtails','#0ff');
-assert.equal(calls.filter(c=>c[0]==='rotate').length,10,'Two braids');
-calls.length=0;hair.front(ctx,50,'braid');
-assert.ok(calls.some(c=>c[0]==='bezierCurveTo'),'Swept fringe');
+const femaleSilhouettes=new Set();
+for(const style of ['curtain','ponytail','nezha','updo']) {
+  calls.length=0;hair.back(ctx,50,style);hair.front(ctx,50,style);
+  assert.ok(calls.some(c=>c[0]==='bezierCurveTo'),style+' has curved locks');
+  assert.ok(calls.some(c=>c[0]==='clip'),style+' has clipped highlights');
+  assert.ok(calls.every(c=>c.slice(1).every(n=>typeof n!=='number'||Number.isFinite(n))));
+  femaleSilhouettes.add(JSON.stringify(calls.filter(c=>['moveTo','lineTo','quadraticCurveTo'].includes(c[0]))));
+}
+assert.equal(femaleSilhouettes.size,4,'Four distinct female hairstyles');
 const silhouettes=new Set();
 for (const style of ['sidepart','layer','mullet','ivy']) {
   calls.length=0;hair.back(ctx,50,style,'#fff');hair.front(ctx,50,style);
@@ -38,4 +40,4 @@ hair.alphaBounds(image);
 assert.equal(reads,1,'Cutout bounds are cached');
 let drawn=false;hair.onFace(ctx,50,image,100,()=>{drawn=true;});
 assert.ok(drawn,'Hair is positioned from the cutout');
-console.log('PASS: short, single braid, double braid and fringe');
+console.log('PASS: four female and four male hairstyles, cutout alignment');

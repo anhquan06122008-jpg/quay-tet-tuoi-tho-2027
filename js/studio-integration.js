@@ -30,9 +30,14 @@
   const hairButtons = {};
   const hairOptions = {
     male: [['sidepart','Side part'],['layer','Layer'],['mullet','Mullet'],['ivy','Ivy']],
-    female: [['braid','Một bím'],['pigtails','Hai bím'],['loose','Tóc xõa']]
+    female: [['curtain','Layer mái bay'],['ponytail','Đuôi ngựa mái thưa'],['nezha','Búi tóc Na Tra'],['updo','Búi tóc quyến rũ']]
   };
   function defaultHair(gender) { return hairOptions[gender][0][0]; }
+  function savedHair(gender, style) {
+    const legacy = {braid:'nezha',pigtails:'nezha',loose:'curtain'};
+    const candidate = gender === 'female' ? (legacy[style] || style) : style;
+    return hairOptions[gender]?.some(([id]) => id === candidate) ? candidate : defaultHair(gender);
+  }
   const hairGroup = document.createElement('div');
   hairGroup.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;width:100%';
   const hairLabel = document.createElement('span');
@@ -114,8 +119,7 @@
     if (raw) {
       const data = JSON.parse(raw);
       const gender = data.config.gender || (element === 'fire' ? 'male' : 'female');
-      const hairStyle = hairOptions[gender]?.some(([id]) => id === data.config.hairStyle)
-        ? data.config.hairStyle : defaultHair(gender);
+      const hairStyle = savedHair(gender, data.config.hairStyle);
       Object.assign(state, data.config, {element, gender, hairStyle});
       if (data.face) {
         let face = data.face;

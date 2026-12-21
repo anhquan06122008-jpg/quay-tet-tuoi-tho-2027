@@ -1594,7 +1594,7 @@
       drawElementCrown(ctx, 0, 0, spec.headR, t);
 
       // Draw side locks and braids behind the face, leaving the jaw clear.
-      const hairStyle = state.hairStyle || (state.gender === 'female' ? 'braid' : 'short');
+      const hairStyle = state.hairStyle || (state.gender === 'female' ? 'curtain' : 'short');
       const photoHair = state.faceMode === 'photo' && faceLoaded;
       const hairLayer = draw => {
         if (photoHair) {
@@ -1737,8 +1737,8 @@
   </script>
 <script src="js/tet-face.js"></script>
 <script src="js/studio-wardrobe.js?v=3"></script>
-<script src="js/studio-hair.js?v=5"></script>
-<script src="js/studio-integration.js?v=4"></script></body>
+<script src="js/studio-hair.js?v=6"></script>
+<script src="js/studio-integration.js?v=5"></script></body>
 </html>
 
 
