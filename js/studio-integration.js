@@ -29,7 +29,7 @@
   const elementButtons = {};
   const hairButtons = {};
   const hairOptions = {
-    male: [['sidepart','Side part'],['layer','Layer'],['mullet','Mullet']],
+    male: [['sidepart','Side part'],['layer','Layer'],['mullet','Mullet'],['ivy','Ivy']],
     female: [['braid','Một bím'],['pigtails','Hai bím'],['loose','Tóc xõa']]
   };
   function defaultHair(gender) { return hairOptions[gender][0][0]; }

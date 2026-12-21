@@ -2,7 +2,8 @@ const assert=require('node:assert/strict');
 const hair=require('../js/studio-hair.js');
 const calls=[];
 const ctx=new Proxy({}, {
-  get:(o,k)=>k in o ? o[k] : (...args)=>calls.push([k,...args]),
+  get:(o,k)=>k in o ? o[k] : k==='createLinearGradient'
+    ? ()=>({addColorStop(){}}) : (...args)=>calls.push([k,...args]),
   set:(o,k,v)=>{o[k]=v;return true;}
 });
 hair.back(ctx,50,'short','#fff'); hair.front(ctx,50,'short');
@@ -14,10 +15,14 @@ calls.length=0;hair.back(ctx,50,'pigtails','#0ff');
 assert.equal(calls.filter(c=>c[0]==='rotate').length,10,'Two braids');
 calls.length=0;hair.front(ctx,50,'braid');
 assert.ok(calls.some(c=>c[0]==='bezierCurveTo'),'Swept fringe');
-for (const style of ['sidepart','layer','mullet']) {
+const silhouettes=new Set();
+for (const style of ['sidepart','layer','mullet','ivy']) {
   calls.length=0;hair.back(ctx,50,style,'#fff');hair.front(ctx,50,style);
   assert.ok(calls.some(c=>c[0]==='bezierCurveTo'),style+' has a shaped fringe');
+  assert.ok(calls.some(c=>c[0]==='clip'),style+' has clipped strand highlights');
+  silhouettes.add(JSON.stringify(calls.filter(c=>['moveTo','lineTo','quadraticCurveTo'].includes(c[0]))));
 }
+assert.equal(silhouettes.size,4,'Male cuts have distinct silhouettes');
 let reads=0;
 global.document={createElement:()=>({getContext:()=>({
   drawImage(){},getImageData(){
