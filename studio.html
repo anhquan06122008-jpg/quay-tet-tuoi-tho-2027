@@ -133,11 +133,25 @@
           </div>
         </div>
 
-        <div id="stageWrap" class="relative w-full aspect-[4/5] rounded-2xl border-2 border-[#2A1D17] overflow-hidden stage-bg-fire flex items-center justify-center">
+        <div id="stageWrap" style="touch-action:none" class="relative w-full aspect-[4/5] rounded-2xl border-2 border-[#2A1D17] overflow-hidden stage-bg-fire flex items-center justify-center">
           <canvas id="charCanvas" class="w-full h-full block"></canvas>
+          <canvas id="turnCanvas" class="absolute inset-0 w-full h-full" style="display:none;touch-action:none"></canvas>
           <div class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-[#2A1D17]/80 text-[#FFFDF8] text-xs font-bold" id="badgeStatus">
             Lửa • Dáng Gầy • Đứng thở
           </div>
+        </div>
+        <div id="turnControls" class="flex flex-col gap-2 text-xs font-bold">
+          <label>Góc nhìn 360° <span id="turnValue">0°</span>
+            <input id="turnAngle" type="range" min="0" max="359" value="0" class="w-full">
+          </label>
+          <div class="flex flex-wrap gap-2">
+            <button data-view="0" class="toy-btn bg-white p-2 rounded-lg">Trước</button>
+            <button data-view="90" class="toy-btn bg-white p-2 rounded-lg">Bên hông</button>
+            <button data-view="180" class="toy-btn bg-white p-2 rounded-lg">Sau</button>
+            <button data-view="270" class="toy-btn bg-white p-2 rounded-lg">Hông còn lại</button>
+            <button id="autoTurn" class="toy-btn bg-white p-2 rounded-lg" aria-pressed="false">Tự xoay</button>
+          </div>
+          <span>Kéo trên sân xem trước để xoay nhân vật.</span>
         </div>
 
         <!-- Animation preview controls -->
@@ -258,6 +272,7 @@
               <button data-look="royal" class="look-btn toy-btn bg-white p-2 rounded-xl text-xs font-bold">Royal Prince Suit</button>
               <button data-look="goat" class="look-btn toy-btn bg-white p-2 rounded-xl text-xs font-bold">Goat · Bộ thể thao</button>
               <button data-look="polo" class="look-btn toy-btn bg-white p-2 rounded-xl text-xs font-bold">Polo</button>
+              <button data-look="maid" class="look-btn toy-btn bg-white p-2 rounded-xl text-xs font-bold">Hầu gái · Set nam</button>
             </div>
           </div>
           <div id="femaleLooks">
@@ -268,6 +283,7 @@
               <button data-look="eveningTwo" class="look-btn toy-btn bg-white p-2 rounded-xl text-xs font-bold">Dạ hội hai mảnh</button>
               <button data-look="qipao" class="look-btn toy-btn bg-white p-2 rounded-xl text-xs font-bold">Sườn xám</button>
               <button data-look="office" class="look-btn toy-btn bg-white p-2 rounded-xl text-xs font-bold">Đồ công sở</button>
+              <button data-look="maid" class="look-btn toy-btn bg-white p-2 rounded-xl text-xs font-bold">Hầu gái · Set nữ</button>
             </div>
           </div>
           <div>
@@ -278,7 +294,6 @@
               <button data-shirt="aodai" class="shirt-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Áo dài Tết</button>
               <button data-shirt="hoodie" class="shirt-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Áo Hoodie</button>
               <button data-shirt="tshirt" class="shirt-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Áo thun cổ tròn</button>
-              <button data-shirt="maid" class="shirt-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Hầu gái</button>
               <button data-shirt="dress" class="shirt-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Đầm</button>
               <button data-shirt="evening" class="shirt-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Đầm dạ hội · liền thân</button>
               <button data-shirt="qipao" class="shirt-btn toy-btn bg-white py-2 px-2 rounded-xl text-xs font-bold">Sườn xám · liền thân</button>
@@ -296,6 +311,10 @@
             </div>
           </div>
 
+          <div id="maidColors" class="flex flex-wrap gap-3 text-xs font-bold">
+            <label>Màu tạp dề / viền <input data-maid-color="maidTrimColor" type="color"></label>
+            <label>Màu nơ <input data-maid-color="maidAccentColor" type="color"></label>
+          </div>
           <div id="bottomControls">
             <h2 class="text-sm font-extrabold mb-2">Slot quần</h2>
             <div class="grid grid-cols-3 gap-2">
@@ -390,6 +409,9 @@
               <button data-acc="bracelet" class="acc-btn toy-btn bg-white p-2.5 rounded-xl text-left">
                 <div class="text-xs sm:text-sm font-extrabold">⌚ Vòng tay vàng</div>
               </button>
+              <button data-acc="crown" id="crownControl" class="acc-btn toy-btn bg-white p-2.5 rounded-xl text-left">
+                <div class="text-xs sm:text-sm font-extrabold">Vương miện</div>
+              </button>
             </div>
           </div>
 
@@ -480,6 +502,7 @@
       outer: 'none', outerColor: '#24212B', liningColor: '#C8232C',
       capeStyle: 'none', capeColor: '#24212B', neckwear: 'none',
       neckColor: '#C8232C', socks: 'none', socksColor: '#24212B', outerColorLock: false,
+      maidTrimColor: '#FFFFFF', maidAccentColor: '#24212B',
       shoes: 'sandals',     // 'sandals' | 'sneakers' | 'boots'
       shoeColor: null,
       activeHand: 'right',  // 'left' | 'right'
@@ -492,7 +515,8 @@
         chain: true,
         earrings: false,
         scarf: false,
-        bracelet: false
+        bracelet: false,
+        crown: false
       },
       anim: 'idle'          // 'idle' | 'run' | 'jump' | 'win'
     };
@@ -511,6 +535,7 @@
 
     const canvas = document.getElementById('charCanvas');
     const ctx = canvas.getContext('2d');
+    let turnLayout = null, turntable = null;
     const stageWrap = document.getElementById('stageWrap');
     const badgeStatus = document.getElementById('badgeStatus');
     const titleElement = document.getElementById('titleElement');
@@ -628,13 +653,16 @@
       });
       const female = wardrobeGender === 'female';
       document.getElementById('maleLooks').style.display = female ? 'none' : '';
-      document.getElementById('maleSlots').style.display = female ? 'none' : '';
+      document.getElementById('maleSlots').style.display = female || state.shirt === 'maid' ? 'none' : '';
+      document.getElementById('maidColors').style.display = state.shirt === 'maid' ? 'flex' : 'none';
+      document.querySelectorAll('[data-maid-color]').forEach(b => { b.value = state[b.dataset.maidColor] || '#FFFFFF'; });
+      document.getElementById('crownControl').style.display = female ? '' : 'none';
       document.querySelectorAll('[data-male-slot]').forEach(b => { b.value = state[b.dataset.maleSlot]; });
       document.querySelectorAll('[data-male-color]').forEach(b => { b.value = state[b.dataset.maleColor] || '#24212B'; });
       document.getElementById('outerColorLock').checked = !!state.outerColorLock;
       document.getElementById('femaleLooks').style.display = female ? '' : 'none';
       document.getElementById('skirtControls').style.display = female ? '' : 'none';
-      document.getElementById('outfitAccessoryControls').style.display = female ? '' : 'none';
+      document.getElementById('outfitAccessoryControls').style.display = female && state.shirt !== 'maid' ? '' : 'none';
       document.getElementById('bottomControls').style.display = TetWardrobe.onePiece(state) ? 'none' : '';
       document.querySelectorAll('.skirt-btn').forEach(b => {
         b.classList.toggle('active-fire', b.dataset.skirt === state.skirtStyle && state.element === 'fire');
@@ -806,6 +834,9 @@
       if (state.outerColorLock) TetWardrobe.setColor(state,'outerColor',state.outerColor);
       renderSwatches(); syncButtons();
     });
+    document.querySelectorAll('[data-maid-color]').forEach(b => b.addEventListener('input', () => {
+      TetWardrobe.setColor(state,b.dataset.maidColor,b.value);
+    }));
     document.querySelectorAll('.shoes-btn').forEach(b => b.addEventListener('click', () => {
       state.shoes = b.dataset.shoes;
       syncButtons();
@@ -1096,7 +1127,7 @@
     document.getElementById('btnExport').addEventListener('click', () => {
       const link = document.createElement('a');
       link.download = `nhan-vat-${state.element}-${state.body}.png`;
-      link.href = canvas.toDataURL('image/png');
+      link.href = (turntable && turntable.getAngle() !== 0 ? document.getElementById('turnCanvas') : canvas).toDataURL('image/png');
       link.click();
       showToast('Đã tải ảnh PNG nhân vật!');
     });
@@ -1362,6 +1393,17 @@
       const shoulderY = hipY - spec.torsoH;
       const headY = shoulderY - spec.neckH - headHalfH;
       const px = cx + leanX;
+      const transform = ctx.getTransform();
+      turnLayout = {
+        cx:transform.a*px+transform.e,
+        headY:transform.d*(headY+state.faceOffY)+transform.f,
+        headR:transform.d*spec.headR*state.faceZoom,
+        shoulderW:transform.a*spec.shoulderW,
+        waistW:transform.a*spec.waistW,
+        shoulderY:transform.d*shoulderY+transform.f,
+        hipY:transform.d*hipY+transform.f,
+        groundY:transform.d*groundY+transform.f
+      };
       if (state.gender === 'male') TetMaleClothes.back(ctx,px,shoulderY,spec,state);
 
       // === LEGS ===
@@ -1396,7 +1438,10 @@
           roundRect(ctx, -spec.legW / 2 - 3, -2, spec.legW + 6, 26, 5);
           ctx.fill();
         }
-        if (state.gender === 'male' && state.socks === 'sport') {
+        if (state.shirt === 'maid') {
+          ctx.fillStyle = state.maidTrimColor;
+          roundRect(ctx,-spec.legW/2,spec.legLen*.57,spec.legW,spec.legLen*.42,4);ctx.fill();
+        } else if (state.gender === 'male' && state.socks === 'sport') {
           ctx.fillStyle = state.socksColor;
           roundRect(ctx,-spec.legW/2,spec.legLen*.46,spec.legW,spec.legLen*.53,4);ctx.fill();
           ctx.fillStyle = '#d9af64';ctx.fillRect(-spec.legW/2,spec.legLen*.48,spec.legW,3);
@@ -1448,8 +1493,8 @@
         // Sleeves for tshirt/hoodie/aodai/vest
         const jacket = state.gender === 'male' && state.outer !== 'none';
         if (jacket || ['tshirt','hoodie','aodai','vest','maid','dress','office','blouse','dressShirt','goat','polo'].includes(state.shirt)) {
-          ctx.fillStyle = jacket ? state.outerColor : state.shirt === 'maid' ? '#ffffff' : state.shirtColor;
-          const sleeveLen = jacket ? spec.armLen * .94 : ['tshirt','dress','goat','polo'].includes(state.shirt) ? spec.armLen * 0.35 : (state.shirt === 'blouse' ? spec.armLen * .48 : spec.armLen * 0.88);
+          ctx.fillStyle = jacket ? state.outerColor : state.shirtColor;
+          const sleeveLen = jacket ? spec.armLen * .94 : state.shirt === 'maid' ? spec.armLen * (state.gender === 'male' ? .34 : .10) : ['tshirt','dress','goat','polo'].includes(state.shirt) ? spec.armLen * 0.35 : (state.shirt === 'blouse' ? spec.armLen * .48 : spec.armLen * 0.88);
           roundRect(ctx, -spec.armW / 2 - 2, -2, spec.armW + 4, sleeveLen, 7);
           ctx.fill();
           if (state.shirt === 'vest') {
@@ -1629,19 +1674,6 @@
         ctx.beginPath();ctx.moveTo(px-spec.shoulderW*.22,shoulderY+3);
         ctx.quadraticCurveTo(px,shoulderY+spec.torsoH*.28,px+spec.shoulderW*.22,shoulderY+3);ctx.stroke();
         ctx.fillStyle='#e5a910';ctx.beginPath();ctx.arc(px,hipY-8,4,0,Math.PI*2);ctx.fill();
-      } else if (state.shirt === 'maid') {
-        // White bib, collar and apron work with any trouser or skirt style.
-        ctx.fillStyle='#ffffff';ctx.beginPath();
-        ctx.moveTo(px-spec.shoulderW*.28,shoulderY+3);
-        ctx.lineTo(px+spec.shoulderW*.28,shoulderY+3);
-        ctx.lineTo(px+spec.waistW*.31,hipY-7);
-        ctx.lineTo(px-spec.waistW*.31,hipY-7);ctx.closePath();ctx.fill();
-        ctx.fillStyle='#fff8e8';ctx.beginPath();
-        ctx.moveTo(px-spec.waistW*.39,hipY-15);ctx.lineTo(px+spec.waistW*.39,hipY-15);
-        ctx.lineTo(px+spec.waistW*.66,hipY+spec.legLen*.37);
-        ctx.quadraticCurveTo(px,hipY+spec.legLen*.42,px-spec.waistW*.66,hipY+spec.legLen*.37);
-        ctx.closePath();ctx.fill();
-        ctx.fillStyle='#e5a910';ctx.beginPath();ctx.arc(px,shoulderY+19,3,0,Math.PI*2);ctx.fill();
       } else if (state.shirt === 'vest') {
         const chestW = spec.shoulderW * 0.34;
         const vDepth = spec.torsoH * 0.56;
@@ -1715,7 +1747,8 @@
       ctx.fillStyle = state.skin;
       roundRect(ctx, px - 10, shoulderY - spec.neckH - 4, 20, spec.neckH + 14, 8);
       ctx.fill();
-      if (state.gender === 'female') TetFemaleClothes.outfit(ctx,px,shoulderY,spec,state);
+      if (state.shirt === 'maid') TetMaid.outfit(ctx,px,shoulderY,spec,state);
+      else if (state.gender === 'female') TetFemaleClothes.outfit(ctx,px,shoulderY,spec,state);
       else TetMaleClothes.front(ctx,px,shoulderY,spec,state);
 
       // Gold Chain accessory
@@ -1846,6 +1879,7 @@
       if (hairStyle !== 'short') {
         hairLayer(() => TetHair.front(ctx, spec.headR, hairStyle, photoHair));
       }
+      hairLayer(() => TetMaid.head(ctx,spec.headR,state));
 
       // Cool Sunglasses accessory (scales & moves with head)
       if (state.acc.glasses) {
@@ -1891,6 +1925,7 @@
     let rafId = null;
     function loop(ts) {
       drawCharacter(ts / 1000);
+      if (turntable) turntable.render(ts);
       rafId = requestAnimationFrame(loop);
     }
 
@@ -1899,14 +1934,17 @@
       resizeCanvas();
       renderSwatches();
       syncButtons();
+      turntable = TetTurntable.bind(canvas,document.getElementById('turnCanvas'),()=>state,()=>turnLayout);
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(loop);
     };
   </script>
 <script src="js/tet-face.js"></script>
-<script src="js/studio-wardrobe.js?v=5"></script>
+<script src="js/studio-wardrobe.js?v=6"></script>
 <script src="js/studio-female-clothes.js?v=1"></script>
 <script src="js/studio-male-clothes.js?v=1"></script>
+<script src="js/studio-maid.js?v=1"></script>
+<script src="js/studio-turntable.js?v=1"></script>
 <script src="js/studio-hair.js?v=6"></script>
 <script src="js/studio-integration.js?v=5"></script></body>
 </html>

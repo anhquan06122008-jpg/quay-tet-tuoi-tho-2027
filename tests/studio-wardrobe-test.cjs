@@ -12,7 +12,7 @@ for(const id of ['aodai','evening','qipao','office','blouse','eveningTop']){
 }
 assert.equal(w.normalize({gender:'male',shirt:'dress',pants:'skirt'}).shirt,'tank');
 assert.equal(w.normalize({gender:'female',shirt:'vest',pants:'long'}).shirt,'tank');
-const legacy=w.normalize({gender:'female',shirt:'maid',pants:'skirt'});
+const legacy=w.normalize({gender:'female',shirt:'tank',pants:'skirt'});
 assert.equal(legacy.skirtStyle,'skirt');assert.equal(legacy.pants,'none');
 const s={gender:'female',setColorLock:false};
 w.applyPreset(s,'aodai');

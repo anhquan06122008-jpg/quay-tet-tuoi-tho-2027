@@ -6,9 +6,10 @@
   };
   const bottoms={male:['shorts','long','tet','sport'],female:['none','shorts','long','tet']};
   const skirts=['none','skirt','pencil','gownSkirt'];
-  const onePiece=s=>['dress','evening','qipao'].includes(s.shirt);
+  const onePiece=s=>['dress','evening','qipao','maid'].includes(s.shirt);
   const accessories=['none','brooch','lanyard','sash','wrap'];
   const presets={
+    maid:{shirt:'maid',shirtColor:'#24212B',pants:'shorts',skirtStyle:'none',maidTrimColor:'#FFFFFF',maidAccentColor:'#24212B',outfitAccessory:'none'},
     aodai:{shirt:'aodai',pants:'tet',skirtStyle:'none',shirtColor:'#C8232C',pantsColor:'#FFFDF8',outfitAccessory:'none'},
     evening:{shirt:'evening',outfitAccessory:'none',shirtColor:'#24212B'},
     eveningTwo:{shirt:'eveningTop',pants:'none',skirtStyle:'gownSkirt',shirtColor:'#24212B',pantsColor:'#24212B',outfitAccessory:'none'},
@@ -16,6 +17,8 @@
     office:{shirt:'office',pants:'none',skirtStyle:'pencil',shirtColor:'#24212B',pantsColor:'#24212B',outfitAccessory:'lanyard',accessoryColor:'#e5a910'}
   };
   const malePresets={
+    maid:{shirt:'maid',shirtColor:'#24212B',pants:'shorts',skirtStyle:'none',maidTrimColor:'#FFFFFF',maidAccentColor:'#24212B',
+      outer:'none',capeStyle:'none',neckwear:'none',socks:'none'},
     suit:{shirt:'dressShirt',shirtColor:'#FFFFFF',pants:'long',pantsColor:'#24212B',
       outer:'longCoat',outerColor:'#24212B',liningColor:'#C8232C',capeStyle:'none',neckwear:'tie',
       neckColor:'#24212B',socks:'none',shoes:'boots',shoeColor:'#24212B'},
@@ -37,6 +40,10 @@
     if(!bottoms[g].includes(s.pants)) s.pants='shorts';
     if(g==='male' || !skirts.includes(s.skirtStyle)) s.skirtStyle='none';
     if(s.skirtStyle!=='none') s.pants='none';
+    if(s.shirt==='maid') {
+      s.pants='shorts';s.skirtStyle='none';s.outfitAccessory='none';
+      s.outer=s.capeStyle=s.neckwear=s.socks='none';
+    }
     if(!accessories.includes(s.outfitAccessory)) s.outfitAccessory='none';
     for(const [slot,values] of Object.entries(maleSlots)){
       if(g!=='male' || !values.includes(s[slot])) s[slot]='none';
@@ -44,7 +51,7 @@
     return s;
   }
   function setColor(s,slot,color){
-    if(!['shirtColor','pantsColor','accessoryColor','outerColor','capeColor','liningColor','neckColor','socksColor'].includes(slot)) return;
+    if(!['shirtColor','pantsColor','accessoryColor','outerColor','capeColor','liningColor','neckColor','socksColor','maidTrimColor','maidAccentColor'].includes(slot)) return;
     s[slot]=color.toUpperCase();
     if(s.setColorLock && ['shirtColor','pantsColor'].includes(slot)) s[slot==='shirtColor'?'pantsColor':'shirtColor']=s[slot];
     if(s.outerColorLock && ['outerColor','pantsColor'].includes(slot)) s[slot==='outerColor'?'pantsColor':'outerColor']=s[slot];
