@@ -379,6 +379,7 @@
     const state = {
       element: 'fire',      // 'fire' | 'water'
       gender: 'male',
+      hairStyle: 'short',
       body: 'slim',         // 'slim' | 'buff' | 'classic'
       skin: '#F7C191',
       faceMode: 'cartoon',    // 'photo' | 'cartoon'
@@ -822,9 +823,14 @@
     function showFaceCut(result) {
       const preview = document.getElementById('faceCutPreview');
       preview.src = result.dataUrl; preview.hidden = false;
+      const reasons = {
+        'model-error': 'Không tải được mô hình. Hãy chỉnh vùng cắt thủ công.',
+        'multiple': 'Có nhiều khuôn mặt. Hãy dùng ảnh một người hoặc chỉnh vùng cắt.',
+        'no-face': 'Chưa tìm thấy mặt. Hãy chỉnh vùng cắt thủ công.'
+      };
       document.getElementById('faceProcessStatus').textContent = result.detected
-        ? 'MediaPipe đã tách mặt và làm trong suốt phần nền.'
-        : 'Chưa tách tự động được. Hãy chỉnh vùng cắt thủ công.';
+        ? 'Đã tách mặt bằng MediaPipe. Kiểm tra viền trong suốt ở ảnh xem trước.'
+        : (reasons[result.reason] || 'Đang dùng vùng cắt thủ công.');
     }
     document.getElementById('faceUpload').addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
@@ -1530,13 +1536,9 @@
       // Draw element fire/water crown behind upper head
       drawElementCrown(ctx, 0, 0, spec.headR, t);
 
-      // A selectable hairstyle stays independent of the elemental crown and outfit.
-      if (state.gender === 'female') {
-        ctx.fillStyle = '#473047';
-        ctx.beginPath();
-        ctx.ellipse(0, 9, spec.headR * 1.04, spec.headR * 1.12, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      // Draw side locks and braids behind the face, leaving the jaw clear.
+      const hairStyle = state.hairStyle || (state.gender === 'female' ? 'braid' : 'short');
+      TetHair.back(ctx, spec.headR, hairStyle, state.element === 'fire' ? '#d94336' : '#159ba9');
 
       // Ears (tucked naturally behind cheeks in popout mode)
       const earX = spec.headR * (state.faceMode === 'photo' && state.faceStyle === 'popout' ? 0.78 : 0.98);
@@ -1564,18 +1566,10 @@
         const aspect = (faceImg.naturalWidth || 186) / (faceImg.naturalHeight || 280);
         const drawH = spec.headR * 2.05;
         const drawW = drawH * aspect;
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
-        ctx.shadowBlur = 14;
-        ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = 6;
+        // Draw the transparent cutout directly to avoid a colored halo around the face.
         ctx.drawImage(faceImg, -drawW / 2, -drawH / 2, drawW, drawH);
         ctx.restore();
       } else if (state.faceMode === 'photo' && faceLoaded) {
-        ctx.fillStyle = state.skin;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, spec.headR, spec.headR * 0.94, 0, 0, Math.PI * 2);
-        ctx.fill();
-
         ctx.save();
         ctx.beginPath();
         ctx.ellipse(0, 1, spec.headR * 0.93, spec.headR * 0.88, 0, 0, Math.PI * 2);
@@ -1586,11 +1580,6 @@
         ctx.drawImage(faceImg, -drawW / 2, -drawH / 2, drawW, drawH);
         ctx.restore();
 
-        ctx.strokeStyle = state.element === 'fire' ? 'rgba(230, 57, 23, 0.45)' : 'rgba(15, 163, 177, 0.45)';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.ellipse(0, 1, spec.headR * 0.93, spec.headR * 0.88, 0, 0, Math.PI * 2);
-        ctx.stroke();
       } else {
         ctx.fillStyle = state.skin;
         ctx.beginPath();
@@ -1621,8 +1610,10 @@
         ctx.stroke();
       }
 
-      if (state.gender === 'male') {
-        ctx.fillStyle = '#473047';
+      if (hairStyle !== 'short') {
+        TetHair.front(ctx, spec.headR, hairStyle);
+      } else if (state.faceMode !== 'photo') {
+        ctx.fillStyle = '#513426';
         ctx.beginPath();
         ctx.moveTo(-spec.headR * .86, -spec.headR * .48);
         ctx.quadraticCurveTo(-spec.headR * .3, -spec.headR * 1.12, spec.headR * .82, -spec.headR * .53);
@@ -1687,6 +1678,7 @@
     };
   </script>
 <script src="js/tet-face.js"></script>
+<script src="js/studio-hair.js"></script>
 <script src="js/studio-integration.js"></script></body>
 </html>
 
