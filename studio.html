@@ -804,22 +804,22 @@
     document.getElementById('btnStylePopout').addEventListener('click', () => { state.faceStyle = 'popout'; state.faceMode = 'photo'; syncButtons(); });
     document.getElementById('btnStyleCircle').addEventListener('click', () => { state.faceStyle = 'circle'; state.faceMode = 'photo'; syncButtons(); });
 
-    document.getElementById('faceUpload').addEventListener('change', (e) => {
+    document.getElementById('faceUpload').addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        loadFaceImage(reader.result);
+      try {
+        const result = await TetFace.prepare(file);
+        loadFaceImage(result.dataUrl);
         state.faceMode = 'photo';
         syncButtons();
-        showToast('Đã cập nhật khuôn mặt mới!');
-      };
-      reader.readAsDataURL(file);
+        showToast(result.detected ? 'Đã tự động căn vùng mặt.' : 'Đã cắt giữa ảnh. Bạn có thể chỉnh vị trí và kích thước.');
+      } catch (error) { showToast(error.message); }
+      e.target.value = '';
     });
 
     document.getElementById('btnResetPhoto').addEventListener('click', () => {
       if (DEFAULT_FACE_DATA_URI) loadFaceImage(DEFAULT_FACE_DATA_URI);
-      state.faceMode = 'photo';
+      state.faceMode = DEFAULT_FACE_DATA_URI ? 'photo' : 'cartoon';
       state.faceStyle = 'popout';
       state.faceZoom = 1.05;
       state.faceOffX = 0;
@@ -1612,27 +1612,8 @@
       rafId = requestAnimationFrame(loop);
     };
   </script>
-<script>
-(function(){
-  const bar=document.createElement('div');
-  bar.style.cssText='position:fixed;bottom:12px;left:12px;z-index:99999;background:#2a1d17;padding:10px;border-radius:14px;display:flex;gap:8px;flex-wrap:wrap;box-shadow:0 4px 16px #0004';
-  ['fire','water'].forEach(element=>{
-    const b=document.createElement('button');
-    b.textContent=element==='fire'?'Dùng hình Bé Lửa':'Dùng hình Bé Nước';
-    b.style.cssText='background:'+(element==='fire'?'#c8232c':'#147d73')+';color:white;border:0;border-radius:8px;padding:10px;font-weight:bold;cursor:pointer';
-    b.onclick=()=>{
-      if(parent===window){alert('Mở xưởng từ trang game để dùng nhân vật.');return;}
-      state.element=element;
-      syncButtons();
-      drawCharacter(performance.now()/1000);
-      parent.postMessage({type:'tet-character',element,image:canvas.toDataURL('image/png')},location.origin==='null'?'*':location.origin);
-      b.textContent='Đã cập nhật '+(element==='fire'?'Bé Lửa':'Bé Nước');
-    };
-    bar.append(b);
-  });
-  document.body.append(bar);
-})();
-</script></body>
+<script src="js/tet-face.js"></script>
+<script src="js/studio-integration.js"></script></body>
 </html>
 
 
