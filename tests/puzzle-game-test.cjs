@@ -4,6 +4,7 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 
 const root = path.join(__dirname, '..');
+const journeySrc = fs.readFileSync(path.join(root, 'js', 'tet-journey.js'), 'utf8');
 const physicsSrc = fs.readFileSync(path.join(root, 'js', 'tet-physics.js'), 'utf8');
 const levelsSrc = fs.readFileSync(path.join(root, 'js', 'puzzle-levels.js'), 'utf8');
 const audioSrc = fs.readFileSync(path.join(root, 'js', 'puzzle-audio.js'), 'utf8');
@@ -84,6 +85,7 @@ const sandbox = {
 sandbox.globalThis = sandbox;
 
 vm.createContext(sandbox);
+vm.runInContext(journeySrc, sandbox);
 vm.runInContext(physicsSrc, sandbox);
 vm.runInContext(levelsSrc, sandbox);
 vm.runInContext(audioSrc, sandbox);

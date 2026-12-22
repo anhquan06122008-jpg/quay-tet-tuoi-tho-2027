@@ -98,6 +98,7 @@
     }
   </style>
   <link rel="stylesheet" href="css/studio-theme.css?v=4" />
+  <script src="js/studio-offsets.js?v=1"></script>
 </head>
 <body class="min-h-screen py-4 px-3 sm:px-6">
   <div class="max-w-6xl mx-auto">
@@ -107,7 +108,7 @@
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E5A910]/20 border border-[#2A1D17] text-xs font-bold uppercase tracking-wider mb-1">
           <span>Tết Tuổi Thơ 199X</span>
           <span>•</span>
-          <span>Play Together Style</span>
+          <span>Quẩy Tết Tuổi Thơ · 2027</span>
         </div>
         <h1 class="font-display text-2xl sm:text-3xl text-[#2A1D17] leading-tight">
           Xưởng Tạo Nhân Vật <span id="titleElement" class="text-[#C8232C]">Hệ Lửa</span>
@@ -417,6 +418,42 @@
             </div>
           </div>
 
+          <div id="offsetPanel" class="p-3.5 rounded-2xl bg-[#FAF1DF] border-2 border-[#2A1D17] flex flex-col gap-3" aria-label="Chỉnh vị trí phụ kiện">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-extrabold">Chỉnh vị trí từng phụ kiện</h2>
+              <span id="offOwner" class="text-xs font-bold"></span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+              <label class="text-xs font-bold flex flex-col gap-1">Thành phần đang chọn
+                <select id="offPart" class="rounded-lg px-2 py-1.5 border border-[#526082] bg-[#25324e] text-xs font-bold"></select>
+              </label>
+              <label class="text-xs font-bold flex flex-col gap-1">Mức dịch chuyển mỗi lần bấm
+                <select id="offStep" class="rounded-lg px-2 py-1.5 border border-[#526082] bg-[#25324e] text-xs font-bold">
+                  <option value="1">Nhỏ · 1</option><option value="3" selected>Vừa · 3</option><option value="8">Lớn · 8</option>
+                </select>
+              </label>
+            </div>
+            <div class="flex flex-wrap items-center gap-4">
+              <div class="grid grid-cols-3 gap-1.5" style="width:156px" role="group" aria-label="Dịch chuyển">
+                <span></span><button type="button" id="offUp" aria-label="Dịch lên" class="off-dir toy-btn bg-white rounded-lg py-2 text-base font-extrabold">↑</button><span></span>
+                <button type="button" id="offLeft" aria-label="Dịch sang trái" class="off-dir toy-btn bg-white rounded-lg py-2 text-base font-extrabold">←</button>
+                <button type="button" id="offCenter" aria-label="Về vị trí mặc định của thành phần này" class="toy-btn bg-white rounded-lg py-2 text-xs font-extrabold">⌖</button>
+                <button type="button" id="offRight" aria-label="Dịch sang phải" class="off-dir toy-btn bg-white rounded-lg py-2 text-base font-extrabold">→</button>
+                <span></span><button type="button" id="offDown" aria-label="Dịch xuống" class="off-dir toy-btn bg-white rounded-lg py-2 text-base font-extrabold">↓</button><span></span>
+              </div>
+              <div class="flex flex-col gap-2 text-xs font-bold">
+                <label class="flex items-center gap-2">X <input id="offX" type="number" step="1" class="w-20 rounded-lg px-2 py-1 border border-[#526082] bg-[#25324e]"> <span class="opacity-70">âm = trái</span></label>
+                <label class="flex items-center gap-2">Y <input id="offY" type="number" step="1" class="w-20 rounded-lg px-2 py-1 border border-[#526082] bg-[#25324e]"> <span class="opacity-70">âm = lên</span></label>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="offReset" class="toy-btn bg-white px-3 py-1.5 rounded-lg text-xs font-bold">Về mặc định (thành phần này)</button>
+              <button type="button" id="offUndo" class="toy-btn bg-white px-3 py-1.5 rounded-lg text-xs font-bold">↶ Hoàn tác</button>
+              <button type="button" id="offResetAll" class="toy-btn bg-white px-3 py-1.5 rounded-lg text-xs font-bold">Đặt lại tất cả</button>
+            </div>
+            <p id="offHint" role="status" class="text-xs"></p>
+          </div>
+
           <div class="p-3.5 rounded-2xl bg-[#FAF1DF] border-2 border-[#2A1D17] flex flex-col gap-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h2 class="text-sm font-extrabold">Dụng cụ cầm 2 tay (mỗi tay 1 món)</h2>
@@ -520,6 +557,7 @@
         bracelet: false,
         crown: false
       },
+      offsets: TetOffsets.blank(), // independent {x,y} per decorative part
       anim: 'idle'          // 'idle' | 'run' | 'jump' | 'win'
     };
 
@@ -744,6 +782,7 @@
       btnPop.className = 'toy-btn px-3 py-1.5 rounded-lg text-xs font-bold ' + (state.faceStyle === 'popout' ? activeCls : 'bg-white');
       btnCir.className = 'toy-btn px-3 py-1.5 rounded-lg text-xs font-bold ' + (state.faceStyle === 'circle' ? activeCls : 'bg-white');
       updateStatusBadge();
+      syncOffsetPanel();
     }
 
     // Bind UI events
@@ -1128,6 +1167,12 @@
       showToast('Đã tải ảnh PNG nhân vật!');
     });
 
+    // Run a drawing callback with the independent offset of one part applied.
+    function withOff(key, fn) {
+      ctx.save();
+      TetOffsets.apply(ctx, state, key);
+      try { fn(); } finally { ctx.restore(); }
+    }
     // Helper: draw rounded rect
     function roundRect(c, x, y, w, h, r) {
       c.beginPath();
@@ -1345,7 +1390,8 @@
           ctx.fillStyle = '#FACC15';
           ctx.strokeStyle = '#2A1D17';
           ctx.lineWidth = 1.5;
-          roundRect(ctx, -spec.armW / 2 - 2, spec.armLen - 22, spec.armW + 4, 7, 3);
+          const bo = TetOffsets.get(state, 'bracelet');
+          roundRect(ctx, -spec.armW / 2 - 2 + bo.x, spec.armLen - 22 + bo.y, spec.armW + 4, 7, 3);
           ctx.fill();
           ctx.stroke();
         }
@@ -1357,7 +1403,8 @@
         const hState = state.hands[handKey];
         if (hState.prop !== 'none') {
           ctx.save();
-          ctx.translate(side * 6, spec.armLen + 2);
+          const po = TetOffsets.get(state, handKey === 'left' ? 'propLeft' : 'propRight');
+          ctx.translate(side * 6 + po.x, spec.armLen + 2 + po.y);
           ctx.rotate((hState.rotation * Math.PI) / 180);
           ctx.scale(hState.scale, hState.scale * (hState.flipY ? -1 : 1));
           if (hState.prop === 'lixi') {
@@ -1567,6 +1614,7 @@
       // Gold Chain accessory
       if (state.acc.chain) {
         ctx.save();
+        TetOffsets.apply(ctx, state, 'chain');
         ctx.strokeStyle = '#F5B800';
         ctx.lineWidth = 4.5;
         ctx.beginPath();
@@ -1585,6 +1633,7 @@
       // Red Tet Scarf accessory
       if (state.acc.scarf) {
         ctx.save();
+        TetOffsets.apply(ctx, state, 'scarf');
         ctx.fillStyle = '#C8232C';
         ctx.strokeStyle = '#2A1D17';
         ctx.lineWidth = 2;
@@ -1616,8 +1665,8 @@
           TetHair.onFace(ctx, spec.headR, faceImg, h, draw);
         } else draw();
       };
-      if (hairStyle !== 'short') hairLayer(() =>
-        TetHair.back(ctx, spec.headR, hairStyle, state.element === 'fire' ? '#d94336' : '#159ba9'));
+      if (hairStyle !== 'short') hairLayer(() => withOff('hair', () =>
+        TetHair.back(ctx, spec.headR, hairStyle, state.element === 'fire' ? '#d94336' : '#159ba9')));
 
       // Ears (tucked naturally behind cheeks in popout mode)
       const earX = spec.headR * (state.faceMode === 'photo' && state.faceStyle === 'popout' ? 0.78 : 0.98);
@@ -1629,6 +1678,8 @@
 
       // Earrings (scale & move with head)
       if (state.acc.earrings) {
+        ctx.save();
+        TetOffsets.apply(ctx, state, 'earrings');
         ctx.strokeStyle = '#FACC15';
         ctx.lineWidth = 3;
         ctx.beginPath();
@@ -1637,6 +1688,7 @@
         ctx.beginPath();
         ctx.arc(earX + 2, 15, 5, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.restore();
       }
 
       // Face content (Pop-out cutout head, Circle-cropped photo, or Cartoon Face)
@@ -1664,13 +1716,14 @@
       }
 
       if (hairStyle !== 'short') {
-        hairLayer(() => TetHair.front(ctx, spec.headR, hairStyle, photoHair));
+        hairLayer(() => withOff('hair', () => TetHair.front(ctx, spec.headR, hairStyle, photoHair)));
       }
-      hairLayer(() => TetMaid.head(ctx,spec.headR,state));
+      hairLayer(() => withOff('headwear', () => TetMaid.head(ctx,spec.headR,state)));
 
       // Cool Sunglasses accessory (scales & moves with head)
       if (state.acc.glasses) {
         ctx.save();
+        TetOffsets.apply(ctx, state, 'glasses');
         ctx.fillStyle = '#1C1917';
         ctx.strokeStyle = '#E5A910';
         ctx.lineWidth = 2.4;
@@ -1716,6 +1769,54 @@
       drawCharacter(ts / 1000, turntable && turntable.isActive(), turntable ? turntable.getAngle() : 0);
       rafId = requestAnimationFrame(loop);
     }
+
+    // === PER-PART POSITION PANEL ===
+    const offEl = id => document.getElementById(id);
+    const offPartActive = {
+      hair: () => state.hairStyle !== 'short', headwear: () => state.shirt === 'maid' || !!state.acc.crown,
+      glasses: () => state.acc.glasses, earrings: () => state.acc.earrings, chain: () => state.acc.chain,
+      scarf: () => state.acc.scarf, bracelet: () => state.acc.bracelet,
+      propLeft: () => state.hands.left.prop !== 'none', propRight: () => state.hands.right.prop !== 'none'
+    };
+    let offPart = 'hair';
+    function syncOffsetPanel() {
+      const sel = offEl('offPart');
+      if (!sel) return;
+      if (!sel.options.length) TetOffsets.KEYS.forEach(k => sel.add(new Option(TetOffsets.LABELS[k], k)));
+      const o = TetOffsets.get(state, offPart);
+      sel.value = offPart;
+      if (document.activeElement !== offEl('offX')) offEl('offX').value = o.x;
+      if (document.activeElement !== offEl('offY')) offEl('offY').value = o.y;
+      offEl('offUndo').disabled = !TetOffsets.canUndo(state);
+      offEl('offOwner').textContent = 'Đang chỉnh: ' + (state.element === 'fire' ? 'Lửa' : 'Nước') + ' · ' + TetOffsets.LABELS[offPart];
+      offEl('offHint').textContent = offPartActive[offPart]()
+        ? 'Giới hạn ±' + TetOffsets.LIMIT + '. Các thành phần khác giữ nguyên vị trí.'
+        : 'Thành phần này đang tắt. Hãy bật nó để thấy thay đổi; vị trí vẫn được lưu.';
+      badgeStatus.textContent += ' • Chỉnh: ' + TetOffsets.LABELS[offPart];
+    }
+    function offChanged(msg) { syncButtons(); if (msg) showToast(msg); }
+    function offStepValue() { return Number(offEl('offStep').value) || TetOffsets.STEPS.medium; }
+    offEl('offPart').addEventListener('change', e => { offPart = e.target.value; syncOffsetPanel(); });
+    for (const [id, dx, dy] of [['offUp', 0, -1], ['offDown', 0, 1], ['offLeft', -1, 0], ['offRight', 1, 0]]) {
+      const b = offEl(id); let timer = null, repeat = null;
+      const fire = () => { TetOffsets.nudge(state, offPart, dx * offStepValue(), dy * offStepValue()); syncButtons(); };
+      const stop = () => { clearTimeout(timer); clearInterval(repeat); timer = repeat = null; };
+      b.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); stop(); fire(); timer = setTimeout(() => { repeat = setInterval(fire, 70); }, 380); });
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) b.addEventListener(ev, stop);
+      b.addEventListener('click', e => { if (e.detail === 0) fire(); }); // keyboard activation
+    }
+    for (const id of ['offX', 'offY']) offEl(id).addEventListener('change', () => {
+      TetOffsets.set(state, offPart, offEl('offX').value, offEl('offY').value);
+      offEl('offX').blur(); offChanged();
+    });
+    const offResetPart = () => { TetOffsets.reset(state, offPart); offChanged('Đã đưa ' + TetOffsets.LABELS[offPart] + ' về mặc định.'); };
+    offEl('offReset').addEventListener('click', offResetPart);
+    offEl('offCenter').addEventListener('click', offResetPart);
+    offEl('offUndo').addEventListener('click', () => { if (TetOffsets.undo(state)) offChanged('Đã hoàn tác.'); });
+    offEl('offResetAll').addEventListener('click', () => {
+      for (const k of TetOffsets.KEYS) TetOffsets.reset(state, k);
+      offChanged('Đã đặt lại vị trí mọi phụ kiện của ' + (state.element === 'fire' ? 'Lửa' : 'Nước') + '.');
+    });
 
     window.addEventListener('resize', resizeCanvas);
     window.onload = () => {

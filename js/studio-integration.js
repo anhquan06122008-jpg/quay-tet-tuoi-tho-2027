@@ -105,6 +105,7 @@
     document.getElementById('faceProcessStatus').textContent = '';
     const gender = element === 'fire' ? 'male' : 'female';
     Object.assign(state, structuredClone(defaults), {element, gender, hairStyle: defaultHair(gender)});
+    if (typeof TetOffsets !== 'undefined') { TetOffsets.clearHistory(element); TetOffsets.normalize(state); }
     if (element === 'water') {
       Object.assign(state,{shirtColor:'#26778A',pantsColor:'#284858',shoeColor:'#263B48'});
     }
@@ -124,6 +125,8 @@
       const gender = data.config.gender || (element === 'fire' ? 'male' : 'female');
       const hairStyle = savedHair(gender, data.config.hairStyle);
       Object.assign(state, data.config, {element, gender, hairStyle});
+      // Old saves have no offsets; malformed ones fall back to safe defaults per part.
+      if (typeof TetOffsets !== 'undefined') TetOffsets.normalize(state);
       if (data.face) {
         let face = data.face;
         if (face.startsWith('data:image/jpeg')) {
