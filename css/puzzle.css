@@ -74,35 +74,36 @@
 
 .puzzle-overlay:not(.hidden) {
   position: absolute; inset: 0; z-index: 15;
-  background: rgba(12, 15, 29, 0.8); backdrop-filter: blur(4px);
-  display: grid; place-items: center; padding: 14px;
+  background: rgba(12, 15, 29, 0.72); backdrop-filter: blur(3px);
+  display: grid; place-items: center; padding: 12px;
 }
 .puzzle-overlay.hidden, .puzzle-page .hidden { display: none !important; }
 .puzzle-overlay .menu-card {
-  width: min(560px, 100%); max-height: 100%; overflow: auto;
-  text-align: center; background: #1d2440; border: 2px solid #d4a147;
-  border-radius: 18px; padding: clamp(14px, 2.4vw, 24px);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  width: min(500px, 94%); max-height: 94%; overflow: auto;
+  text-align: center; background: rgba(29, 36, 64, 0.96); border: 2px solid #d4a147;
+  border-radius: 16px; padding: 14px 18px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
 }
 .menu-card h2 {
   font-family: Georgia, serif; color: #f5c542;
-  font-size: clamp(1.35rem, 3vw, 2.2rem); margin: 4px 0 10px;
+  font-size: clamp(1.2rem, 2.4vw, 1.75rem); margin: 2px 0 6px;
 }
-.menu-card p { margin-bottom: 12px; color: #e2d9c8; }
+.menu-card p { margin-bottom: 8px; color: #e2d9c8; font-size: 0.9rem; }
 
 .lobby-summary {
-  display: flex; justify-content: center; flex-wrap: wrap; gap: 8px;
-  margin: 10px 0 16px;
+  display: flex; justify-content: center; flex-wrap: wrap; gap: 6px;
+  margin: 6px 0 10px;
 }
 .lobby-summary:empty { display: none; }
 .summary-pill {
-  font-size: 0.82rem; font-weight: 700; padding: 5px 11px; border-radius: 999px;
+  font-size: 0.78rem; font-weight: 700; padding: 4px 10px; border-radius: 999px;
   background: #14192d; border: 1px solid #45527a; color: #fde68a;
 }
 
 .menu-actions {
-  display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 14px;
+  display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 10px;
 }
+.menu-actions button { padding: 7px 11px; font-size: 0.85rem; }
 .puzzle-overlay .menu-actions.hidden { display: none !important; }
 
 .reward-panel {
