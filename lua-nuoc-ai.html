@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#14192D">
-  <title>Lửa Nước Đại Náo Năm Dê (1 Người · Teachable Machine AI) · Quẩy Tết Tuổi Thơ 2027</title>
-  <meta name="description" content="Chơi Lửa Nước Đại Náo Năm Dê chế độ 1 người chọn hệ Lửa hoặc Nước từ Xưởng nhân vật: vượt 5 ván qua 5 vùng đất, gom 15 sao, 5 Ấn Khai Xuân và điều khiển bằng webcam Google Teachable Machine.">
+  <title>Mario Đại Náo Năm Dê · Quẩy Tết Tuổi Thơ 2027</title>
+  <meta name="description" content="Chơi Mario Đại Náo Năm Dê: game đi cảnh 2D Tết Việt Nam 5 màn cuộn ngang, 15 sao, 5 Ấn Khai Xuân, hộp Lì Xì, quái tuần tra, nhân vật tự tạo tại Xưởng và điều khiển webcam Google Teachable Machine.">
   <link rel="canonical" href="https://anhquan06122008-jpg.github.io/quay-tet-tuoi-tho-2027/lua-nuoc-ai.html">
   <link rel="icon" type="image/svg+xml" href="css/emblem.svg">
   <link rel="stylesheet" href="css/site.css">
-  <link rel="stylesheet" href="css/puzzle.css?v=4">
+  <link rel="stylesheet" href="css/puzzle.css?v=5">
 </head>
 <body class="puzzle-page">
   <header class="top">
@@ -27,8 +27,8 @@
   <main class="puzzle-shell">
     <div class="puzzle-heading">
       <div>
-        <p class="eyebrow">ĐẤU TRƯỜNG AI · 1 NGƯỜI · 5 VÁN ĐINH MÙI 2027</p>
-        <h1>Lửa Nước Đại Náo Năm Dê</h1>
+        <p class="eyebrow">2D PLATFORMER · ĐINH MÙI 2027 · GOOGLE TEACHABLE MACHINE AI</p>
+        <h1>Mario Đại Náo Năm Dê</h1>
       </div>
       <div class="heading-actions">
         <button type="button" id="collectionQuickBtn">Bộ sưu tập</button>
@@ -37,11 +37,11 @@
     </div>
 
     <div class="puzzle-hud" aria-live="polite">
-      <span id="roomLabel">Làng Tết Khởi Đầu · 1/5</span>
+      <span id="roomLabel">Màn 1/5 · Khai Xuân Nhập Môn</span>
       <span id="gemLabel">★ 0/3</span>
       <span id="totalStarLabel">Tổng 0/15 ★</span>
       <span id="clockLabel">00:00</span>
-      <span id="actorLabel">Đang chơi: Bé Lửa</span>
+      <span id="actorLabel">Điểm: 0</span>
       <button type="button" id="pauseButton">Tạm dừng</button>
       <button type="button" id="soundButton" aria-label="Bật hoặc tắt âm thanh">♪ Bật</button>
     </div>
@@ -49,12 +49,12 @@
     <div class="game-stage-layout">
       <div class="game-main-col">
         <div class="puzzle-board" id="board">
-          <canvas id="puzzleCanvas" width="1280" height="640" aria-label="Bản đồ giải đố Lửa hoặc Nước"></canvas>
+          <canvas id="puzzleCanvas" width="1280" height="640" aria-label="Màn hình trò chơi đi cảnh 2D Mario Đại Náo Năm Dê"></canvas>
           <div class="puzzle-overlay" id="gameOverlay">
             <div class="menu-card">
-              <p class="eyebrow">CHẾ ĐỘ 1 NGƯỜI · 5 VÁN · GOOGLE TEACHABLE MACHINE</p>
-              <h2 id="menuTitle">Lửa Nước Đại Náo Năm Dê</h2>
-              <p id="menuText">Chọn Bé Lửa hoặc Bé Nước trong Xưởng nhân vật, sau đó chinh phục 5 ván du xuân bằng bàn phím hoặc cử chỉ webcam AI.</p>
+              <p class="eyebrow">2D PLATFORMER · 5 MÀN · AI WEBCAM</p>
+              <h2 id="menuTitle">Mario Đại Náo Năm Dê</h2>
+              <p id="menuText">Chạy, nhảy, húc hộp Lì Xì, đạp tiểu yêu, gom 15 sao và kéo Cột Cờ Khai Xuân qua 5 màn Tết Việt Nam!</p>
               <div id="lobbySummary" class="lobby-summary"></div>
               <div id="rewardPanel" class="reward-panel hidden">
                 <strong id="rewardStars"></strong>
@@ -62,12 +62,12 @@
                 <small id="rewardMessage"></small>
                 <small id="rewardExtra" class="reward-extra"></small>
               </div>
-              <button type="button" id="continueButton" class="primary">Bắt đầu hành trình</button>
+              <button type="button" id="continueButton" class="primary">Chơi ngay · Màn 1</button>
               <div class="menu-actions" id="lobbyActions">
-                <button type="button" id="studioButton">Đổi nhân vật (Xưởng)</button>
-                <button type="button" id="levelsButton">Chọn ván (1–5)</button>
+                <button type="button" id="studioButton">Xưởng nhân vật</button>
+                <button type="button" id="levelsButton">Chọn màn (1–5)</button>
                 <button type="button" id="collectionButton">Bộ sưu tập &amp; Phần thưởng</button>
-                <button type="button" id="achButton">Thành tích</button>
+                <button type="button" id="achButton">8 Thành tích</button>
                 <button type="button" id="settingsButton">Cài đặt</button>
                 <button type="button" id="exitButton">Về trang sự kiện</button>
               </div>
@@ -77,21 +77,21 @@
 
         <div class="touch-pads single-pad" aria-label="Điều khiển cảm ứng">
           <div class="touch-pad" data-pad="active">
-            <strong id="padLabel">Bé Lửa</strong>
+            <strong id="padLabel">Nhân vật Du Xuân</strong>
             <div>
-              <button type="button" data-act="left" aria-label="Đi sang trái">← Trái</button>
-              <button type="button" data-act="right" aria-label="Đi sang phải">Phải →</button>
+              <button type="button" data-act="left" aria-label="Chạy trái">← Trái</button>
+              <button type="button" data-act="right" aria-label="Chạy phải">Phải →</button>
               <button type="button" data-act="jump" aria-label="Nhảy">↑ Nhảy</button>
-              <button type="button" data-act="down" aria-label="Cúi xuống">↓ Cúi</button>
+              <button type="button" data-act="down" aria-label="Cúi / rơi nhanh">↓ Cúi</button>
             </div>
           </div>
-          <p class="controls-hint">Bàn phím: <code>A/D</code> hoặc <code>←/→</code> đi · <code>W/↑/Space</code> nhảy · <code>Esc</code> mở sảnh</p>
+          <p class="controls-hint">Bàn phím: <code>A/D</code> hoặc <code>←/→</code> chạy · <code>W/↑/Space</code> nhảy · <code>S/↓</code> cúi · <code>Esc</code> sảnh chờ</p>
         </div>
 
         <section class="puzzle-help">
-          <h2>Luật chơi 1 người (5 ván)</h2>
-          <p><strong>Nhân vật theo Xưởng:</strong> Bạn chọn <strong>Bé Lửa</strong> ở Xưởng thì vào game chỉ có Bé Lửa (đi được trên hồ Lửa, tránh hồ Nước &amp; bùn). Chọn <strong>Bé Nước</strong> thì vào game chỉ có Bé Nước (đi được trên hồ Nước, tránh hồ Lửa &amp; bùn).</p>
-          <p><strong>Mục tiêu 5 ván:</strong> Kích hoạt công tắc mở cổng, gom tối đa 3 sao/ván (tổng 15 sao), mở đủ <strong>5 Ấn Khai Xuân</strong> và ghép trọn lời chúc <strong>XUÂN ĐINH MÙI 2027 AN KHANG</strong>.</p>
+          <h2>Hướng dẫn chơi Mario Đại Náo Năm Dê (5 màn)</h2>
+          <p><strong>Húc khối &amp; Hộp Lì Xì (?):</strong> Nhảy húc từ dưới lên để phá gạch hoặc mở <strong>Bánh Chưng Tăng Lực</strong> (giáp bảo vệ 1 lần chạm), <strong>Pháo Hoa Tăng Tốc</strong> (chạy siêu nhanh 8 giây) và <strong>Sao May Mắn</strong> (miễn nhiễm va chạm 8 giây).</p>
+          <p><strong>Đạp quái &amp; Kéo Cờ Khai Xuân:</strong> Nhảy đạp lên đầu Tiểu Niên Thú, Lân Nghịch Ngợm và Tiểu Yêu Canh Cổng để hạ gục. Bật nhảy trên <strong>Trống Hội</strong>, lưu tiến trình tại đèn lồng Cột Mốc, gom 3 sao mỗi màn (15 sao) và kéo <strong>Cột Cờ Khai Xuân</strong> để mở <strong>5 Ấn Khai Xuân</strong>!</p>
         </section>
       </div>
 
@@ -102,7 +102,6 @@
           <h2>Google Teachable Machine</h2>
         </div>
 
-        <!-- Webcam & Live Controls right at the TOP for easy viewing -->
         <div id="cam" class="tm-cam-box"></div>
         <div class="controls tm-actions">
           <button type="button" id="cameraStart" class="primary">Bật Webcam AI</button>
@@ -140,10 +139,10 @@
               <input id="tmLocalFiles" type="file" multiple accept=".json,.bin">
             </div>
             <ol>
-              <li><code>Nen_Trong</code> — Đứng yên chờ lệnh.</li>
-              <li><code>Trai</code> / <code>Phai</code> — Di chuyển sang trái hoặc phải.</li>
+              <li><code>Nen_Trong</code> — Đứng yên.</li>
+              <li><code>Trai</code> / <code>Phai</code> — Chạy trái / phải.</li>
               <li><code>Nhay_Thang</code> — Nhảy thẳng đứng.</li>
-              <li><code>Nhay_Trai</code> / <code>Nhay_Phai</code> — Nhảy chéo sang trái / phải vượt hố!</li>
+              <li><code>Nhay_Trai</code> / <code>Nhay_Phai</code> — Nhảy chéo trái / phải!</li>
             </ol>
           </div>
         </details>
@@ -159,12 +158,10 @@
     <div id="panelBody"></div>
   </dialog>
 
-  <script src="js/tet-journey.js"></script>
-  <script src="js/tet-physics.js"></script>
-  <script src="js/puzzle-levels.js"></script>
-  <script src="js/puzzle-audio.js"></script>
-  <script src="js/playground-scene.js"></script>
-  <script src="js/puzzle-game.js?v=3"></script>
-  <script src="js/tm-controller.js?v=3"></script>
+  <script src="js/tet-journey.js?v=5"></script>
+  <script src="js/mario-levels.js?v=5"></script>
+  <script src="js/puzzle-audio.js?v=5"></script>
+  <script src="js/mario-game.js?v=5"></script>
+  <script src="js/tm-controller.js?v=5"></script>
 </body>
 </html>

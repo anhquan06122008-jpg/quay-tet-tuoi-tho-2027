@@ -9,7 +9,12 @@
     'death',
     'win',
     'level',
-    'interact'
+    'interact',
+    'brick',
+    'powerup',
+    'stomp',
+    'flag',
+    'spring'
   ]);
 
   // Cheerful D-major pentatonic melody inspired by Tết folk tunes.
@@ -239,6 +244,30 @@
       }
       case 'interact':
         return tone(520, 0.09, { type: 'sine', endFreq: 660, gain: 0.18 });
+      case 'brick':
+        tone(190, 0.08, { type: 'square', endFreq: 110, gain: 0.18 });
+        return tone(340, 0.06, { type: 'triangle', endFreq: 160, gain: 0.14, delay: 0.03 });
+      case 'powerup': {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        let ok = false;
+        notes.forEach((f, i) => {
+          ok = tone(f, 0.12, { type: 'triangle', gain: 0.22, delay: i * 0.055 }) || ok;
+        });
+        return ok;
+      }
+      case 'stomp':
+        tone(240, 0.09, { type: 'square', endFreq: 520, gain: 0.2 });
+        return tone(620, 0.08, { type: 'triangle', gain: 0.16, delay: 0.04 });
+      case 'spring':
+        return tone(220, 0.22, { type: 'sine', endFreq: 880, gain: 0.26 });
+      case 'flag': {
+        const notes = [440, 554.37, 659.25, 880, 1108.73];
+        let ok = false;
+        notes.forEach((f, i) => {
+          ok = tone(f, 0.16, { type: 'triangle', gain: 0.24, delay: i * 0.07 }) || ok;
+        });
+        return ok;
+      }
       default:
         return false;
     }

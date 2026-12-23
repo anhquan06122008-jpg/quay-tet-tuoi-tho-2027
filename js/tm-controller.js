@@ -65,6 +65,15 @@
   function emit(cmd) {
     window.dispatchEvent(new CustomEvent('tet-pose', { detail: cmd }));
   }
+  let lastRawCmd = '', stableCount = 0, activeCmd = '';
+  function emitStable(cmd) {
+    if (cmd === lastRawCmd) stableCount++;
+    else { lastRawCmd = cmd; stableCount = 1; }
+    if (stableCount >= 2) {
+      activeCmd = cmd;
+      emit(cmd);
+    }
+  }
 
   function renderClassBars(predictions) {
     const box = $('tmClassBars');
@@ -169,7 +178,7 @@
           ? `${best.className} · ${pct}%`
           : `Đang chờ (${best.className} · ${pct}%)`;
       }
-      emit(pct >= thresh ? mapCommand(best.className) : '');
+      emitStable(pct >= thresh ? mapCommand(best.className) : '');
       requestAnimationFrame(() => loop(g));
     } catch (e) {
       stop();
