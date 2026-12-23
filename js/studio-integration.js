@@ -11,7 +11,7 @@
   status.setAttribute('role', 'status');
   status.style.cssText = 'width:100%;margin:4px 0';
   const heading = document.createElement('strong');
-  heading.textContent = 'Xưởng nhân vật · Hai người chơi';
+  heading.textContent = 'Xưởng nhân vật · Chọn Lửa hoặc Nước (1 người chơi)';
   heading.style.width = '100%';
   bar.append(heading);
   function button(label, fn) {
@@ -89,7 +89,8 @@
       const data = {config: structuredClone(state), frames, face: state.faceMode === 'photo' ? faceImg.src : null, props};
       data.config.anim = anim;
       localStorage.setItem('tet-puzzle-' + state.element, JSON.stringify(data));
-      if (!silent) status.textContent = 'Đã lưu ' + (state.element === 'fire' ? 'Lửa' : 'Nước') + ' trên trình duyệt này.';
+      localStorage.setItem('tet-puzzle-active-element', state.element);
+      if (!silent) status.textContent = 'Đã lưu ' + (state.element === 'fire' ? 'Bé Lửa' : 'Bé Nước') + ' (vào game sẽ chỉ chơi nhân vật này).';
       return true;
     } catch {
       status.textContent = 'Không thể lưu. Bộ nhớ trình duyệt có thể đã đầy.'; return false;
@@ -171,18 +172,8 @@
   button('Lưu nhân vật', () => { if (!busy) store(); });
   button(editing ? 'Lưu và về sảnh' : 'Lưu & bắt đầu chơi', async () => {
     if (busy || !store()) return;
-    const current = state.element, other = current === 'fire' ? 'water' : 'fire';
-    busy = true;
-    try {
-      if (!localStorage.getItem('tet-puzzle-' + other)) {
-        await restore(other);
-        if (!store(true)) throw new Error('save');
-      }
-      location.href = 'lua-nuoc-ai.html?' + (editing ? 'resume=1' : 'start=1');
-    } catch {
-      status.textContent = 'Chưa lưu được cả hai nhân vật. Hãy kiểm tra bộ nhớ trình duyệt.';
-      busy = false;
-    }
+    localStorage.setItem('tet-puzzle-active-element', state.element);
+    location.href = 'lua-nuoc-ai.html?' + (editing ? 'resume=1' : 'start=1');
   });
   bar.append(genderGroup);
   for (const [value, label] of Object.values(hairOptions).flat()) {
@@ -204,7 +195,7 @@
   });
   const note = document.createElement('p');
   note.style.cssText = 'width:100%;margin:4px 0';
-  note.textContent = 'Chọn hệ Lửa hoặc Nước để chỉnh từng nhân vật. Ảnh mặt được xử lý trên thiết bị và lưu trong trình duyệt khi bạn lưu.';
+  note.textContent = 'Chọn hệ Lửa hoặc Nước bạn muốn dùng: chọn Lửa vào game chỉ có Bé Lửa, chọn Nước vào game chỉ có Bé Nước. Ảnh mặt được xử lý trên thiết bị và lưu trong trình duyệt.';
   const milestoneBar = document.createElement('p');
   milestoneBar.className = 'studio-milestone-bar';
   milestoneBar.style.cssText = 'width:100%;margin:2px 0;font-size:.86rem;font-weight:700;color:#7c2d12';
@@ -213,12 +204,12 @@
     const parsedSave = rawSave ? JSON.parse(rawSave) : null;
     const rooms = parsedSave && parsedSave.rooms ? parsedSave.rooms : {};
     let totalStars = 0;
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 5; i++) {
       const r = rooms[i];
       if (r && r.done) totalStars += Math.max(0, Math.min(3, Math.floor(Number(r.stars != null ? r.stars : r.gems) || 0)));
     }
-    const tiers = [20, 40, 60].map(t => `${t}★ ${totalStars >= t ? '✓' : '○'}`).join(' · ');
-    milestoneBar.textContent = `Tiến trình sao game: ${totalStars}/60 ★ · Mốc mở khóa phụ kiện: ${tiers}`;
+    const tiers = [5, 10, 15].map(t => `${t}★ ${totalStars >= t ? '✓' : '○'}`).join(' · ');
+    milestoneBar.textContent = `Tiến trình sao 5 ván: ${totalStars}/15 ★ · Mốc mở khóa phụ kiện: ${tiers}`;
   } catch {}
   const homeLink = document.createElement('a');
   homeLink.className = 'studio-home-link';
@@ -230,8 +221,9 @@
   syncGender();
   window.addEventListener('load', async () => {
     busy = true;
-    try { await restore('fire'); }
-    catch { reset('fire'); syncButtons(); syncGender(); status.textContent = 'Không đọc được bản lưu Lửa.'; }
+    const initial = localStorage.getItem('tet-puzzle-active-element') === 'water' ? 'water' : 'fire';
+    try { await restore(initial); }
+    catch { reset(initial); syncButtons(); syncGender(); status.textContent = 'Không đọc được bản lưu.'; }
     finally { busy = false; }
   });
 })();

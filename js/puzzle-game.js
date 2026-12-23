@@ -2,31 +2,28 @@
   'use strict';
 
   const SAVE_KEY = 'tet-puzzle-save-v1';
+  const ACTIVE_ELEMENT_KEY = 'tet-puzzle-active-element';
+  const SESSION_KEY = 'tet-puzzle-session-v3';
   const STEP = 1 / 60;
   const PW = 28;
   const PH = 46;
 
   const DEFAULT_KEYS = {
-    fireLeft: 'KeyA',
-    fireRight: 'KeyD',
-    fireJump: 'KeyW',
-    fireDown: 'KeyS',
-    waterLeft: 'ArrowLeft',
-    waterRight: 'ArrowRight',
-    waterJump: 'ArrowUp',
-    waterDown: 'ArrowDown'
+    left: 'KeyA',
+    right: 'KeyD',
+    jump: 'KeyW',
+    down: 'KeyS'
   };
 
   const ACHIEVEMENTS = [
-    { id: 'first_clear', title: 'Khai Xuân Mở Cổng', desc: 'Hoàn thành màn chơi đầu tiên.', check: s => s.completedCount >= 1 },
-    { id: 'world1', title: 'Người Làng Tết', desc: 'Hoàn thành đủ 4 màn Thế giới 1.', check: s => s.worldDone(0) },
-    { id: 'world2', title: 'Thám Hiểm Ngọc Xuân', desc: 'Hoàn thành đủ 4 màn Thế giới 2.', check: s => s.worldDone(1) },
-    { id: 'world3', title: 'Vượt Rừng Mai', desc: 'Hoàn thành đủ 4 màn Thế giới 3.', check: s => s.worldDone(2) },
-    { id: 'world4', title: 'Chinh Phục Núi Dê', desc: 'Hoàn thành đủ 4 màn Thế giới 4.', check: s => s.worldDone(3) },
-    { id: 'world5', title: 'Vua Xuân Vàng 2027', desc: 'Hoàn thành toàn bộ 20 màn chơi.', check: s => s.completedCount >= 20 },
-    { id: 'gem_hunter', title: 'Người Gom Sao', desc: 'Thu thập tổng cộng từ 20 sao trở lên.', check: s => s.totalGems >= 20 },
-    { id: 'speedrun', title: 'Nhanh Như Pháo Nổ', desc: 'Hoàn thành một màn dưới 25 giây.', check: s => s.bestAnyTime > 0 && s.bestAnyTime < 25 },
-    { id: 'coop_win', title: 'Song Kiếm Hợp Bích', desc: 'Hoàn thành một màn ở chế độ hai người.', check: s => Boolean(s.raw.coopCleared) }
+    { id: 'first_clear', title: 'Khai Xuân Mở Cổng', desc: 'Hoàn thành ván chơi đầu tiên.', check: s => s.completedCount >= 1 },
+    { id: 'world2', title: 'Thám Hiểm Hang Đèn', desc: 'Hoàn thành Ván 2 — Hang Động Ngọc Xuân.', check: s => s.worldDone(1) },
+    { id: 'world3', title: 'Vượt Rừng Mai', desc: 'Hoàn thành Ván 3 — Rừng Mai Bí Ẩn.', check: s => s.worldDone(2) },
+    { id: 'world4', title: 'Chinh Phục Núi Dê', desc: 'Hoàn thành Ván 4 — Núi Dê Đại Náo.', check: s => s.worldDone(3) },
+    { id: 'world5', title: 'Vua Xuân Vàng 2027', desc: 'Hoàn thành trọn bộ 5 ván chơi.', check: s => s.completedCount >= 5 },
+    { id: 'gem_hunter', title: 'Người Gom Sao', desc: 'Thu thập tổng cộng từ 10 sao trở lên.', check: s => s.totalGems >= 10 },
+    { id: 'perfect_stars', title: 'Đại Cát 15 Sao', desc: 'Đạt trọn vẹn 15/15 sao qua 5 ván.', check: s => s.totalGems >= 15 },
+    { id: 'speedrun', title: 'Nhanh Như Pháo Nổ', desc: 'Hoàn thành một ván dưới 25 giây.', check: s => s.bestAnyTime > 0 && s.bestAnyTime < 25 }
   ];
 
   const $ = id => document.getElementById(id);
@@ -41,13 +38,33 @@
     update() {}
   };
 
+  function readActiveElement() {
+    try {
+      if (typeof location !== 'undefined') {
+        const q = new URLSearchParams(location.search).get('element');
+        if (q === 'fire' || q === 'water') {
+          localStorage.setItem(ACTIVE_ELEMENT_KEY, q);
+          return q;
+        }
+      }
+      const saved = localStorage.getItem(ACTIVE_ELEMENT_KEY);
+      if (saved === 'water' || saved === 'fire') return saved;
+    } catch {}
+    return 'fire';
+  }
+
+  let activeElement = readActiveElement();
+
+  function elementLabel(el) {
+    return el === 'water' ? 'Bé Nước' : 'Bé Lửa';
+  }
+
   function loadSave() {
     const base = {
       unlocked: 0,
       rooms: {},
       soundEnabled: true,
       volume: 0.55,
-      coopCleared: false,
       keys: { ...DEFAULT_KEYS }
     };
     try {
@@ -55,7 +72,7 @@
       if (!raw) return base;
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== 'object') return base;
-      const maxUnlocked = typeof TetLevels !== 'undefined' ? TetLevels.rooms.length - 1 : 19;
+      const maxUnlocked = typeof TetLevels !== 'undefined' ? TetLevels.rooms.length - 1 : 4;
       const rawUnlocked = Number(parsed.unlocked);
       const safeUnlocked = Number.isFinite(rawUnlocked) ? Math.max(0, Math.min(maxUnlocked, Math.floor(rawUnlocked))) : 0;
       const rawVol = Number(parsed.volume);
@@ -65,7 +82,6 @@
         unlocked: safeUnlocked,
         soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : base.soundEnabled,
         volume: safeVol,
-        coopCleared: Boolean(parsed.coopCleared),
         rooms: parsed.rooms && typeof parsed.rooms === 'object' && !Array.isArray(parsed.rooms) ? parsed.rooms : {},
         keys: Object.fromEntries(Object.entries(DEFAULT_KEYS).map(([key, value]) => [key, typeof parsed.keys?.[key] === 'string' && parsed.keys[key] ? parsed.keys[key] : value]))
       };
@@ -102,12 +118,11 @@
 
   let sprites = loadSprites();
 
-  // Game state
+  // Game state (single chosen character)
   let roomIndex = 0;
   let room = null;
   let players = [];
   let mode = 'menu'; // 'menu' | 'playing' | 'paused' | 'won' | 'lost' | 'allclear'
-  const coop = true;
   let time = 0;
   let gemCount = 0;
   let gateOpen = false;
@@ -117,16 +132,24 @@
   let lastTs = 0;
   let elapsed = 0;
   let keyRebind = null;
-  const SESSION_KEY = 'tet-puzzle-session-v2';
+
+  // Teachable Machine Pose inertia state (0.4s diagonal jump)
+  const pressed = new Set();
+  let poseCommand = '';
+  let lastPoseDir = 0;
+  let lastPoseDirTime = -10;
+  let jumpJustPressed = false;
+  const touchHeld = { left: false, right: false, jump: false, down: false };
+  const particles = [];
 
   function pauseGame() {
     if (mode !== 'playing') return;
     mode = 'paused';
     pressed.clear();
-    jumpJustPressed.fire = jumpJustPressed.water = false;
-    for (const pad of Object.values(touchHeld)) for (const key of Object.keys(pad)) pad[key] = false;
+    jumpJustPressed = false;
+    for (const key of Object.keys(touchHeld)) touchHeld[key] = false;
     Audio().update(false);
-    showOverlay('Sảnh chờ', 'Trò chơi đang tạm dừng. Hai bạn có thể chỉnh nhân vật rồi quay lại.', true);
+    showOverlay('Sảnh chờ', `Trò chơi đang tạm dừng (${elementLabel(activeElement)}). Bạn có thể đổi nhân vật ở Xưởng rồi quay lại.`, true);
     syncHud();
   }
 
@@ -146,9 +169,9 @@
     const nextNum = Math.min(save.unlocked, TetLevels.rooms.length - 1) + 1;
     showOverlay(
       'Lửa Nước Đại Náo Năm Dê',
-      'Hai bạn cùng vượt 20 thử thách Tết, gom 60 sao, mở 5 Ấn Khai Xuân và ghép trọn lời chúc HAPPY NEW YEAR 2027.',
+      `Nhân vật đang chọn: ${elementLabel(activeElement)}. Vượt 5 ván du xuân bằng bàn phím hoặc cử chỉ webcam Google Teachable Machine!`,
       true,
-      save.unlocked > 0 ? `Tiếp tục màn ${nextNum}` : 'Bắt đầu hành trình'
+      save.unlocked > 0 ? `Tiếp tục Ván ${nextNum}` : 'Bắt đầu Ván 1'
     );
     syncHud();
   }
@@ -157,8 +180,8 @@
     if (mode === 'playing') pauseGame();
     if (mode !== 'paused' && mode !== 'menu') mode = 'menu';
     try {
-      if (mode === 'paused' && room && players.length === 2) {
-        sessionStorage.setItem(SESSION_KEY, JSON.stringify({ roomIndex, room, players, time, gemCount, gateOpen, gateOffset, liftDir }));
+      if (mode === 'paused' && room && players.length === 1) {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({ activeElement, roomIndex, room, players, time, gemCount, gateOpen, gateOffset, liftDir }));
       } else {
         sessionStorage.removeItem(SESSION_KEY);
       }
@@ -173,25 +196,25 @@
       const raw = sessionStorage.getItem(SESSION_KEY);
       if (!raw) return false;
       const s = JSON.parse(raw);
-      if (!s || !TetLevels.rooms[s.roomIndex] || !s.room || !Array.isArray(s.room.platforms) || !Array.isArray(s.room.hazards) || !Array.isArray(s.room.switches) || !Array.isArray(s.room.gems) || !s.room.lift || !s.room.gate || !s.room.exits || !Array.isArray(s.players) || s.players.length !== 2) return false;
-      ({ roomIndex, room, players, time, gemCount, gateOpen, gateOffset, liftDir } = s);
-      mode = 'paused';
-      showOverlay('Sảnh chờ', 'Nhân vật đã cập nhật. Tiếp tục phiên chơi khi sẵn sàng.', true);
-      syncHud();
-      syncTouchLayout();
+      if (!s || !TetLevels.rooms[s.roomIndex] || !s.room || !Array.isArray(s.room.platforms) || !Array.isArray(s.room.hazards) || !Array.isArray(s.room.switches) || !Array.isArray(s.room.gems) || !s.room.lift || !s.room.gate || !s.room.exits || !Array.isArray(s.players) || s.players.length !== 1) return false;
       sessionStorage.removeItem(SESSION_KEY);
+      // If the player switched character in Studio (Fire <-> Water), start fresh with the new chosen character!
+      const currentEl = readActiveElement();
+      if (s.activeElement && s.activeElement !== currentEl) {
+        activeElement = currentEl;
+        loadRoom(s.roomIndex, false);
+        mode = 'paused';
+        showOverlay('Đã đổi nhân vật!', `Bạn vừa chọn ${elementLabel(activeElement)} trong Xưởng. Sẵn sàng chinh phục Ván ${s.roomIndex + 1}!`, true, 'Bắt đầu chơi');
+        return true;
+      }
+      ({ roomIndex, room, players, time, gemCount, gateOpen, gateOffset, liftDir } = s);
+      activeElement = currentEl;
+      mode = 'paused';
+      showOverlay('Sảnh chờ', `Nhân vật ${elementLabel(activeElement)} đã cập nhật. Tiếp tục ván chơi khi sẵn sàng.`, true);
+      syncHud();
       return true;
     } catch { return false; }
   }
-
-  const pressed = new Set();
-  let poseCommand = '';
-  const jumpJustPressed = { fire: false, water: false };
-  const touchHeld = {
-    fire: { left: false, right: false, jump: false, down: false },
-    water: { left: false, right: false, jump: false, down: false }
-  };
-  const particles = [];
 
   function spawnParticles(x, y, color, count, speed = 120) {
     for (let i = 0; i < count; i++) {
@@ -209,18 +232,19 @@
     }
   }
 
-  function makePlayers(L) {
+  function makePlayers(L, element) {
     return [
-      { element: 'fire', x: 56, y: L.floor - PH, w: PW, h: PH, vx: 0, vy: 0, grounded: true, face: 1, done: false },
-      { element: 'water', x: 108, y: L.floor - PH, w: PW, h: PH, vx: 0, vy: 0, grounded: true, face: 1, done: false }
+      { element, x: 64, y: L.floor - PH, w: PW, h: PH, vx: 0, vy: 0, grounded: true, face: 1, done: false }
     ];
   }
 
-  function loadRoom(index, startPlaying = true) {
+  function loadRoom(index, startPlaying = true, forcedElement) {
+    if (forcedElement === 'fire' || forcedElement === 'water') activeElement = forcedElement;
+    else activeElement = readActiveElement();
     const safeIdx = Math.max(0, Math.min(TetLevels.rooms.length - 1, index));
     roomIndex = safeIdx;
-    room = TetLevels.build(TetLevels.rooms[roomIndex], roomIndex);
-    players = makePlayers(room);
+    room = TetLevels.build(TetLevels.rooms[roomIndex], roomIndex, activeElement);
+    players = makePlayers(room, activeElement);
     time = 0;
     gemCount = 0;
     gateOpen = false;
@@ -229,8 +253,8 @@
     acc = 0;
     pressed.clear();
     poseCommand = '';
-    jumpJustPressed.fire = false;
-    jumpJustPressed.water = false;
+    lastPoseDir = 0;
+    jumpJustPressed = false;
     if (startPlaying) {
       mode = 'playing';
       hideOverlay();
@@ -241,7 +265,6 @@
       Audio().play('level');
     }
     syncHud();
-    syncTouchLayout();
   }
 
   function renderLobbySummary() {
@@ -249,8 +272,7 @@
     if (!el || typeof TetJourney === 'undefined') return;
     const stars = TetJourney.totalStars(save.rooms);
     const seals = TetJourney.earnedSeals(save.rooms).filter(s => s.unlocked).length;
-    const chars = TetJourney.collectedCount(save.rooms);
-    el.innerHTML = `<span class="summary-pill">★ ${stars}/60 Sao</span><span class="summary-pill">🏵 ${seals}/5 Ấn Khai Xuân</span><span class="summary-pill">🧧 ${chars}/16 Ký tự 2027</span>`;
+    el.innerHTML = `<span class="summary-pill">${activeElement === 'fire' ? '🔥' : '💧'} ${elementLabel(activeElement)}</span><span class="summary-pill">★ ${stars}/${TetJourney.MAX_STARS} Sao</span><span class="summary-pill">🏵 ${seals}/5 Ấn Khai Xuân</span>`;
   }
 
   function showOverlay(title, text, showContinue = false, continueLabel = 'Tiếp tục') {
@@ -266,15 +288,12 @@
       if (won) {
         $('rewardStars').textContent = '★'.repeat(gemCount) + '☆'.repeat(3 - gemCount);
         $('rewardLetter').textContent = TetJourney.reward(roomIndex);
-        $('rewardMessage').textContent = 'HAPPY NEW YEAR 2027 · ' + TetJourney.collectedGreeting(save.rooms);
+        $('rewardMessage').textContent = 'Lời chúc 2027 · ' + TetJourney.collectedGreeting(save.rooms);
         const extra = $('rewardExtra');
         if (extra) {
-          const wIdx = Math.floor(roomIndex / 4);
-          const sealDone = TetJourney.worldDone(save.rooms, wIdx);
           const totalS = TetJourney.totalStars(save.rooms);
-          const parts = [`Tổng sao: ${totalS}/60 ★`];
-          if (sealDone && roomIndex % 4 === 3) parts.push(`Đã mở ${TetJourney.worlds[wIdx].seal}!`);
-          extra.textContent = parts.join(' · ');
+          const sealName = TetJourney.worlds[roomIndex] ? TetJourney.worlds[roomIndex].seal : '';
+          extra.textContent = `Tổng sao: ${totalS}/${TetJourney.MAX_STARS} ★` + (sealName ? ` · Đã mở ${sealName}!` : '');
         }
       }
     }
@@ -307,20 +326,17 @@
     const gl = $('gemLabel');
     if (gl) gl.textContent = `★ ${gemCount}/${room.gems.length}`;
     const tsl = $('totalStarLabel');
-    if (tsl && typeof TetJourney !== 'undefined') tsl.textContent = `Tổng ${TetJourney.totalStars(save.rooms)}/60 ★`;
+    if (tsl && typeof TetJourney !== 'undefined') tsl.textContent = `Tổng ${TetJourney.totalStars(save.rooms)}/${TetJourney.MAX_STARS} ★`;
     const cl = $('clockLabel');
     if (cl) cl.textContent = formatClock(time);
     const al = $('actorLabel');
-    if (al) al.textContent = '2 Người';
+    if (al) al.textContent = `1 Người · ${elementLabel(activeElement)}`;
+    const pl = $('padLabel');
+    if (pl) pl.textContent = elementLabel(activeElement);
     const sb = $('soundButton');
     if (sb) sb.textContent = save.soundEnabled ? '♪ Bật' : '♪ Tắt';
     const pb = $('pauseButton');
     if (pb) pb.textContent = mode === 'paused' ? 'Tiếp tục' : 'Tạm dừng';
-  }
-
-  function syncTouchLayout() {
-    const waterPad = document.querySelector('[data-pad="water"]');
-    if (waterPad) waterPad.classList.remove('hidden');
   }
 
   function keyLabel(code) {
@@ -344,24 +360,20 @@
         if (r.time > 0 && (bestAnyTime === 0 || r.time < bestAnyTime)) bestAnyTime = r.time;
       }
     }
-    const worldDone = w => {
-      for (let i = w * 4; i < w * 4 + 4; i++) {
-        if (!save.rooms[i] || !save.rooms[i].done) return false;
-      }
-      return true;
-    };
+    const worldDone = w => Boolean(save.rooms[w] && save.rooms[w].done);
     return { completedCount, totalGems, bestAnyTime, worldDone, raw: save };
   }
 
-  function readInput(idx) {
-    const el = idx === 0 ? 'fire' : 'water';
+  function readInput() {
     const k = save.keys;
-    const jump = jumpJustPressed[el] || touchHeld[el].jump;
-    jumpJustPressed[el] = false;
+    const jump = jumpJustPressed || touchHeld.jump;
+    jumpJustPressed = false;
+    // Diagonal inertia jump when using Teachable Machine Pose (0.4s window)
+    const poseJumpInertia = poseCommand === 'w' && (elapsed - lastPoseDirTime) <= 0.4 ? lastPoseDir : 0;
     return {
-      left: pressed.has(idx === 0 ? k.fireLeft : k.waterLeft) || touchHeld[el].left || (idx === 0 && poseCommand === 'a'),
-      right: pressed.has(idx === 0 ? k.fireRight : k.waterRight) || touchHeld[el].right || (idx === 0 && poseCommand === 'd'),
-      down: pressed.has(idx === 0 ? k.fireDown : k.waterDown) || touchHeld[el].down,
+      left: pressed.has(k.left) || pressed.has('ArrowLeft') || touchHeld.left || poseCommand === 'a' || poseJumpInertia === -1,
+      right: pressed.has(k.right) || pressed.has('ArrowRight') || touchHeld.right || poseCommand === 'd' || poseJumpInertia === 1,
+      down: pressed.has(k.down) || pressed.has('ArrowDown') || touchHeld.down || poseCommand === 's',
       jump
     };
   }
@@ -411,85 +423,68 @@
     }
 
     const solids = buildSolids();
+    const p = players[0];
+    if (!p) return;
 
-    for (let i = 0; i < players.length; i++) {
-      const p = players[i];
-      const input = readInput(i);
-      const wasGrounded = p.grounded;
-      const partner = players[1-i];
-      const beforeX=p.x, beforeY=p.y;
-      // The other player can serve as a temporary step when approached from above.
-      const supports = p.y+p.h <= partner.y+1.5
-        ? [...solids, {x:partner.x,y:partner.y,w:partner.w,h:partner.h,
-            dx:partner.stepDx||0,dy:partner.stepDy||0}]
-        : solids;
-      TetPhysics.stepBody(p, input, supports, dt);
-      p.stepDx=(p.x-beforeX)/dt;p.stepDy=(p.y-beforeY)/dt;
-      if (wasGrounded && !p.grounded && p.vy < 0) {
-        Audio().play('jump');
-        spawnParticles(p.x + p.w / 2, p.y + p.h, p.element === 'fire' ? '#ff9b42' : '#5ce1e6', 5, 70);
-      }
-      if (p.vx > 5) p.face = 1;
-      else if (p.vx < -5) p.face = -1;
+    const input = readInput();
+    const wasGrounded = p.grounded;
+    TetPhysics.stepBody(p, input, solids, dt);
 
-      // Keep inside floor bounds safely
-      if (p.y + p.h > room.floor + 2) {
-        p.y = room.floor - p.h;
-        p.vy = 0;
-        p.grounded = true;
-      }
+    if (wasGrounded && !p.grounded && p.vy < 0) {
+      Audio().play('jump');
+      spawnParticles(p.x + p.w / 2, p.y + p.h, p.element === 'fire' ? '#ff9b42' : '#5ce1e6', 5, 70);
+    }
+    if (p.vx > 5) p.face = 1;
+    else if (p.vx < -5) p.face = -1;
 
-      // Hazards
-      for (const h of room.hazards) {
-        const hitH = TetPhysics.overlapX(p, h) && p.y + p.h >= h.y - 2 && p.y <= h.y + h.h;
-        if (hitH) {
-          const deadly = h.kind === 'm' || h.kind !== p.element[0];
-          if (deadly) {
-            mode = 'lost';
-            Audio().update(false);
-            Audio().play('death');
-            spawnParticles(p.x + p.w / 2, p.y + p.h / 2, h.kind === 'm' ? '#8b6f4e' : (h.kind === 'f' ? '#ff5722' : '#38bdf8'), 18, 160);
-            const reason = h.kind === 'm' ? 'Chạm hố bùn!' : (h.kind === 'f' ? 'Bé Nước chạm dung nham!' : 'Bé Lửa chạm hồ nước!');
-            showOverlay('Ôi không! Thử lại nhé', reason, true, 'Chơi lại màn');
-            syncHud();
-            return;
-          }
+    if (p.y + p.h > room.floor + 2) {
+      p.y = room.floor - p.h;
+      p.vy = 0;
+      p.grounded = true;
+    }
+
+    // Hazards (Fire safe on 'f', Water safe on 'w', both lose on opposite pool or 'm' mud)
+    for (const h of room.hazards) {
+      const hitH = TetPhysics.overlapX(p, h) && p.y + p.h >= h.y - 2 && p.y <= h.y + h.h;
+      if (hitH) {
+        const deadly = h.kind === 'm' || h.kind !== p.element[0];
+        if (deadly) {
+          mode = 'lost';
+          Audio().update(false);
+          Audio().play('death');
+          spawnParticles(p.x + p.w / 2, p.y + p.h / 2, h.kind === 'm' ? '#8b6f4e' : (h.kind === 'f' ? '#ff5722' : '#38bdf8'), 18, 160);
+          const reason = h.kind === 'm' ? 'Chạm hố bùn!' : (h.kind === 'f' ? 'Bé Nước chạm dung nham!' : 'Bé Lửa chạm hồ nước!');
+          showOverlay('Ôi không! Thử lại nhé', reason, true, 'Chơi lại ván này');
+          syncHud();
+          return;
         }
       }
+    }
 
-      // Either player can collect a shared star.
-      for (const g of room.gems) {
-        if (g.taken) continue;
-        const cx = p.x + p.w / 2;
-        const cy = p.y + p.h / 2;
-        if (Math.hypot(cx - g.x, cy - g.y) < 30) {
-          g.taken = true;
-          gemCount++;
-          Audio().play('gem');
-          spawnParticles(g.x, g.y, g.kind === 'fire' ? '#ff6b4a' : '#4dd8f0', 10, 110);
-        }
+    // Collect stars
+    for (const g of room.gems) {
+      if (g.taken) continue;
+      const cx = p.x + p.w / 2;
+      const cy = p.y + p.h / 2;
+      if (Math.hypot(cx - g.x, cy - g.y) < 30) {
+        g.taken = true;
+        gemCount++;
+        Audio().play('gem');
+        spawnParticles(g.x, g.y, p.element === 'fire' ? '#ff6b4a' : '#4dd8f0', 10, 110);
       }
+    }
 
-      // Switches
-      for (const sw of room.switches) {
-        if (sw.element !== p.element) continue;
-        const cx = p.x + p.w / 2;
-        const bottom = p.y + p.h;
-        const near = Math.abs(cx - sw.x) < 30 && Math.abs(bottom - sw.y) < 28;
-        if (sw.kind === 'plate' && near && !sw.on) {
-          sw.on = true;
-          Audio().play('switch');
-          spawnParticles(sw.x, sw.y - 6, sw.element === 'fire' ? '#ffb74d' : '#67e8f9', 8, 80);
-        } else if (sw.kind === 'lever' && near && !sw.on) {
-          sw.on = true;
-          Audio().play('switch');
-          spawnParticles(sw.x, sw.y - 14, sw.element === 'fire' ? '#ffb74d' : '#67e8f9', 8, 80);
-        }
+    // Switches (adapted to active character's element)
+    for (const sw of room.switches) {
+      if (sw.element !== p.element) continue;
+      const cx = p.x + p.w / 2;
+      const bottom = p.y + p.h;
+      const near = Math.abs(cx - sw.x) < 32 && Math.abs(bottom - sw.y) < 30;
+      if (near && !sw.on) {
+        sw.on = true;
+        Audio().play('switch');
+        spawnParticles(sw.x, sw.y - 10, sw.element === 'fire' ? '#ffb74d' : '#67e8f9', 8, 80);
       }
-
-      // Exit check
-      const exitX = room.exits[p.element];
-      p.done = gateOpen && Math.abs((p.x + p.w / 2) - exitX) < 32 && Math.abs((p.y + p.h) - room.floor) < 12;
     }
 
     // Unlock gate when all switches are ON
@@ -499,8 +494,11 @@
       spawnParticles(room.gate.x + 8, room.floor - 100, '#ffd477', 20, 150);
     }
 
-    // Win check
-    if (players.every(p => p.done)) {
+    // Exit check (single active character reaches their element exit door)
+    const exitX = room.exits[p.element];
+    p.done = gateOpen && Math.abs((p.x + p.w / 2) - exitX) < 34 && Math.abs((p.y + p.h) - room.floor) < 12;
+
+    if (p.done) {
       const prev = save.rooms[roomIndex] || { done: false, gems: 0, time: 0 };
       const prevStars = TetJourney.roomStars(prev);
       save.rooms[roomIndex] = {
@@ -509,7 +507,6 @@
         stars: Math.max(prevStars, TetJourney.starRating(gemCount)),
         time: prev.time > 0 ? Math.min(prev.time, time) : time
       };
-      if (coop) save.coopCleared = true;
       if (roomIndex + 1 > save.unlocked && roomIndex + 1 < TetLevels.rooms.length) {
         save.unlocked = roomIndex + 1;
       }
@@ -517,24 +514,23 @@
 
       Audio().update(false);
       Audio().play('win');
-      spawnParticles(room.exits.fire, room.floor - 110, '#ffd477', 26, 220);
-      spawnParticles(room.exits.water, room.floor - 110, '#7de3d5', 26, 220);
+      spawnParticles(exitX, room.floor - 110, '#ffd477', 30, 220);
 
       if (roomIndex + 1 >= TetLevels.rooms.length) {
         mode = 'allclear';
         showOverlay(
           'Đại thắng năm Dê 2027!',
-          `Màn cuối · ${TetJourney.starRating(gemCount)}/3 sao · Chữ nhận được: ${TetJourney.reward(roomIndex)}. Lời chúc: ${TetJourney.collected(save.rooms)}`,
+          `Hoàn thành trọn bộ 5 ván cùng ${elementLabel(activeElement)} · ${TetJourney.starRating(gemCount)}/3 sao · Thời gian ${formatClock(time)}`,
           true,
-          'Chơi lại từ đầu'
+          'Chơi lại từ Ván 1'
         );
       } else {
         mode = 'won';
         showOverlay(
-          `Qua màn ${roomIndex + 1}: ${room.name}!`,
-          `${'★'.repeat(gemCount)}${'☆'.repeat(3-gemCount)} · Nhận chữ ${TetJourney.reward(roomIndex)} · Thời gian ${formatClock(time)}`,
+          `Qua Ván ${roomIndex + 1}: ${room.name}!`,
+          `${'★'.repeat(gemCount)}${'☆'.repeat(3 - gemCount)} · Nhận chữ ${TetJourney.reward(roomIndex)} · Thời gian ${formatClock(time)}`,
           true,
-          `Sang màn ${roomIndex + 2}`
+          `Sang Ván ${roomIndex + 2}`
         );
       }
       syncHud();
@@ -543,15 +539,15 @@
 
   function updateParticles(dt) {
     for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i];
-      p.life -= dt;
-      if (p.life <= 0) {
+      const pt = particles[i];
+      pt.life -= dt;
+      if (pt.life <= 0) {
         particles.splice(i, 1);
         continue;
       }
-      p.vy += 260 * dt;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
+      pt.vy += 260 * dt;
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
     }
   }
 
@@ -563,7 +559,6 @@
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, L.width, L.height);
 
-    // Subtle temple stone brick texture
     ctx.strokeStyle = 'rgba(255, 220, 150, 0.045)';
     ctx.lineWidth = 1;
     for (let y = 0; y < L.floor; y += 32) {
@@ -571,8 +566,8 @@
       ctx.moveTo(0, y);
       ctx.lineTo(L.width, y);
       ctx.stroke();
-      const offset = (y / 32) % 2 === 0 ? 0 : 32;
-      for (let x = offset; x < L.width; x += 64) {
+      const shift = (y / 32) % 2 === 0 ? 0 : 32;
+      for (let x = shift; x < L.width; x += 64) {
         ctx.beginPath();
         ctx.moveTo(x, y);
         ctx.lineTo(x, y + 32);
@@ -580,7 +575,6 @@
       }
     }
 
-    // Swaying Tết lanterns
     for (let x = 110; x < 1060; x += 220) {
       const sway = Math.sin(elapsed * 1.4 + x * 0.02) * 3;
       ctx.strokeStyle = 'rgba(229,169,16,0.45)';
@@ -599,22 +593,9 @@
       ctx.ellipse(x + sway, 62, 6, 16, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
-
-    // Subtle apricot blossom branch accents (top corners)
-    ctx.fillStyle = '#facc15';
-    for (const [bx, by] of [[38, 36], [62, 48], [48, 66], [1238, 38], [1214, 52]]) {
-      ctx.beginPath();
-      ctx.arc(bx, by, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#c8232c';
-      ctx.beginPath();
-      ctx.arc(bx, by, 1.8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#facc15';
-    }
   }
 
-  function drawCharacter(p, idx) {
+  function drawCharacter(p) {
     const frames = sprites[p.element];
     const img = frames && frames[!p.grounded ? 'jump' : Math.abs(p.vx) > 5 ? 'run' : 'idle'];
     const fire = p.element === 'fire';
@@ -623,55 +604,43 @@
     ctx.save();
     ctx.translate(cx, bottom);
 
-    // Shadow
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ctx.beginPath();
     ctx.ellipse(0, 1, 14, 4, 0, 0, Math.PI * 2);
     ctx.fill();
 
-
-
     ctx.scale(p.face, 1);
     if (p.crouching) ctx.scale(1, 0.75);
 
-    const action=!p.grounded?'jump':Math.abs(p.vx)>5?'run':'idle';
+    const action = !p.grounded ? 'jump' : Math.abs(p.vx) > 5 ? 'run' : 'idle';
     if (img && img.complete && img.naturalWidth > 0) {
       ctx.drawImage(img, -22, -PH - 8, 44, PH + 10);
-    } else if (typeof TetScene!=='undefined' && TetScene.actor(ctx,p.element,action,elapsed)) {
-      // Playground sprite sheets provide the default elemental characters.
+    } else if (typeof TetScene !== 'undefined' && TetScene.actor(ctx, p.element, action, elapsed)) {
+      // Playground sprite sheets provide the default elemental character.
     } else {
       const bob = p.grounded && Math.abs(p.vx) > 5 ? Math.sin(elapsed * 16) * 2 : 0;
       ctx.translate(0, bob);
-      // Legs
       ctx.fillStyle = '#2a1d17';
       ctx.fillRect(-8, -14, 6, 13);
       ctx.fillRect(2, -14, 6, 13);
-      // Body
       ctx.fillStyle = fire ? '#e03a26' : '#16949e';
       ctx.beginPath();
       ctx.roundRect(-11, -30, 22, 18, 6);
       ctx.fill();
-      // Head
       ctx.fillStyle = '#f7c191';
       ctx.beginPath();
       ctx.arc(0, -36, 12, 0, Math.PI * 2);
       ctx.fill();
-      // Elemental hair/crown
       ctx.fillStyle = fire ? '#ff7b1c' : '#3ed5de';
       ctx.beginPath();
       if (fire) {
-        ctx.moveTo(-12, -39);
-        ctx.lineTo(-9, -51);
-        ctx.lineTo(-2, -46);
-        ctx.lineTo(2, -56);
-        ctx.lineTo(8, -46);
-        ctx.lineTo(12, -39);
+        ctx.moveTo(-12, -39); ctx.lineTo(-9, -51); ctx.lineTo(-2, -46);
+        ctx.lineTo(2, -56); ctx.lineTo(8, -46); ctx.lineTo(12, -39);
       } else {
         ctx.arc(0, -43, 10, Math.PI, 0);
       }
       ctx.closePath();
       ctx.fill();
-      // Eyes
       ctx.fillStyle = '#2a1d17';
       ctx.beginPath();
       ctx.arc(-4, -36, 2, 0, Math.PI * 2);
@@ -684,10 +653,10 @@
   function render() {
     if (!ctx || !room) return;
     const L = room;
-    if(typeof TetScene==='undefined'||!TetScene.background(ctx,L.width,L.height,elapsed))drawBackground(L);
+    if (typeof TetScene === 'undefined' || !TetScene.background(ctx, L.width, L.height, elapsed)) drawBackground(L);
 
     // Floor
-    if(typeof TetScene==='undefined'||!TetScene.platform(ctx,{x:0,y:L.floor,w:L.width,h:L.height-L.floor})){
+    if (typeof TetScene === 'undefined' || !TetScene.platform(ctx, { x: 0, y: L.floor, w: L.width, h: L.height - L.floor })) {
       ctx.fillStyle = '#4e3528';
       ctx.fillRect(0, L.floor, L.width, L.height - L.floor);
       ctx.fillStyle = '#73503d';
@@ -696,7 +665,7 @@
 
     // Platforms
     for (const p of L.platforms) {
-      if(typeof TetScene!=='undefined'&&TetScene.platform(ctx,p))continue;
+      if (typeof TetScene !== 'undefined' && TetScene.platform(ctx, p)) continue;
       ctx.fillStyle = '#5c4132';
       ctx.fillRect(p.x, p.y, p.w, p.h);
       ctx.fillStyle = '#d99c4e';
@@ -705,11 +674,10 @@
 
     // Moving lift
     ctx.fillStyle = '#b45309';
-    if(typeof TetScene==='undefined'||!TetScene.lift(ctx,L.lift))ctx.fillRect(L.lift.x, L.lift.y, L.lift.w, L.lift.h);
+    if (typeof TetScene === 'undefined' || !TetScene.lift(ctx, L.lift)) ctx.fillRect(L.lift.x, L.lift.y, L.lift.w, L.lift.h);
     ctx.strokeStyle = '#ffd477';
     ctx.lineWidth = 2;
     ctx.strokeRect(L.lift.x, L.lift.y, L.lift.w, L.lift.h);
-    // Lift rope guide
     ctx.strokeStyle = 'rgba(255,212,119,0.22)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -722,7 +690,6 @@
       const col = h.kind === 'f' ? '#ef4444' : h.kind === 'w' ? '#06b6d4' : '#78563a';
       ctx.fillStyle = col;
       ctx.fillRect(h.x, h.y, h.w, h.h + 4);
-      // Shimmer wave
       ctx.fillStyle = h.kind === 'f' ? '#fde047' : h.kind === 'w' ? '#a5f3fc' : '#a18061';
       for (let wx = h.x + 6; wx < h.x + h.w - 6; wx += 18) {
         const wy = h.y + Math.sin(elapsed * 5 + wx * 0.2) * 2;
@@ -738,23 +705,23 @@
       ctx.strokeStyle = '#ffd477';
       ctx.lineWidth = 2;
       ctx.strokeRect(L.gate.x, gy, L.gate.w, L.gate.h);
-      if(typeof TetScene!=='undefined')TetScene.gate(ctx,L.gate.x,gy+L.gate.h);
+      if (typeof TetScene !== 'undefined') TetScene.gate(ctx, L.gate.x, gy + L.gate.h);
     }
 
-    // Exit doors
-    for (const [el, x] of [['fire', L.exits.fire], ['water', L.exits.water]]) {
-      if(typeof TetScene!=='undefined'&&TetScene.exit(ctx,el,x,L.floor,elapsed))continue;
-      ctx.fillStyle = el === 'fire' ? '#7f1d1d' : '#134e4a';
+    // Single Exit Door matching chosen character's element
+    const exitX = L.exits[activeElement];
+    if (typeof TetScene === 'undefined' || !TetScene.exit(ctx, activeElement, exitX, L.floor, elapsed)) {
+      ctx.fillStyle = activeElement === 'fire' ? '#7f1d1d' : '#134e4a';
       ctx.strokeStyle = gateOpen ? '#ffd477' : '#9ca3af';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.roundRect(x - 24, L.floor - 76, 48, 76, [24, 24, 0, 0]);
+      ctx.roundRect(exitX - 26, L.floor - 78, 52, 78, [26, 26, 0, 0]);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#fff2d8';
       ctx.font = 'bold 12px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(el === 'fire' ? 'LỬA' : 'NƯỚC', x, L.floor - 42);
+      ctx.fillText(activeElement === 'fire' ? 'LỬA' : 'NƯỚC', exitX, L.floor - 42);
     }
 
     // Switches
@@ -776,16 +743,10 @@
         ctx.beginPath();
         ctx.arc(sw.x + (sw.on ? 12 : -12), sw.y - 26, 5, 0, Math.PI * 2);
         ctx.fill();
-        if (!sw.on) {
-          ctx.fillStyle = '#fff2d8';
-          ctx.font = 'bold 11px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(sw.element === 'fire' ? 'LỬA' : 'NƯỚC', sw.x, sw.y - 38);
-        }
       }
     }
 
-    // Shared stars
+    // Stars
     for (const g of L.gems) {
       if (g.taken) continue;
       const by = g.y + Math.sin(elapsed * 4 + g.x * 0.05) * 4;
@@ -793,18 +754,18 @@
       ctx.strokeStyle = '#fff7e6';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      for (let k=0;k<10;k++) {
-        const a=-Math.PI/2+k*Math.PI/5, r=k%2?5.5:12;
-        const x=g.x+Math.cos(a)*r, y=by+Math.sin(a)*r;
-        if(k===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      for (let k = 0; k < 10; k++) {
+        const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 5.5 : 12;
+        const x = g.x + Math.cos(a) * r, y = by + Math.sin(a) * r;
+        if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
     }
 
-    // Players
-    players.forEach((p, idx) => drawCharacter(p, idx));
+    // Single chosen player
+    players.forEach(drawCharacter);
 
     // Particles
     for (const pt of particles) {
@@ -848,39 +809,26 @@
   }
 
   function openLevels() {
-    openPanel('Chọn vùng hành trình & màn chơi', body => {
+    openPanel('Chọn 5 ván hành trình', body => {
       const summary = document.createElement('p');
-      summary.textContent = `Tổng sao: ${TetJourney.totalStars(save.rooms)}/60 ★ · Lời chúc: ${TetJourney.collectedGreeting(save.rooms)}`;
+      summary.textContent = `Nhân vật: ${elementLabel(activeElement)} · Tổng sao: ${TetJourney.totalStars(save.rooms)}/${TetJourney.MAX_STARS} ★`;
       body.appendChild(summary);
-      TetLevels.worlds.forEach((wName, w) => {
-        const wStars = TetJourney.worldStars(save.rooms, w);
-        const wSeal = TetJourney.worlds[w].seal;
-        const wDone = TetJourney.worldDone(save.rooms, w);
-        const h = document.createElement('h3');
-        h.className = 'world-title';
-        h.textContent = `Vùng ${w + 1}: ${wName} · ${wStars}/12 ★ ${wDone ? '· ✓ ' + wSeal : ''}`;
-        body.appendChild(h);
-        const story = document.createElement('p');
-        story.textContent = TetJourney.worlds[w].story;
-        body.appendChild(story);
-        const grid = document.createElement('div');
-        grid.className = 'world-list';
-        for (let j = 0; j < 4; j++) {
-          const idx = w * 4 + j;
-          const info = save.rooms[idx];
-          const unlocked = idx <= save.unlocked || Boolean(info && info.done);
-          const btn = document.createElement('button');
-          btn.disabled = !unlocked;
-          const stars = TetJourney.roomStars(info);
-          btn.textContent = `${idx + 1}. ${TetLevels.rooms[idx][0]} ${info?.done ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : ''}`;
-          btn.onclick = () => {
-            $('panelDialog').close();
-            loadRoom(idx, true);
-          };
-          grid.appendChild(btn);
-        }
-        body.appendChild(grid);
+      const grid = document.createElement('div');
+      grid.className = 'world-list';
+      TetLevels.rooms.forEach((row, idx) => {
+        const info = save.rooms[idx];
+        const unlocked = idx <= save.unlocked || Boolean(info && info.done);
+        const btn = document.createElement('button');
+        btn.disabled = !unlocked;
+        const stars = TetJourney.roomStars(info);
+        btn.textContent = `Ván ${idx + 1}: ${row[0]} (${TetLevels.worlds[idx]}) ${info?.done ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : ''}`;
+        btn.onclick = () => {
+          $('panelDialog').close();
+          loadRoom(idx, true);
+        };
+        grid.appendChild(btn);
       });
+      body.appendChild(grid);
     });
   }
 
@@ -892,15 +840,14 @@
 
       const s1 = document.createElement('div');
       s1.className = 'collection-section';
-      s1.innerHTML = `<h3>16 Ký Tự HAPPY NEW YEAR 2027 (${TetJourney.collectedCount(save.rooms)}/16)</h3>`;
+      s1.innerHTML = `<h3>Lời chúc 5 ván (${TetJourney.collectedCount(save.rooms)}/5)</h3>`;
       const board = document.createElement('div');
       board.className = 'char-board';
-      TetJourney.greetingChars.forEach((ch, idx) => {
+      TetJourney.greetingChars.forEach((word, idx) => {
         const tile = document.createElement('span');
         const ok = Boolean(save.rooms[idx] && save.rooms[idx].done);
         tile.className = 'char-tile' + (ok ? ' is-unlocked' : '');
-        tile.textContent = ok ? ch : '·';
-        tile.title = `Màn ${idx + 1}: ${ok ? 'Đã mở ký tự ' + ch : 'Chưa mở khóa'}`;
+        tile.textContent = ok ? word : `Ván ${idx + 1}`;
         board.appendChild(tile);
       });
       s1.appendChild(board);
@@ -922,7 +869,7 @@
 
       const s3 = document.createElement('div');
       s3.className = 'collection-section';
-      s3.innerHTML = `<h3>Mốc Mở Khóa Phụ Kiện (${totalS}/60 ★)</h3>`;
+      s3.innerHTML = `<h3>Mốc Mở Khóa Phụ Kiện (${totalS}/${TetJourney.MAX_STARS} ★)</h3>`;
       const mList = document.createElement('div');
       mList.className = 'milestone-list';
       milestones.forEach(m => {
@@ -940,7 +887,7 @@
     const stats = getStats();
     openPanel('Thành tích', body => {
       const sum = document.createElement('p');
-      sum.textContent = `Đã hoàn thành: ${stats.completedCount}/20 màn · Tổng sao: ${stats.totalGems}`;
+      sum.textContent = `Đã hoàn thành: ${stats.completedCount}/5 ván · Tổng sao: ${stats.totalGems}/${TetJourney.MAX_STARS} ★`;
       body.appendChild(sum);
       for (const a of ACHIEVEMENTS) {
         const done = a.check(stats);
@@ -969,14 +916,10 @@
       };
 
       const keyEntries = [
-        ['fireLeft', 'Bé Lửa · Trái'],
-        ['fireRight', 'Bé Lửa · Phải'],
-        ['fireJump', 'Bé Lửa · Nhảy'],
-        ['fireDown', 'Bé Lửa · Cúi / rơi nhanh'],
-        ['waterLeft', 'Bé Nước · Trái'],
-        ['waterRight', 'Bé Nước · Phải'],
-        ['waterJump', 'Bé Nước · Nhảy'],
-        ['waterDown', 'Bé Nước · Cúi / rơi nhanh']
+        ['left', 'Đi sang trái (kèm phím ←)'],
+        ['right', 'Đi sang phải (kèm phím →)'],
+        ['jump', 'Nhảy (kèm phím ↑ / Space)'],
+        ['down', 'Cúi / rơi nhanh (kèm phím ↓)']
       ];
       for (const [field, label] of keyEntries) {
         const row = document.createElement('div');
@@ -998,7 +941,7 @@
       const clearChar = document.createElement('button');
       clearChar.textContent = 'Xóa ảnh nhân vật đã lưu';
       clearChar.onclick = () => {
-        if (!confirm('Xóa cả hai nhân vật và ảnh mặt đã lưu trên trình duyệt?')) return;
+        if (!confirm('Xóa nhân vật và ảnh mặt đã lưu trên trình duyệt?')) return;
         try {
           localStorage.removeItem('tet-puzzle-fire');
           localStorage.removeItem('tet-puzzle-water');
@@ -1007,10 +950,10 @@
         clearChar.textContent = 'Đã xóa ảnh nhân vật';
       };
       const resetAll = document.createElement('button');
-      resetAll.textContent = 'Xóa tiến trình màn chơi';
+      resetAll.textContent = 'Xóa tiến trình 5 ván';
       resetAll.onclick = () => {
-        if (!confirm('Xóa toàn bộ tiến trình màn chơi trên trình duyệt?')) return;
-        save = { unlocked: 0, rooms: {}, soundEnabled: save.soundEnabled, volume: save.volume, coopCleared: false, keys: { ...DEFAULT_KEYS } };
+        if (!confirm('Xóa toàn bộ tiến trình 5 ván chơi trên trình duyệt?')) return;
+        save = { unlocked: 0, rooms: {}, soundEnabled: save.soundEnabled, volume: save.volume, keys: { ...DEFAULT_KEYS } };
         persistSave();
         loadRoom(0, true);
         $('panelDialog').close();
@@ -1065,23 +1008,20 @@
       syncHud();
     };
 
-    document.querySelectorAll('.touch-pad').forEach(pad => {
-      const el = pad.dataset.pad === 'water' ? 'water' : 'fire';
-      pad.querySelectorAll('[data-act]').forEach(btn => {
-        const act = btn.dataset.act;
-        const set = val => {
-          touchHeld[el][act] = val;
-          if (val && act === 'jump') jumpJustPressed[el] = true;
-        };
-        btn.addEventListener('pointerdown', e => {
-          e.preventDefault();
-          try { btn.setPointerCapture(e.pointerId); } catch {}
-          set(true);
-        });
-        for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-          btn.addEventListener(ev, () => set(false));
-        }
+    document.querySelectorAll('.touch-pad [data-act]').forEach(btn => {
+      const act = btn.dataset.act;
+      const set = val => {
+        touchHeld[act] = val;
+        if (val && act === 'jump') jumpJustPressed = true;
+      };
+      btn.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        try { btn.setPointerCapture(e.pointerId); } catch {}
+        set(true);
       });
+      for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+        btn.addEventListener(ev, () => set(false));
+      }
     });
 
     window.addEventListener('keydown', e => {
@@ -1107,16 +1047,15 @@
         persistSave();
         return;
       }
-      if (e.target && e.target.closest && e.target.closest('input,textarea,dialog')) return;
+      if (e.target && e.target.closest && e.target.closest('input,textarea,select,dialog')) return;
       if (mode !== 'playing') return;
 
       const k = save.keys;
-      const handled = Object.values(k).includes(e.code);
-      if (handled) e.preventDefault();
+      const moveCodes = [k.left, k.right, k.jump, k.down, 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'];
+      if (moveCodes.includes(e.code)) e.preventDefault();
 
       if (!pressed.has(e.code)) {
-        if (e.code === k.fireJump) jumpJustPressed.fire = true;
-        if (e.code === k.waterJump) jumpJustPressed.water = true;
+        if (e.code === k.jump || e.code === 'ArrowUp' || e.code === 'Space') jumpJustPressed = true;
       }
       pressed.add(e.code);
     });
@@ -1129,22 +1068,24 @@
 
     window.addEventListener('tet-pose', e => {
       if (mode !== 'playing') return;
-      if (e.detail === 'w' && poseCommand !== 'w') jumpJustPressed.fire = true;
-      poseCommand = e.detail;
+      const cmd = e.detail || '';
+      if (cmd === 'a') { lastPoseDir = -1; lastPoseDirTime = elapsed; }
+      else if (cmd === 'd') { lastPoseDir = 1; lastPoseDirTime = elapsed; }
+      if (cmd === 'w' && poseCommand !== 'w') jumpJustPressed = true;
+      poseCommand = cmd;
     });
   }
 
-  // Expose minimal test hook
+  // Minimal test hook
   window.TetPuzzleGame = {
     loadRoom,
     stepSimulation,
-    getState: () => ({ roomIndex, room, players, mode, coop, time, gemCount, gateOpen, save }),
-    pauseGame, resumeGame, restoreSession,
+    getState: () => ({ activeElement, roomIndex, room, players, mode, time, gemCount, gateOpen, save }),
+    pauseGame, resumeGame, restoreSession, openLobby,
     press: (code, down) => {
       if (down) {
         pressed.add(code);
-        if (code === save.keys.fireJump) jumpJustPressed.fire = true;
-        if (code === save.keys.waterJump) jumpJustPressed.water = true;
+        if (code === save.keys.jump || code === 'ArrowUp' || code === 'Space') jumpJustPressed = true;
       } else pressed.delete(code);
     }
   };
@@ -1157,14 +1098,7 @@
       else if (params.get('start') === '1') loadRoom(Math.min(save.unlocked, TetLevels.rooms.length - 1), true);
       else {
         loadRoom(Math.min(save.unlocked, TetLevels.rooms.length - 1), false);
-        mode = 'menu';
-        const nextNum = Math.min(save.unlocked, TetLevels.rooms.length - 1) + 1;
-        showOverlay(
-          'Lửa Nước Đại Náo Năm Dê',
-          'Hai bạn cùng vượt 20 thử thách Tết, gom 60 sao, mở 5 Ấn Khai Xuân và ghép trọn lời chúc HAPPY NEW YEAR 2027.',
-          true,
-          save.unlocked > 0 ? `Tiếp tục màn ${nextNum}` : 'Bắt đầu hành trình'
-        );
+        openLobby();
       }
     } else loadRoom(0, false);
     requestAnimationFrame(frame);

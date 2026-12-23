@@ -23,11 +23,12 @@
     const earnedSealCount = seals.filter(s => s.unlocked).length;
     const greeting = TetJourney.collectedGreeting(rooms);
 
+    const maxStars = TetJourney.MAX_STARS || 15;
     // Hero progress badge
     const heroPill = document.getElementById('heroProgressPill');
     if (heroPill) {
       heroPill.textContent = stars > 0
-        ? `Tiến trình của bạn: ${stars}/60 ★ · ${earnedSealCount}/5 Ấn →`
+        ? `Tiến trình của bạn: ${stars}/${maxStars} ★ · ${earnedSealCount}/5 Ấn →`
         : 'Chưa chơi · Bắt đầu ngay →';
     }
 
@@ -38,9 +39,12 @@
     const greetingEl = document.getElementById('siteGreetingPreview');
     const sealsRow = document.getElementById('siteSealsRow');
 
-    if (starCountEl) starCountEl.textContent = `${stars} / 60 ★`;
-    if (starBarEl) starBarEl.setAttribute('aria-valuenow', String(stars));
-    if (starFillEl) starFillEl.style.width = `${Math.round((stars / 60) * 100)}%`;
+    if (starCountEl) starCountEl.textContent = `${stars} / ${maxStars} ★`;
+    if (starBarEl) {
+      starBarEl.setAttribute('aria-valuemax', String(maxStars));
+      starBarEl.setAttribute('aria-valuenow', String(stars));
+    }
+    if (starFillEl) starFillEl.style.width = `${Math.round((stars / maxStars) * 100)}%`;
     if (greetingEl) greetingEl.textContent = greeting;
 
     if (sealsRow) {
@@ -71,12 +75,12 @@
       number.textContent = String(i + 1).padStart(2, '0');
       const starBadge = document.createElement('span');
       starBadge.className = 'journey-stars';
-      starBadge.textContent = `${wStars}/12 ★`;
+      starBadge.textContent = `${wStars}/3 ★`;
       topRow.append(number, starBadge);
 
       const tag = document.createElement('p');
       tag.className = 'journey-tag';
-      tag.textContent = `${world.tag} · Màn ${i * 4 + 1}–${i * 4 + 4}`;
+      tag.textContent = world.tag;
 
       const title = document.createElement('h4');
       title.textContent = world.name;

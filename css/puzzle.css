@@ -1,4 +1,4 @@
-/* Lửa Nước Đại Náo Năm Dê — Unified Tết Lantern Game UI */
+/* Lửa Nước Đại Náo Năm Dê — Unified Tết Lantern Game UI + Google Teachable Machine Panel */
 .puzzle-page {
   background: #14192d;
   color: #fff2d8;
@@ -18,18 +18,18 @@
 }
 .puzzle-page .nav-link:hover { background: rgba(245, 197, 66, 0.14); color: #f5c542; }
 
-.puzzle-shell { max-width: 1460px; margin: auto; padding: 18px 3vw 48px; }
+.puzzle-shell { max-width: 1520px; margin: auto; padding: 18px 2.5vw 48px; }
 .puzzle-heading {
   display: flex; align-items: center; justify-content: space-between;
   gap: 14px; flex-wrap: wrap;
 }
 .puzzle-heading h1 {
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(1.9rem, 4vw, 3.6rem);
+  font-size: clamp(1.85rem, 3.6vw, 3.2rem);
   line-height: 1.08; letter-spacing: -0.025em; margin: 0 0 10px; color: #f5c542;
 }
 .puzzle-heading .eyebrow, .puzzle-page .eyebrow {
-  color: #5eead4; margin-bottom: 6px; letter-spacing: 0.1em; font-weight: 800; font-size: 0.78rem;
+  color: #5eead4; margin-bottom: 6px; letter-spacing: 0.08em; font-weight: 800; font-size: 0.78rem;
 }
 .heading-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
@@ -43,9 +43,9 @@
 }
 .puzzle-page button.primary {
   background: #b91c1c; color: #fff; border-color: #f5c542;
-  box-shadow: 0 3px 0 #7f1d1d; padding: 11px 22px; font-size: 1rem;
+  box-shadow: 0 3px 0 #7f1d1d; padding: 10px 20px; font-size: 0.96rem;
 }
-.puzzle-page button.primary:hover { background: #991b1b; }
+.puzzle-page button.primary:hover:not(:disabled) { background: #991b1b; }
 
 .puzzle-hud {
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0;
@@ -55,6 +55,16 @@
   padding: 6px 12px; border-radius: 999px; font-size: 0.88rem; font-weight: 700;
 }
 #gemLabel, #totalStarLabel { color: #f5c542; }
+#actorLabel { border-color: #f5c542; color: #fff0b3; }
+
+/* Main 2-column stage: Game Board + Teachable Machine AI Sidebar */
+.game-stage-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 18px;
+  align-items: start;
+}
+.game-main-col { min-width: 0; }
 
 .puzzle-board {
   position: relative; border: 2px solid #c9973e; border-radius: 16px;
@@ -103,33 +113,88 @@
 .reward-panel.hidden { display: none !important; }
 #rewardStars { color: #f5c542; font-size: 1.85rem; letter-spacing: 0.14em; }
 #rewardLetter {
-  display: grid; place-items: center; min-width: 52px; height: 56px; padding: 0 10px;
+  display: grid; place-items: center; min-width: 72px; height: 52px; padding: 0 14px;
   border: 2px solid #f5c542; border-radius: 10px; background: #991b1b; color: #fff0b3;
-  font: 700 1.9rem Georgia, serif;
+  font: 700 1.4rem Georgia, serif;
 }
-#rewardMessage { color: #fde68a; overflow-wrap: anywhere; letter-spacing: 0.08em; font-weight: 700; }
+#rewardMessage { color: #fde68a; overflow-wrap: anywhere; letter-spacing: 0.04em; font-weight: 700; }
 .reward-extra { color: #5eead4; font-weight: 700; }
 
 #continueButton { margin-top: 6px; width: min(100%, 300px); }
 
 .puzzle-help {
   background: #1d2440; border: 1px solid #3c476e; border-radius: 14px;
-  margin-top: 16px; padding: 16px 18px;
+  margin-top: 14px; padding: 16px 18px;
 }
-.puzzle-help h2 { font-size: 1.25rem; margin-bottom: 8px; color: #f5c542; }
-.puzzle-help p { margin-bottom: 8px; color: #e2d9c8; }
-.puzzle-help code {
+.puzzle-help h2 { font-size: 1.2rem; margin-bottom: 8px; color: #f5c542; }
+.puzzle-help p { margin-bottom: 8px; color: #e2d9c8; font-size: 0.93rem; }
+.puzzle-help code, .tm-panel code, .controls-hint code {
   background: #12172b; padding: 2px 6px; border-radius: 5px;
-  color: #fde68a; font-weight: 700;
+  color: #fde68a; font-weight: 700; font-size: 0.84rem;
 }
-.puzzle-help summary { cursor: pointer; font-weight: 700; color: #f5c542; }
-.puzzle-help input { background: #14192d; color: #fff; width: min(100%, 500px); }
 
 .touch-pads, .touch-pad > div { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .touch-pads { margin-top: 12px; justify-content: space-between; }
-.touch-pad strong { font-size: 0.85rem; color: #fde68a; }
-.touch-pads button { touch-action: none; min-width: 44px; min-height: 44px; }
+.touch-pad strong { font-size: 0.9rem; color: #fde68a; margin-right: 6px; }
+.touch-pads button { touch-action: none; min-width: 52px; min-height: 44px; }
+.controls-hint { margin: 0; font-size: 0.84rem; color: #cbd5e1; }
 
+/* Teachable Machine AI Panel */
+.tm-panel {
+  background: #1b223b;
+  border: 1.5px solid #c9973e;
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+.tm-panel-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tm-panel-head h2 { margin: 0; font-size: 1.12rem; color: #f5c542; }
+.tm-badge {
+  font-size: 0.7rem; font-weight: 900; padding: 3px 8px; border-radius: 999px;
+  background: #0f766e; color: #fff; letter-spacing: 0.06em;
+}
+.tm-desc { margin: 0; font-size: 0.84rem; color: #cbd5e1; line-height: 1.45; }
+.tm-field { display: flex; flex-direction: column; gap: 5px; }
+.tm-field label { font-size: 0.8rem; font-weight: 700; color: #fde68a; }
+.tm-field input[type="text"],
+.tm-field select {
+  width: 100%; background: #12172b; color: #fff7e6;
+  border: 1px solid #4d5b86; border-radius: 8px; padding: 8px 10px; font-size: 0.85rem;
+}
+.tm-field input[type="file"] { font-size: 0.78rem; color: #cbd5e1; padding: 4px; background: #12172b; border: 1px dashed #4d5b86; border-radius: 8px; }
+.tm-thresh-row input[type="range"] { width: 100%; accent-color: #f5c542; }
+.tm-actions { margin: 0; }
+.tm-actions button { flex: 1; }
+.tm-cam-box {
+  display: grid; place-items: center;
+  min-height: 12px; border-radius: 12px; overflow: hidden;
+  background: #101526; border: 1px solid #364166;
+}
+.tm-cam-box canvas { display: block; width: 100%; max-width: 240px; height: auto; border-radius: 10px; }
+.tm-status { margin: 0; font-size: 0.82rem; color: #5eead4; font-weight: 600; }
+.tm-readout { display: flex; flex-direction: column; gap: 5px; }
+.tm-readout strong { font-size: 0.9rem; color: #f5c542; }
+.tm-readout progress { width: 100%; height: 10px; accent-color: #f5c542; }
+.tm-class-bars { display: grid; gap: 6px; }
+.tm-bar-row {
+  display: grid; grid-template-columns: 78px minmax(0, 1fr) 36px; gap: 6px; align-items: center;
+  font-size: 0.76rem; color: #cbd5e1;
+}
+.tm-bar-row.is-active { color: #f5c542; font-weight: 800; }
+.tm-bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tm-bar-track { height: 8px; border-radius: 999px; background: #101526; overflow: hidden; }
+.tm-bar-fill { height: 100%; background: linear-gradient(90deg, #0f766e, #f5c542); transition: width 0.08s linear; }
+.tm-bar-pct { text-align: right; }
+.tm-guide {
+  border-top: 1px solid #364166; padding-top: 8px; font-size: 0.8rem; color: #cbd5e1;
+}
+.tm-guide summary { cursor: pointer; font-weight: 700; color: #fde68a; }
+.tm-guide ol { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 5px; }
+
+/* Dialogs */
 .dialog-head {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
   padding-bottom: 10px; border-bottom: 1px solid #3c476e;
@@ -142,21 +207,21 @@
 #panelDialog h2 { font-size: 1.4rem; margin: 0; color: #f5c542; }
 #panelBody { padding: 14px 0 4px; }
 
-.world-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.world-list button { font-size: 0.82rem; padding: 9px 6px; text-align: left; }
-.world-title { color: #f5c542; margin: 16px 0 4px; font-size: 1.05rem; }
-.world-title + p { font-size: 0.88rem; color: #cbd5e1; margin: 0 0 10px; }
+.world-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.world-list button { font-size: 0.86rem; padding: 10px; text-align: left; }
+.world-title { color: #f5c542; margin: 14px 0 4px; font-size: 1.02rem; }
+.world-title + p { font-size: 0.86rem; color: #cbd5e1; margin: 0 0 8px; }
 
 /* Collection & Rewards Panel */
 .collection-section { margin-bottom: 18px; }
 .collection-section h3 { margin: 0 0 8px; font-size: 1.02rem; color: #f5c542; }
 .char-board {
-  display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+  display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
   padding: 12px; background: #14192d; border-radius: 12px; border: 1px solid #3c476e;
 }
 .char-tile {
-  width: 34px; height: 40px; display: grid; place-items: center;
-  border-radius: 8px; font-weight: 900; font-size: 1rem;
+  min-width: 68px; height: 40px; padding: 0 10px; display: grid; place-items: center;
+  border-radius: 8px; font-weight: 900; font-size: 0.92rem;
   background: #232c4c; color: #64748b; border: 1px solid #3c476e;
 }
 .char-tile.is-unlocked {
@@ -189,13 +254,14 @@
   padding: 7px 0; border-bottom: 1px dashed #334155;
 }
 .key-row button { min-width: 104px; }
-#cam canvas { max-width: 240px; }
 
+@media (max-width: 1080px) {
+  .game-stage-layout { grid-template-columns: 1fr; }
+}
 @media (max-width: 650px) {
   .puzzle-shell { padding: 12px 10px 30px; }
   .puzzle-heading { align-items: flex-start; }
   .puzzle-heading h1 { font-size: 1.55rem; }
   .puzzle-overlay .menu-card { padding: 18px; }
   .puzzle-overlay .menu-actions button { font-size: 0.9rem; padding: 9px 11px; }
-  .world-list { grid-template-columns: repeat(2, 1fr); }
 }

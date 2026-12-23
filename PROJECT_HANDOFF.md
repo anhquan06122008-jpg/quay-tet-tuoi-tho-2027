@@ -2,7 +2,8 @@
 
 ## Project Overview
 - **Event:** Quẩy Tết Tuổi Thơ 2027 (Vietnamese Tết Đinh Mùi festival landing site)
-- **Game:** Lửa Nước Đại Náo Năm Dê (2-player HTML5 Canvas co-op puzzle platformer + Character Studio with 4-direction per-accessory X/Y adjustment)
+- **Game:** Lửa Nước Đại Náo Năm Dê (1-player chosen-element HTML5 Canvas puzzle platformer across 5 stages + Google Teachable Machine Pose/Image Webcam AI + Character Studio with 4-direction per-accessory X/Y adjustment)
+- **Single-Element Rule:** Selecting Fire in `studio.html` spawns only Fire in `lua-nuoc-ai.html` (no Water); selecting Water spawns only Water (no Fire). Persisted via `tet-puzzle-active-element`.
 
 ## Repository Information
 - **Remote:** `https://github.com/anhquan06122008-jpg/quay-tet-tuoi-tho-2027.git`

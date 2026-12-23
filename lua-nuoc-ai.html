@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#14192D">
-  <title>Lửa Nước Đại Náo Năm Dê · Quẩy Tết Tuổi Thơ 2027</title>
-  <meta name="description" content="Chơi Lửa Nước Đại Náo Năm Dê trực tuyến: game giải đố hợp tác 2 người qua 5 vùng đất, 20 màn chơi, 60 sao, 5 Ấn Khai Xuân và 16 ký tự HAPPY NEW YEAR 2027.">
+  <title>Lửa Nước Đại Náo Năm Dê (1 Người · Teachable Machine AI) · Quẩy Tết Tuổi Thơ 2027</title>
+  <meta name="description" content="Chơi Lửa Nước Đại Náo Năm Dê chế độ 1 người chọn hệ Lửa hoặc Nước từ Xưởng nhân vật: vượt 5 ván qua 5 vùng đất, gom 15 sao, 5 Ấn Khai Xuân và điều khiển bằng webcam Google Teachable Machine.">
   <link rel="canonical" href="https://anhquan06122008-jpg.github.io/quay-tet-tuoi-tho-2027/lua-nuoc-ai.html">
   <link rel="icon" type="image/svg+xml" href="css/emblem.svg">
   <link rel="stylesheet" href="css/site.css">
@@ -27,7 +27,7 @@
   <main class="puzzle-shell">
     <div class="puzzle-heading">
       <div>
-        <p class="eyebrow">ĐẤU TRƯỜNG TẾT · ĐINH MÙI 2027</p>
+        <p class="eyebrow">ĐẤU TRƯỜNG AI · 1 NGƯỜI · 5 VÁN ĐINH MÙI 2027</p>
         <h1>Lửa Nước Đại Náo Năm Dê</h1>
       </div>
       <div class="heading-actions">
@@ -37,84 +37,120 @@
     </div>
 
     <div class="puzzle-hud" aria-live="polite">
-      <span id="roomLabel">Làng Tết Khởi Đầu · 1/20</span>
+      <span id="roomLabel">Làng Tết Khởi Đầu · 1/5</span>
       <span id="gemLabel">★ 0/3</span>
-      <span id="totalStarLabel">Tổng 0/60 ★</span>
+      <span id="totalStarLabel">Tổng 0/15 ★</span>
       <span id="clockLabel">00:00</span>
-      <span id="actorLabel">2 Người</span>
+      <span id="actorLabel">Đang chơi: Bé Lửa</span>
       <button type="button" id="pauseButton">Tạm dừng</button>
       <button type="button" id="soundButton" aria-label="Bật hoặc tắt âm thanh">♪ Bật</button>
     </div>
 
-    <div class="puzzle-board" id="board">
-      <canvas id="puzzleCanvas" width="1280" height="640" aria-label="Bản đồ giải đố Lửa và Nước"></canvas>
-      <div class="puzzle-overlay" id="gameOverlay">
-        <div class="menu-card">
-          <p class="eyebrow">HÀNH TRÌNH KHAI XUÂN · 5 VÙNG · 20 MÀN</p>
-          <h2 id="menuTitle">Lửa Nước Đại Náo Năm Dê</h2>
-          <p id="menuText">Hai bạn cùng vượt 20 thử thách Tết, gom 60 sao, mở 5 Ấn Khai Xuân và ghép trọn lời chúc HAPPY NEW YEAR 2027.</p>
-          <div id="lobbySummary" class="lobby-summary"></div>
-          <div id="rewardPanel" class="reward-panel hidden">
-            <strong id="rewardStars"></strong>
-            <span id="rewardLetter"></span>
-            <small id="rewardMessage"></small>
-            <small id="rewardExtra" class="reward-extra"></small>
+    <div class="game-stage-layout">
+      <div class="game-main-col">
+        <div class="puzzle-board" id="board">
+          <canvas id="puzzleCanvas" width="1280" height="640" aria-label="Bản đồ giải đố Lửa hoặc Nước"></canvas>
+          <div class="puzzle-overlay" id="gameOverlay">
+            <div class="menu-card">
+              <p class="eyebrow">CHẾ ĐỘ 1 NGƯỜI · 5 VÁN · GOOGLE TEACHABLE MACHINE</p>
+              <h2 id="menuTitle">Lửa Nước Đại Náo Năm Dê</h2>
+              <p id="menuText">Chọn Bé Lửa hoặc Bé Nước trong Xưởng nhân vật, sau đó chinh phục 5 ván du xuân bằng bàn phím hoặc cử chỉ webcam AI.</p>
+              <div id="lobbySummary" class="lobby-summary"></div>
+              <div id="rewardPanel" class="reward-panel hidden">
+                <strong id="rewardStars"></strong>
+                <span id="rewardLetter"></span>
+                <small id="rewardMessage"></small>
+                <small id="rewardExtra" class="reward-extra"></small>
+              </div>
+              <button type="button" id="continueButton" class="primary">Bắt đầu hành trình</button>
+              <div class="menu-actions" id="lobbyActions">
+                <button type="button" id="studioButton">Đổi nhân vật (Xưởng)</button>
+                <button type="button" id="levelsButton">Chọn ván (1–5)</button>
+                <button type="button" id="collectionButton">Bộ sưu tập &amp; Phần thưởng</button>
+                <button type="button" id="achButton">Thành tích</button>
+                <button type="button" id="settingsButton">Cài đặt</button>
+                <button type="button" id="exitButton">Về trang sự kiện</button>
+              </div>
+            </div>
           </div>
-          <button type="button" id="continueButton" class="primary">Bắt đầu hành trình</button>
-          <div class="menu-actions" id="lobbyActions">
-            <button type="button" id="studioButton">Xưởng nhân vật</button>
-            <button type="button" id="levelsButton">Chọn vùng &amp; màn</button>
-            <button type="button" id="collectionButton">Bộ sưu tập &amp; Phần thưởng</button>
-            <button type="button" id="achButton">Thành tích</button>
-            <button type="button" id="settingsButton">Cài đặt</button>
-            <button type="button" id="exitButton">Về trang sự kiện</button>
+        </div>
+
+        <div class="touch-pads single-pad" aria-label="Điều khiển cảm ứng">
+          <div class="touch-pad" data-pad="active">
+            <strong id="padLabel">Bé Lửa</strong>
+            <div>
+              <button type="button" data-act="left" aria-label="Đi sang trái">← Trái</button>
+              <button type="button" data-act="right" aria-label="Đi sang phải">Phải →</button>
+              <button type="button" data-act="jump" aria-label="Nhảy">↑ Nhảy</button>
+              <button type="button" data-act="down" aria-label="Cúi xuống">↓ Cúi</button>
+            </div>
           </div>
+          <p class="controls-hint">Bàn phím: <code>A/D</code> hoặc <code>←/→</code> đi · <code>W/↑/Space</code> nhảy · <code>Esc</code> mở sảnh</p>
         </div>
+
+        <section class="puzzle-help">
+          <h2>Luật chơi 1 người (5 ván)</h2>
+          <p><strong>Nhân vật theo Xưởng:</strong> Bạn chọn <strong>Bé Lửa</strong> ở Xưởng thì vào game chỉ có Bé Lửa (đi được trên hồ Lửa, tránh hồ Nước &amp; bùn). Chọn <strong>Bé Nước</strong> thì vào game chỉ có Bé Nước (đi được trên hồ Nước, tránh hồ Lửa &amp; bùn).</p>
+          <p><strong>Mục tiêu 5 ván:</strong> Kích hoạt công tắc mở cổng, gom tối đa 3 sao/ván (tổng 15 sao), mở đủ <strong>5 Ấn Khai Xuân</strong> và ghép trọn lời chúc <strong>XUÂN ĐINH MÙI 2027 AN KHANG</strong>.</p>
+        </section>
       </div>
+
+      <!-- GOOGLE TEACHABLE MACHINE AI PANEL -->
+      <aside class="tm-panel" aria-label="Điều khiển bằng Google Teachable Machine">
+        <div class="tm-panel-head">
+          <span class="tm-badge">AI WEBCAM</span>
+          <h2>Google Teachable Machine</h2>
+        </div>
+        <p class="tm-desc">Dùng mô hình <strong>Pose Project</strong> hoặc <strong>Image Project</strong> bạn huấn luyện trên <em>teachablemachine.withgoogle.com</em> để điều khiển nhân vật trực tiếp bằng webcam.</p>
+
+        <div class="tm-field">
+          <label for="tmModelType">Loại mô hình</label>
+          <select id="tmModelType">
+            <option value="auto" selected>Tự động nhận diện (Pose / Image)</option>
+            <option value="pose">Pose Project (khung xương)</option>
+            <option value="image">Image Project (hình ảnh / cử chỉ tay)</option>
+          </select>
+        </div>
+
+        <div class="tm-field">
+          <label for="modelUrl">URL mô hình (Cloud hoặc <code>./my_model/</code>)</label>
+          <input id="modelUrl" type="text" placeholder="https://teachablemachine.withgoogle.com/models/…/">
+        </div>
+
+        <div class="tm-field">
+          <label for="tmLocalFiles">Hoặc chọn 3 tệp tải về (<code>model.json</code>, <code>metadata.json</code>, <code>weights.bin</code>)</label>
+          <input id="tmLocalFiles" type="file" multiple accept=".json,.bin">
+        </div>
+
+        <div class="tm-field tm-thresh-row">
+          <label for="tmThreshold">Ngưỡng tin cậy: <strong id="tmThresholdVal">75%</strong></label>
+          <input id="tmThreshold" type="range" min="50" max="95" value="75">
+        </div>
+
+        <div class="controls tm-actions">
+          <button type="button" id="cameraStart" class="primary">Bật Webcam AI</button>
+          <button type="button" id="cameraStop" disabled>Tắt</button>
+        </div>
+
+        <div id="cam" class="tm-cam-box"></div>
+        <p id="aiStatus" class="tm-status" role="status">Chưa kết nối mô hình. Dán URL hoặc chọn tệp rồi bấm Bật Webcam AI.</p>
+        <div class="tm-readout">
+          <strong id="prediction">Chưa nhận diện</strong>
+          <progress id="confidence" max="100" value="0"></progress>
+        </div>
+        <div id="tmClassBars" class="tm-class-bars" aria-live="polite"></div>
+
+        <details class="tm-guide">
+          <summary>Hướng dẫn huấn luyện 4 lớp trên Teachable Machine</summary>
+          <ol>
+            <li>Vào <strong>teachablemachine.withgoogle.com</strong> → chọn <strong>Pose Project</strong> (khuyên dùng) hoặc <strong>Image Project</strong>.</li>
+            <li>Tạo 4 lớp đúng tên: <code>Nen_Trong</code> (đứng yên), <code>Trai</code> (giơ tay trái), <code>Phai</code> (giơ tay phải), <code>Nhay</code> (giơ 2 tay cao).</li>
+            <li>Bấm <strong>Train Model</strong> → <strong>Export Model</strong> → <strong>TensorFlow.js</strong> → chọn <strong>Upload my model</strong> (copy link) hoặc <strong>Download</strong> 3 tệp.</li>
+            <li>Dán link vào ô trên và bấm <strong>Bật Webcam AI</strong>. Đang đi Trái/Phải rồi Nhảy trong 0,4 giây sẽ tự nhảy chéo qua hố!</li>
+          </ol>
+        </details>
+      </aside>
     </div>
-
-    <div class="touch-pads" aria-label="Điều khiển cảm ứng">
-      <div class="touch-pad" data-pad="fire">
-        <strong id="padLabel">Bé Lửa</strong>
-        <div>
-          <button type="button" data-act="left" aria-label="Bé Lửa sang trái">←</button>
-          <button type="button" data-act="right" aria-label="Bé Lửa sang phải">→</button>
-          <button type="button" data-act="jump" aria-label="Bé Lửa nhảy">↑</button>
-          <button type="button" data-act="down" aria-label="Bé Lửa cúi xuống">↓</button>
-        </div>
-      </div>
-      <div class="touch-pad" data-pad="water">
-        <strong>Bé Nước</strong>
-        <div>
-          <button type="button" data-act="left" aria-label="Bé Nước sang trái">←</button>
-          <button type="button" data-act="right" aria-label="Bé Nước sang phải">→</button>
-          <button type="button" data-act="jump" aria-label="Bé Nước nhảy">↑</button>
-          <button type="button" data-act="down" aria-label="Bé Nước cúi xuống">↓</button>
-        </div>
-      </div>
-    </div>
-
-    <section class="puzzle-help">
-      <h2>Hướng dẫn nhanh &amp; Luật chơi</h2>
-      <p><strong>Hai người chơi cùng bàn phím:</strong> Bé Lửa dùng <code>A / D</code> để đi, <code>W</code> để nhảy, <code>S</code> để cúi hoặc rơi nhanh. Bé Nước dùng <code>← / →</code>, <code>↑</code> và <code>↓</code>. Đến gần công tắc đúng hệ để tự kích hoạt mở cổng.</p>
-      <p><strong>Hệ thống phần thưởng:</strong> Mỗi màn có 3 sao (tối đa 60 sao). Hoàn thành 4 màn của mỗi vùng mở khóa 1 <strong>Ấn Khai Xuân</strong> (5 Ấn). 16 màn đầu ghép đủ 16 ký tự <strong>HAPPY NEW YEAR 2027</strong>. Đạt 20★, 40★ và 60★ mở khóa mốc phụ kiện Tết trong Xưởng nhân vật. Nhấn <code>Esc</code> để mở sảnh chờ.</p>
-    </section>
-
-    <details class="puzzle-help">
-      <summary>Điều khiển bằng webcam Pose (Teachable Machine)</summary>
-      <p>Nhập URL mô hình Pose đã huấn luyện. Camera chỉ bật khi bạn chọn Bật webcam.</p>
-      <label for="modelUrl">URL mô hình</label>
-      <input id="modelUrl" type="text" placeholder="https://teachablemachine.withgoogle.com/models/…/">
-      <div class="controls">
-        <button type="button" id="cameraStart" class="primary">Bật webcam</button>
-        <button type="button" id="cameraStop" disabled>Tắt</button>
-      </div>
-      <div id="cam"></div>
-      <p id="aiStatus" role="status">Chưa kết nối mô hình.</p>
-      <strong id="prediction">Chưa nhận diện</strong>
-      <progress id="confidence" max="100" value="0"></progress>
-      <p>Thả tay để chờ, giơ tay ngang để đi, giơ hai tay để nhảy, bắt chéo để đổi bạn. Ngưỡng 75%.</p>
-    </details>
   </main>
 
   <dialog id="panelDialog">

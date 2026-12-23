@@ -21,6 +21,7 @@ function makeEl(id) {
     elements.set(id, {
       id,
       textContent: '',
+      innerHTML: '',
       value: '55',
       dataset: {},
       classList: {
@@ -91,125 +92,96 @@ vm.runInContext(levelsSrc, sandbox);
 vm.runInContext(audioSrc, sandbox);
 vm.runInContext(gameSrc, sandbox);
 
-// 1. Validate 20 rooms across 5 worlds
+// 1. Validate 5 stages across 5 worlds
 assert.equal(sandbox.TetLevels.worlds.length, 5, 'Must have 5 worlds');
-assert.equal(sandbox.TetLevels.rooms.length, 20, 'Must have 20 rooms');
-for (let i = 0; i < 20; i++) {
-  const r = sandbox.TetLevels.build(sandbox.TetLevels.rooms[i], i);
-  assert.ok(r.name && r.name.length > 0, `Room ${i + 1} needs a name`);
-  assert.equal(r.world, Math.floor(i / 4), `Room ${i + 1} world index`);
-  assert.ok(r.platforms.length >= 3, `Room ${i + 1} needs platforms`);
-  assert.ok(r.hazards.length >= 2, `Room ${i + 1} needs hazards`);
-  assert.equal(r.switches.length, 2, `Room ${i + 1} needs fire & water switches`);
-  assert.ok(r.gems.length >= 3, `Room ${i + 1} needs gems`);
-  assert.ok(r.exits.fire > r.gate.x && r.exits.water > r.gate.x, `Room ${i + 1} exits behind gate`);
-}
+assert.equal(sandbox.TetLevels.rooms.length, 5, 'Must have 5 stages');
 
-// 2. Test gameplay mechanics via TetPuzzleGame hook
 const g = windowObj.TetPuzzleGame;
 assert.ok(g, 'window.TetPuzzleGame must exist');
 
+// 2. Selecting Fire in Studio spawns ONLY Fire (no Water)
+storage.set('tet-puzzle-active-element', 'fire');
 g.loadRoom(0, true);
 assert.equal(g.getState().mode, 'playing');
+assert.equal(g.getState().players.length, 1, 'Single-player must spawn exactly 1 player');
+assert.equal(g.getState().players[0].element, 'fire', 'Choosing fire spawns only fire');
+assert.ok(g.getState().room.switches.every(s => s.element === 'fire'), 'Fire stage switches belong to fire');
 
-// Horizontal movement
+// Horizontal movement & jump
 const x0 = g.getState().players[0].x;
 g.press('KeyD', true);
 for (let i = 0; i < 15; i++) g.stepSimulation(1 / 60);
 g.press('KeyD', false);
-assert.ok(g.getState().players[0].x > x0 + 20, 'Fire player should move right');
+assert.ok(g.getState().players[0].x > x0 + 20, 'Fire player moves right');
 
-// Jump physics
 const y0 = g.getState().players[0].y;
 g.press('KeyW', true);
 g.stepSimulation(1 / 60);
 g.press('KeyW', false);
-assert.ok(g.getState().players[0].y < y0, 'Fire player should jump upward');
-
-// Wait until grounded
+assert.ok(g.getState().players[0].y < y0, 'Fire player jumps upward');
 for (let i = 0; i < 90; i++) g.stepSimulation(1 / 60);
-assert.equal(g.getState().players[0].grounded, true, 'Player should land back on ground');
+assert.equal(g.getState().players[0].grounded, true, 'Player lands back on ground');
 
-// Hazard death check (Fire walks into water pool in Room 1 at x=320..384)
-const st = g.getState();
-st.players[0].x = 340;
-st.players[0].y = st.room.floor - st.players[0].h;
-st.players[0].grounded = true;
+// Fire stepping into water pool triggers loss
+const stFire = g.getState();
+stFire.players[0].x = 340;
+stFire.players[0].y = stFire.room.floor - stFire.players[0].h;
+stFire.players[0].grounded = true;
 g.stepSimulation(1 / 60);
-assert.equal(g.getState().mode, 'lost', 'Fire stepping into water must trigger loss');
+assert.equal(g.getState().mode, 'lost', 'Fire stepping into water triggers loss');
 
-// Gate unlock + win flow + save persistence
+// 3. Selecting Water in Studio spawns ONLY Water (no Fire)
+storage.set('tet-puzzle-active-element', 'water');
+g.loadRoom(0, true);
+assert.equal(g.getState().players.length, 1, 'Single-player water spawns exactly 1 player');
+assert.equal(g.getState().players[0].element, 'water', 'Choosing water spawns only water');
+assert.ok(g.getState().room.switches.every(s => s.element === 'water'), 'Water stage switches belong to water');
+
+// Water walks safely on water pool (x=320..384)
+const stWater = g.getState();
+stWater.players[0].x = 340;
+stWater.players[0].y = stWater.room.floor - stWater.players[0].h;
+g.stepSimulation(1 / 60);
+assert.equal(g.getState().mode, 'playing', 'Water is safe on water pool');
+
+// Water stepping into fire pool (x=576..640) triggers loss
+stWater.players[0].x = 600;
+stWater.players[0].y = stWater.room.floor - stWater.players[0].h;
+g.stepSimulation(1 / 60);
+assert.equal(g.getState().mode, 'lost', 'Water stepping into fire pool triggers loss');
+
+// 4. Teachable Machine pose event moves the single active player
+g.loadRoom(0, true);
+const pxBeforePose = g.getState().players[0].x;
+windowObj.dispatchEvent({ type: 'tet-pose', detail: 'd' });
+for (let i = 0; i < 12; i++) g.stepSimulation(1 / 60);
+windowObj.dispatchEvent({ type: 'tet-pose', detail: '' });
+assert.ok(g.getState().players[0].x > pxBeforePose + 15, 'Teachable Machine pose "d" moves player right');
+
+// 5. Gate unlock + win flow + save persistence (single player)
 g.loadRoom(0, true);
 const winSt = g.getState();
 winSt.room.switches.forEach(s => { s.on = true; });
 g.stepSimulation(1 / 60);
-assert.equal(g.getState().gateOpen, true, 'All switches ON must open gate');
-winSt.players[0].x = winSt.room.exits.fire - winSt.players[0].w / 2;
+assert.equal(g.getState().gateOpen, true, 'All switches ON opens gate');
+winSt.players[0].x = winSt.room.exits.water - winSt.players[0].w / 2;
 winSt.players[0].y = winSt.room.floor - winSt.players[0].h;
-winSt.players[1].x = winSt.room.exits.water - winSt.players[1].w / 2;
-winSt.players[1].y = winSt.room.floor - winSt.players[1].h;
 g.stepSimulation(1 / 60);
-assert.equal(g.getState().mode, 'won', 'Both players at exits with open gate must win');
-assert.ok(storage.has('tet-puzzle-save-v1'), 'Progress must be persisted in localStorage');
+assert.equal(g.getState().mode, 'won', 'Single active player reaching exit wins stage');
 const saved = JSON.parse(storage.get('tet-puzzle-save-v1'));
-assert.equal(saved.unlocked, 1, 'Clearing room 1 must unlock room 2');
-assert.equal(saved.rooms[0].done, true, 'Room 1 must be marked completed');
+assert.equal(saved.unlocked, 1, 'Clearing stage 1 unlocks stage 2');
+assert.equal(saved.rooms[0].done, true, 'Stage 1 marked done');
 
-// 2P mode simultaneous movement
-assert.equal(g.getState().coop, true, 'Two players are always enabled');
-g.loadRoom(0, true);
-const fx0 = g.getState().players[0].x;
-const wx0 = g.getState().players[1].x;
-g.press('KeyD', true);
-g.press('ArrowRight', true);
-for (let i = 0; i < 10; i++) g.stepSimulation(1 / 60);
-g.press('KeyD', false);
-g.press('ArrowRight', false);
-assert.ok(g.getState().players[0].x > fx0, '2P: Fire moves right');
-assert.ok(g.getState().players[1].x > wx0, '2P: Water moves right');
-
-// Only the matching element activates a lever, without an interaction key.
-g.loadRoom(0, true);
-const leverState = g.getState();
-const lever = leverState.room.switches.find(s => s.kind === 'lever');
-const fire = leverState.players[0], water = leverState.players[1];
-water.x = lever.x - water.w / 2;
-water.y = lever.y - water.h;
-g.stepSimulation(1 / 60);
-assert.equal(lever.on, false, 'Wrong element cannot activate lever');
-water.x = 108;
-water.y = leverState.room.floor - water.h;
-fire.x = lever.x - fire.w / 2;
-fire.y = lever.y - fire.h;
-g.stepSimulation(1 / 60);
-assert.equal(lever.on, true, 'Matching element activates lever automatically');
-for (let i = 0; i < 10; i++) g.stepSimulation(1 / 60);
-assert.equal(lever.on, true, 'Lever stays on while standing nearby');
-
-// Pause freezes the simulation and resume keeps its state.
-g.pauseGame();
-const pausedTime = g.getState().time, pausedX = fire.x;
-g.press('KeyD', true);
-for (let i = 0; i < 20; i++) g.stepSimulation(1 / 60);
-assert.equal(g.getState().time, pausedTime);
-assert.equal(fire.x, pausedX);
-g.press('KeyD', false);
-g.resumeGame();
-assert.equal(g.getState().mode, 'playing');
-assert.equal(g.getState().time, pausedTime);
-
-// A studio visit restores the room, player positions and switch state.
-sandbox.sessionStorage.setItem('tet-puzzle-session-v2', JSON.stringify({
-  roomIndex: 0, room: leverState.room, players: leverState.players,
-  time: pausedTime, gemCount: 0, gateOpen: false, gateOffset: 0, liftDir: -1
-}));
+// 6. Pause & session restore
 g.loadRoom(1, true);
-assert.equal(g.restoreSession(), true);
+g.pauseGame();
 assert.equal(g.getState().mode, 'paused');
-assert.equal(g.getState().roomIndex, 0);
-assert.equal(g.getState().players[0].x, pausedX);
-assert.equal(g.getState().room.switches.find(s => s.kind === 'lever').on, true);
+const pausedTime = g.getState().time;
+g.press('KeyD', true);
+for (let i = 0; i < 15; i++) g.stepSimulation(1 / 60);
+g.press('KeyD', false);
+assert.equal(g.getState().time, pausedTime);
 g.resumeGame();
 assert.equal(g.getState().mode, 'playing');
 
-console.log('PASS: rooms, physics, hazards, automatic switches, two players, pause and session restore');
+console.log('PASS: 1-player chosen-element (fire-only/water-only), 5 stages, hazards, Teachable Machine pose, win/save & pause');

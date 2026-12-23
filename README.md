@@ -1,6 +1,6 @@
 # Lửa Nước Đại Náo Năm Dê
 
-Trò chơi giải đố hai nhân vật trong sự kiện **Quẩy Tết Tuổi Thơ 2027**. Trang sự kiện giới thiệu các trạm trải nghiệm. Game Canvas có 20 màn thuộc 5 thế giới, chế độ một người và hai người cùng máy.
+Trò chơi giải đố 1 người chọn hệ Lửa hoặc Nước trong sự kiện **Quẩy Tết Tuổi Thơ 2027**. Trang sự kiện giới thiệu 4 trạm trải nghiệm. Game Canvas có **5 ván** tương ứng 5 vùng hành trình (15 sao, 5 Ấn Khai Xuân), chọn Bé Lửa ở Xưởng vào game chỉ có Bé Lửa, chọn Bé Nước vào game chỉ có Bé Nước, điều khiển bằng **Google Teachable Machine** (Pose hoặc Image) hoặc bàn phím/cảm ứng.
 
 ## Chạy
 
@@ -8,10 +8,11 @@ Cài Node.js, mở thư mục dự án và chạy `node serve.cjs`. Mở http://
 
 ## Chơi
 
-- Lửa dùng A/D, W để nhảy, E để tương tác. Nước dùng ←/→, ↑ và Enter.
-- Chế độ một người dùng Tab để đổi nhân vật. Có thể đổi phím trong Cài đặt.
-- Gạt cần hoặc bước lên nút đạp đúng hệ để mở cổng. Tránh hồ khác hệ và hố bùn. Đưa hai bạn tới cửa tương ứng để qua màn. Kim cương cùng hệ có thể thu thập trên đường.
-- Các nút dưới bản đồ hỗ trợ cảm ứng. Tiến trình và thiết lập được lưu trong trình duyệt.
+- Chọn **Bé Lửa** hoặc **Bé Nước** trong Xưởng nhân vật (`studio.html`): chọn hệ nào vào game sẽ chỉ có nhân vật hệ đó.
+- Điều khiển bằng **Google Teachable Machine** ngay ở bảng AI bên phải màn hình game: hỗ trợ cả **Pose Project** (vẽ khung xương trực tiếp) và **Image Project** (tự nhận diện), chấp nhận URL Cloud (`https://teachablemachine.withgoogle.com/models/ID/`), thư mục cục bộ `./my_model/`, hoặc chọn trực tiếp 3 tệp `model.json`, `metadata.json`, `weights.bin`.
+- 4 lớp huấn luyện chuẩn: `Nen_Trong` (đứng yên), `Trai` (đi trái), `Phai` (đi phải), `Nhay` (nhảy; hỗ trợ nhảy chéo theo quán tính 0,4 giây).
+- Điều khiển bàn phím: `A/D` hoặc `←/→` đi, `W/↑/Space` nhảy, `S/↓` cúi/rơi nhanh, `Esc` mở sảnh chờ.
+- Bé Lửa đi an toàn trên hồ Lửa (tránh hồ Nước & bùn), Bé Nước đi an toàn trên hồ Nước (tránh hồ Lửa & bùn). Kích hoạt công tắc mở cổng và vào cửa đích để qua ván.
 - Bản đường đua cũ ở `duong-dua-co-dien.html` vẫn có thể mở riêng.
 
 ## Xưởng nhân vật và AI Face Magic
