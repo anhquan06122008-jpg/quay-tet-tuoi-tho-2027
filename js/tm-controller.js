@@ -121,11 +121,13 @@
 
   function drawPosePreview(pose) {
     if (!previewCtx || !webcam || !webcam.canvas) return;
-    previewCtx.drawImage(webcam.canvas, 0, 0, previewCanvas.width, previewCanvas.height);
-    if (activeKind === 'pose' && pose && typeof tmPose !== 'undefined') {
-      tmPose.drawKeypoints(pose.keypoints, 0.5, previewCtx);
-      tmPose.drawSkeleton(pose.skeleton, 0.5, previewCtx);
-    }
+    try {
+      previewCtx.drawImage(webcam.canvas, 0, 0, previewCanvas.width, previewCanvas.height);
+      if (activeKind === 'pose' && pose && Array.isArray(pose.keypoints) && typeof tmPose !== 'undefined') {
+        tmPose.drawKeypoints(pose.keypoints, 0.5, previewCtx);
+        tmPose.drawSkeleton(pose.keypoints, 0.5, previewCtx);
+      }
+    } catch {}
   }
 
   async function loop(g) {
