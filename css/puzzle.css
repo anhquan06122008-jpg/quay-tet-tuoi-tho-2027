@@ -171,12 +171,8 @@
 .tm-actions button { flex: 1; }
 .tm-cam-box {
   display: grid; place-items: center;
-  min-height: 180px; border-radius: 12px; overflow: hidden;
+  min-height: 12px; border-radius: 12px; overflow: hidden;
   background: #101526; border: 1.5px solid #44517a;
-}
-.tm-cam-box:empty::after {
-  content: "Khung Webcam AI";
-  font-size: 0.84rem; font-weight: 700; color: #64748b;
 }
 .tm-settings-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
 .tm-cam-box canvas { display: block; width: 100%; max-width: 240px; height: auto; border-radius: 10px; }
