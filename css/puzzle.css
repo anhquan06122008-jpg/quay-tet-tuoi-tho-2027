@@ -73,16 +73,16 @@
 .puzzle-board canvas { display: block; width: 100%; height: auto; }
 
 .puzzle-overlay:not(.hidden) {
-  position: fixed; inset: 0; z-index: 30;
-  background: rgba(12, 15, 29, 0.78); backdrop-filter: blur(4px);
-  display: grid; place-items: center; padding: 16px;
+  position: absolute; inset: 0; z-index: 15;
+  background: rgba(12, 15, 29, 0.8); backdrop-filter: blur(4px);
+  display: grid; place-items: center; padding: 14px;
 }
 .puzzle-overlay.hidden, .puzzle-page .hidden { display: none !important; }
 .puzzle-overlay .menu-card {
-  width: min(600px, 100%); max-height: 92vh; overflow: auto;
+  width: min(560px, 100%); max-height: 100%; overflow: auto;
   text-align: center; background: #1d2440; border: 2px solid #d4a147;
-  border-radius: 20px; padding: clamp(16px, 3vw, 30px);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+  border-radius: 18px; padding: clamp(14px, 2.4vw, 24px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
 }
 .menu-card h2 {
   font-family: Georgia, serif; color: #f5c542;
@@ -170,9 +170,14 @@
 .tm-actions button { flex: 1; }
 .tm-cam-box {
   display: grid; place-items: center;
-  min-height: 12px; border-radius: 12px; overflow: hidden;
-  background: #101526; border: 1px solid #364166;
+  min-height: 180px; border-radius: 12px; overflow: hidden;
+  background: #101526; border: 1.5px solid #44517a;
 }
+.tm-cam-box:empty::after {
+  content: "Khung Webcam AI";
+  font-size: 0.84rem; font-weight: 700; color: #64748b;
+}
+.tm-settings-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
 .tm-cam-box canvas { display: block; width: 100%; max-width: 240px; height: auto; border-radius: 10px; }
 .tm-status { margin: 0; font-size: 0.82rem; color: #5eead4; font-weight: 600; }
 .tm-readout { display: flex; flex-direction: column; gap: 5px; }

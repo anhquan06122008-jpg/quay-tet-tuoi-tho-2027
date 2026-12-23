@@ -101,54 +101,51 @@
           <span class="tm-badge">AI WEBCAM</span>
           <h2>Google Teachable Machine</h2>
         </div>
-        <p class="tm-desc">Dùng mô hình <strong>Pose Project</strong> hoặc <strong>Image Project</strong> bạn huấn luyện trên <em>teachablemachine.withgoogle.com</em> để điều khiển nhân vật trực tiếp bằng webcam.</p>
 
-        <div class="tm-field">
-          <label for="tmModelType">Loại mô hình</label>
-          <select id="tmModelType">
-            <option value="auto" selected>Tự động nhận diện (Pose / Image)</option>
-            <option value="pose">Pose Project (khung xương)</option>
-            <option value="image">Image Project (hình ảnh / cử chỉ tay)</option>
-          </select>
-        </div>
-
-        <div class="tm-field">
-          <label for="modelUrl">URL mô hình (đã cài sẵn mô hình Pose 6 lớp)</label>
-          <input id="modelUrl" type="text" value="https://teachablemachine.withgoogle.com/models/efUmmm5Rj/" placeholder="https://teachablemachine.withgoogle.com/models/…/ hoặc ./my_model/">
-        </div>
-
-        <div class="tm-field">
-          <label for="tmLocalFiles">Hoặc chọn 3 tệp tải về (<code>model.json</code>, <code>metadata.json</code>, <code>weights.bin</code>)</label>
-          <input id="tmLocalFiles" type="file" multiple accept=".json,.bin">
-        </div>
-
-        <div class="tm-field tm-thresh-row">
-          <label for="tmThreshold">Ngưỡng tin cậy: <strong id="tmThresholdVal">75%</strong></label>
-          <input id="tmThreshold" type="range" min="50" max="95" value="75">
-        </div>
-
+        <!-- Webcam & Live Controls right at the TOP for easy viewing -->
+        <div id="cam" class="tm-cam-box"></div>
         <div class="controls tm-actions">
           <button type="button" id="cameraStart" class="primary">Bật Webcam AI</button>
           <button type="button" id="cameraStop" disabled>Tắt</button>
         </div>
-
-        <div id="cam" class="tm-cam-box"></div>
-        <p id="aiStatus" class="tm-status" role="status">Đã nạp sẵn mô hình Pose 6 lớp (Nen_Trong, Trai, Phai, Nhay_Thang, Nhay_Trai, Nhay_Phai). Bấm Bật Webcam AI để chơi ngay!</p>
+        <p id="aiStatus" class="tm-status" role="status">Đã nạp sẵn mô hình Pose 6 lớp. Bấm Bật Webcam AI để chơi ngay!</p>
         <div class="tm-readout">
           <strong id="prediction">Chưa nhận diện</strong>
           <progress id="confidence" max="100" value="0"></progress>
         </div>
         <div id="tmClassBars" class="tm-class-bars" aria-live="polite"></div>
 
+        <div class="tm-field tm-thresh-row">
+          <label for="tmThreshold">Ngưỡng tin cậy: <strong id="tmThresholdVal">75%</strong></label>
+          <input id="tmThreshold" type="range" min="50" max="95" value="75">
+        </div>
+
         <details class="tm-guide">
-          <summary>6 lớp tư thế đã huấn luyện sẵn trong mô hình</summary>
-          <ol>
-            <li><code>Nen_Trong</code> — Đứng yên chờ lệnh.</li>
-            <li><code>Trai</code> / <code>Phai</code> — Di chuyển sang trái hoặc phải.</li>
-            <li><code>Nhay_Thang</code> — Nhảy thẳng đứng.</li>
-            <li><code>Nhay_Trai</code> / <code>Nhay_Phai</code> — Nhảy chéo sang trái hoặc sang phải vượt hố bẫy!</li>
-            <li>Có thể dùng link Cloud cài sẵn (<code>efUmmm5Rj</code>) hoặc nhập <code>./my_model/</code> để chạy mô hình cục bộ đã lưu trong dự án.</li>
-          </ol>
+          <summary>Cài đặt mô hình (URL / tệp tải về / 6 lớp)</summary>
+          <div class="tm-settings-stack">
+            <div class="tm-field">
+              <label for="tmModelType">Loại mô hình</label>
+              <select id="tmModelType">
+                <option value="auto" selected>Tự động nhận diện (Pose / Image)</option>
+                <option value="pose">Pose Project (khung xương)</option>
+                <option value="image">Image Project (hình ảnh / cử chỉ tay)</option>
+              </select>
+            </div>
+            <div class="tm-field">
+              <label for="modelUrl">URL mô hình (đã cài sẵn mô hình Pose 6 lớp)</label>
+              <input id="modelUrl" type="text" value="https://teachablemachine.withgoogle.com/models/efUmmm5Rj/" placeholder="https://teachablemachine.withgoogle.com/models/…/ hoặc ./my_model/">
+            </div>
+            <div class="tm-field">
+              <label for="tmLocalFiles">Hoặc chọn 3 tệp tải về (<code>model.json</code>, <code>metadata.json</code>, <code>weights.bin</code>)</label>
+              <input id="tmLocalFiles" type="file" multiple accept=".json,.bin">
+            </div>
+            <ol>
+              <li><code>Nen_Trong</code> — Đứng yên chờ lệnh.</li>
+              <li><code>Trai</code> / <code>Phai</code> — Di chuyển sang trái hoặc phải.</li>
+              <li><code>Nhay_Thang</code> — Nhảy thẳng đứng.</li>
+              <li><code>Nhay_Trai</code> / <code>Nhay_Phai</code> — Nhảy chéo sang trái / phải vượt hố!</li>
+            </ol>
+          </div>
         </details>
       </aside>
     </div>

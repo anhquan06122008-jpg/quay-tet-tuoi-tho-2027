@@ -133,18 +133,31 @@
   async function loop(g) {
     if (!running || g !== generation) return;
     try {
+      if (!webcam || !webcam.canvas || (webcam.webcam && (webcam.webcam.readyState < 2 || webcam.webcam.videoWidth === 0))) {
+        requestAnimationFrame(() => loop(g));
+        return;
+      }
       webcam.update();
       let predictions = [];
       let pose = null;
       if (activeKind === 'pose') {
         const res = await model.estimatePose(webcam.canvas);
-        pose = res.pose;
+        pose = res && res.pose ? res.pose : null;
+        if (!res || !res.posenetOutput) {
+          drawPosePreview(pose);
+          requestAnimationFrame(() => loop(g));
+          return;
+        }
         predictions = await model.predict(res.posenetOutput);
       } else {
         predictions = await model.predict(webcam.canvas);
       }
       if (!running || g !== generation) return;
       drawPosePreview(pose);
+      if (!Array.isArray(predictions) || !predictions.length) {
+        requestAnimationFrame(() => loop(g));
+        return;
+      }
       renderClassBars(predictions);
 
       const best = predictions.reduce((a, b) => a.probability > b.probability ? a : b);
