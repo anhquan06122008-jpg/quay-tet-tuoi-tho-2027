@@ -158,7 +158,7 @@
       requestAnimationFrame(() => loop(g));
     } catch (e) {
       stop();
-      if ($('aiStatus')) $('aiStatus').textContent = 'Lỗi nhận diện: ' + e.message;
+      if ($('aiStatus')) $('aiStatus').textContent = 'Lỗi nhận diện: ' + formatError(e);
     }
   }
 
@@ -195,7 +195,28 @@
     return parsed.origin + parsed.pathname.replace(/\/?$/, '/');
   }
 
+  function formatError(e) {
+    const raw = typeof e === 'string' ? e : (e && e.message) ? e.message : String(e || '');
+    const name = e && e.name ? e.name : '';
+    if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return 'Trình duyệt chặn webcam vì trang chưa chạy qua HTTPS hoặc http://localhost:8765 (không mở trực tiếp bằng file://).';
+    }
+    if (name === 'NotReadableError' || /in use|Could not start video/i.test(raw)) {
+      return 'Webcam đang bị tab hoặc ứng dụng khác sử dụng (hãy tắt camera ở tab Teachable Machine hoặc ứng dụng khác rồi thử lại).';
+    }
+    if (name === 'NotFoundError' || /Requested device not found/i.test(raw)) {
+      return 'Không tìm thấy thiết bị webcam trên máy tính này.';
+    }
+    if (name === 'NotAllowedError' || /denied|permission|Could not open your camera/i.test(raw)) {
+      return 'Không mở được webcam: bạn chưa cấp quyền camera cho trang này, hoặc camera đang bị tab/ứng dụng khác chiếm dụng. Hãy bấm biểu tượng ổ khóa trên thanh địa chỉ → Cho phép Camera rồi thử lại.';
+    }
+    return raw || 'Không rõ nguyên nhân. Hãy kiểm tra quyền camera và thử lại.';
+  }
+
   async function startWithLoader(loaderFn, kind, g) {
+    if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error('Trình duyệt chặn webcam vì trang chưa chạy qua HTTPS hoặc http://localhost:8765 (không mở trực tiếp bằng file://).');
+    }
     await ensureLibraries(kind);
     if (g !== generation) return;
     activeKind = kind;
@@ -288,7 +309,7 @@
         }
       } catch (e) {
         stop();
-        if ($('aiStatus')) $('aiStatus').textContent = 'Không thể kết nối: ' + e.message;
+        if ($('aiStatus')) $('aiStatus').textContent = 'Không thể kết nối: ' + formatError(e);
       }
     };
   }
