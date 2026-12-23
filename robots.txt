@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+
+# Allow AI search crawlers for citability & discovery
+User-agent: Googlebot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+Sitemap: https://anhquan06122008-jpg.github.io/quay-tet-tuoi-tho-2027/sitemap.xml

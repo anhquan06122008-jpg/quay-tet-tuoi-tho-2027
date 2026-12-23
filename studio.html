@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Xưởng Tạo Nhân Vật Lửa &amp; Nước — Tết Tuổi Thơ</title>
+  <meta name="theme-color" content="#10172B" />
+  <title>Xưởng Tạo Nhân Vật Lửa &amp; Nước — Quẩy Tết Tuổi Thơ 2027</title>
+  <meta name="description" content="Xưởng tùy chỉnh nhân vật Bé Lửa và Bé Nước cho game Lửa Nước Đại Náo Năm Dê: chọn kiểu tóc, trang phục, phụ kiện, đạo cụ 2 tay và dịch chuyển tọa độ X/Y 4 hướng độc lập." />
+  <link rel="icon" type="image/svg+xml" href="css/emblem.svg" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1788,11 +1791,11 @@
       if (document.activeElement !== offEl('offX')) offEl('offX').value = o.x;
       if (document.activeElement !== offEl('offY')) offEl('offY').value = o.y;
       offEl('offUndo').disabled = !TetOffsets.canUndo(state);
-      offEl('offOwner').textContent = 'Đang chỉnh: ' + (state.element === 'fire' ? 'Lửa' : 'Nước') + ' · ' + TetOffsets.LABELS[offPart];
+      offEl('offOwner').textContent = 'Đang chỉnh: ' + (state.element === 'fire' ? 'Lửa' : 'Nước') + ' · ' + TetOffsets.LABELS[offPart] + ' (X: ' + o.x + ', Y: ' + o.y + ')';
       offEl('offHint').textContent = offPartActive[offPart]()
-        ? 'Giới hạn ±' + TetOffsets.LIMIT + '. Các thành phần khác giữ nguyên vị trí.'
+        ? 'Giới hạn ±' + TetOffsets.LIMIT + '. Các thành phần khác giữ nguyên vị trí. Hỗ trợ phím mũi tên khi đang chọn bảng này.'
         : 'Thành phần này đang tắt. Hãy bật nó để thấy thay đổi; vị trí vẫn được lưu.';
-      badgeStatus.textContent += ' • Chỉnh: ' + TetOffsets.LABELS[offPart];
+      badgeStatus.textContent += ' • Chỉnh: ' + TetOffsets.LABELS[offPart] + ' (' + o.x + ',' + o.y + ')';
     }
     function offChanged(msg) { syncButtons(); if (msg) showToast(msg); }
     function offStepValue() { return Number(offEl('offStep').value) || TetOffsets.STEPS.medium; }
@@ -1816,6 +1819,16 @@
     offEl('offResetAll').addEventListener('click', () => {
       for (const k of TetOffsets.KEYS) TetOffsets.reset(state, k);
       offChanged('Đã đặt lại vị trí mọi phụ kiện của ' + (state.element === 'fire' ? 'Lửa' : 'Nước') + '.');
+    });
+    const offPanel = offEl('offsetPanel');
+    if (offPanel) offPanel.addEventListener('keydown', e => {
+      if (e.target && e.target.tagName === 'INPUT') return;
+      const map = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+      if (!map[e.key]) return;
+      e.preventDefault();
+      const [dx, dy] = map[e.key];
+      TetOffsets.nudge(state, offPart, dx * offStepValue(), dy * offStepValue());
+      syncButtons();
     });
 
     window.addEventListener('resize', resizeCanvas);

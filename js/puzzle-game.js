@@ -24,7 +24,7 @@
     { id: 'world3', title: 'Vượt Rừng Mai', desc: 'Hoàn thành đủ 4 màn Thế giới 3.', check: s => s.worldDone(2) },
     { id: 'world4', title: 'Chinh Phục Núi Dê', desc: 'Hoàn thành đủ 4 màn Thế giới 4.', check: s => s.worldDone(3) },
     { id: 'world5', title: 'Vua Xuân Vàng 2027', desc: 'Hoàn thành toàn bộ 20 màn chơi.', check: s => s.completedCount >= 20 },
-    { id: 'gem_hunter', title: 'Thợ Săn Kim Cương', desc: 'Thu thập tổng cộng từ 20 kim cương trở lên.', check: s => s.totalGems >= 20 },
+    { id: 'gem_hunter', title: 'Người Gom Sao', desc: 'Thu thập tổng cộng từ 20 sao trở lên.', check: s => s.totalGems >= 20 },
     { id: 'speedrun', title: 'Nhanh Như Pháo Nổ', desc: 'Hoàn thành một màn dưới 25 giây.', check: s => s.bestAnyTime > 0 && s.bestAnyTime < 25 },
     { id: 'coop_win', title: 'Song Kiếm Hợp Bích', desc: 'Hoàn thành một màn ở chế độ hai người.', check: s => Boolean(s.raw.coopCleared) }
   ];
@@ -54,11 +54,20 @@
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return base;
       const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return base;
+      const maxUnlocked = typeof TetLevels !== 'undefined' ? TetLevels.rooms.length - 1 : 19;
+      const rawUnlocked = Number(parsed.unlocked);
+      const safeUnlocked = Number.isFinite(rawUnlocked) ? Math.max(0, Math.min(maxUnlocked, Math.floor(rawUnlocked))) : 0;
+      const rawVol = Number(parsed.volume);
+      const safeVol = Number.isFinite(rawVol) ? Math.max(0, Math.min(1, rawVol)) : base.volume;
       return {
         ...base,
-        ...parsed,
-        rooms: parsed && typeof parsed.rooms === 'object' && parsed.rooms ? parsed.rooms : {},
-        keys: Object.fromEntries(Object.entries(DEFAULT_KEYS).map(([key, value]) => [key, parsed?.keys?.[key] || value]))
+        unlocked: safeUnlocked,
+        soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : base.soundEnabled,
+        volume: safeVol,
+        coopCleared: Boolean(parsed.coopCleared),
+        rooms: parsed.rooms && typeof parsed.rooms === 'object' && !Array.isArray(parsed.rooms) ? parsed.rooms : {},
+        keys: Object.fromEntries(Object.entries(DEFAULT_KEYS).map(([key, value]) => [key, typeof parsed.keys?.[key] === 'string' && parsed.keys[key] ? parsed.keys[key] : value]))
       };
     } catch {
       return base;
@@ -80,7 +89,7 @@
         if (data?.frames && typeof Image === 'function') {
           out[type] = {};
           for (const [name, src] of Object.entries(data.frames)) {
-            if (typeof src !== 'string' || !src.startsWith('data:image/')) continue;
+            if (typeof src !== 'string' || !/^data:image\/(png|jpeg|webp);base64,/i.test(src)) continue;
             const img = new Image();
             img.src = src;
             out[type][name] = img;
@@ -130,10 +139,29 @@
     syncHud();
   }
 
+  function openLobby() {
+    if (mode === 'playing') { pauseGame(); return; }
+    mode = 'menu';
+    Audio().update(false);
+    const nextNum = Math.min(save.unlocked, TetLevels.rooms.length - 1) + 1;
+    showOverlay(
+      'Lửa Nước Đại Náo Năm Dê',
+      'Hai bạn cùng vượt 20 thử thách Tết, gom 60 sao, mở 5 Ấn Khai Xuân và ghép trọn lời chúc HAPPY NEW YEAR 2027.',
+      true,
+      save.unlocked > 0 ? `Tiếp tục màn ${nextNum}` : 'Bắt đầu hành trình'
+    );
+    syncHud();
+  }
+
   function openStudio() {
-    if (mode !== 'paused') return;
+    if (mode === 'playing') pauseGame();
+    if (mode !== 'paused' && mode !== 'menu') mode = 'menu';
     try {
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ roomIndex, room, players, time, gemCount, gateOpen, gateOffset, liftDir }));
+      if (mode === 'paused' && room && players.length === 2) {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({ roomIndex, room, players, time, gemCount, gateOpen, gateOffset, liftDir }));
+      } else {
+        sessionStorage.removeItem(SESSION_KEY);
+      }
       location.href = 'studio.html?return=game&mode=edit';
     } catch {
       if ($('menuText')) $('menuText').textContent = 'Không thể lưu phiên chơi trong trình duyệt này.';
@@ -145,7 +173,7 @@
       const raw = sessionStorage.getItem(SESSION_KEY);
       if (!raw) return false;
       const s = JSON.parse(raw);
-      if (!TetLevels.rooms[s.roomIndex] || !s.room || s.players?.length !== 2) return false;
+      if (!s || !TetLevels.rooms[s.roomIndex] || !s.room || !Array.isArray(s.room.platforms) || !Array.isArray(s.room.hazards) || !Array.isArray(s.room.switches) || !Array.isArray(s.room.gems) || !s.room.lift || !s.room.gate || !s.room.exits || !Array.isArray(s.players) || s.players.length !== 2) return false;
       ({ roomIndex, room, players, time, gemCount, gateOpen, gateOffset, liftDir } = s);
       mode = 'paused';
       showOverlay('Sảnh chờ', 'Nhân vật đã cập nhật. Tiếp tục phiên chơi khi sẵn sàng.', true);
@@ -216,13 +244,42 @@
     syncTouchLayout();
   }
 
+  function renderLobbySummary() {
+    const el = $('lobbySummary');
+    if (!el || typeof TetJourney === 'undefined') return;
+    const stars = TetJourney.totalStars(save.rooms);
+    const seals = TetJourney.earnedSeals(save.rooms).filter(s => s.unlocked).length;
+    const chars = TetJourney.collectedCount(save.rooms);
+    el.innerHTML = `<span class="summary-pill">★ ${stars}/60 Sao</span><span class="summary-pill">🏵 ${seals}/5 Ấn Khai Xuân</span><span class="summary-pill">🧧 ${chars}/16 Ký tự 2027</span>`;
+  }
+
   function showOverlay(title, text, showContinue = false, continueLabel = 'Tiếp tục') {
     const ov = $('gameOverlay');
     if (ov) ov.classList.remove('hidden');
     if ($('menuTitle')) $('menuTitle').textContent = title;
     if ($('menuText')) $('menuText').textContent = text;
+    renderLobbySummary();
+    const rewardPanel = $('rewardPanel');
+    if (rewardPanel) {
+      const won = mode === 'won' || mode === 'allclear';
+      rewardPanel.classList.toggle('hidden', !won);
+      if (won) {
+        $('rewardStars').textContent = '★'.repeat(gemCount) + '☆'.repeat(3 - gemCount);
+        $('rewardLetter').textContent = TetJourney.reward(roomIndex);
+        $('rewardMessage').textContent = 'HAPPY NEW YEAR 2027 · ' + TetJourney.collectedGreeting(save.rooms);
+        const extra = $('rewardExtra');
+        if (extra) {
+          const wIdx = Math.floor(roomIndex / 4);
+          const sealDone = TetJourney.worldDone(save.rooms, wIdx);
+          const totalS = TetJourney.totalStars(save.rooms);
+          const parts = [`Tổng sao: ${totalS}/60 ★`];
+          if (sealDone && roomIndex % 4 === 3) parts.push(`Đã mở ${TetJourney.worlds[wIdx].seal}!`);
+          extra.textContent = parts.join(' · ');
+        }
+      }
+    }
     const actions = $('lobbyActions');
-    if (actions) actions.classList.toggle('hidden', mode !== 'paused');
+    if (actions) actions.classList.toggle('hidden', mode !== 'paused' && mode !== 'menu');
     const cb = $('continueButton');
     if (cb) {
       cb.textContent = continueLabel;
@@ -248,7 +305,9 @@
     const rl = $('roomLabel');
     if (rl) rl.textContent = `${worldName} · ${roomIndex + 1}/${TetLevels.rooms.length}`;
     const gl = $('gemLabel');
-    if (gl) gl.textContent = `◆ ${gemCount}/${room.gems.length}`;
+    if (gl) gl.textContent = `★ ${gemCount}/${room.gems.length}`;
+    const tsl = $('totalStarLabel');
+    if (tsl && typeof TetJourney !== 'undefined') tsl.textContent = `Tổng ${TetJourney.totalStars(save.rooms)}/60 ★`;
     const cl = $('clockLabel');
     if (cl) cl.textContent = formatClock(time);
     const al = $('actorLabel');
@@ -275,14 +334,13 @@
   }
 
   function getStats() {
+    const totalGems = typeof TetJourney !== 'undefined' ? TetJourney.totalStars(save.rooms) : 0;
     let completedCount = 0;
-    let totalGems = 0;
     let bestAnyTime = 0;
     for (let i = 0; i < TetLevels.rooms.length; i++) {
       const r = save.rooms[i];
       if (r && r.done) {
         completedCount++;
-        totalGems += r.gems || 0;
         if (r.time > 0 && (bestAnyTime === 0 || r.time < bestAnyTime)) bestAnyTime = r.time;
       }
     }
@@ -399,10 +457,9 @@
         }
       }
 
-      // Collect matching gems
+      // Either player can collect a shared star.
       for (const g of room.gems) {
         if (g.taken) continue;
-        if (g.kind !== p.element) continue;
         const cx = p.x + p.w / 2;
         const cy = p.y + p.h / 2;
         if (Math.hypot(cx - g.x, cy - g.y) < 30) {
@@ -445,9 +502,11 @@
     // Win check
     if (players.every(p => p.done)) {
       const prev = save.rooms[roomIndex] || { done: false, gems: 0, time: 0 };
+      const prevStars = TetJourney.roomStars(prev);
       save.rooms[roomIndex] = {
         done: true,
         gems: Math.max(prev.gems || 0, gemCount),
+        stars: Math.max(prevStars, TetJourney.starRating(gemCount)),
         time: prev.time > 0 ? Math.min(prev.time, time) : time
       };
       if (coop) save.coopCleared = true;
@@ -465,7 +524,7 @@
         mode = 'allclear';
         showOverlay(
           'Đại thắng năm Dê 2027!',
-          `Bạn đã hoàn thành toàn bộ 20 màn trong ${formatClock(time)} · Thu thập ${gemCount}/${room.gems.length} kim cương.`,
+          `Màn cuối · ${TetJourney.starRating(gemCount)}/3 sao · Chữ nhận được: ${TetJourney.reward(roomIndex)}. Lời chúc: ${TetJourney.collected(save.rooms)}`,
           true,
           'Chơi lại từ đầu'
         );
@@ -473,7 +532,7 @@
         mode = 'won';
         showOverlay(
           `Qua màn ${roomIndex + 1}: ${room.name}!`,
-          `Thời gian: ${formatClock(time)} · Kim cương: ${gemCount}/${room.gems.length}`,
+          `${'★'.repeat(gemCount)}${'☆'.repeat(3-gemCount)} · Nhận chữ ${TetJourney.reward(roomIndex)} · Thời gian ${formatClock(time)}`,
           true,
           `Sang màn ${roomIndex + 2}`
         );
@@ -726,19 +785,19 @@
       }
     }
 
-    // Gems
+    // Shared stars
     for (const g of L.gems) {
       if (g.taken) continue;
-      if(typeof TetScene!=='undefined'&&TetScene.gem(ctx,g.kind,g.x,g.y,elapsed))continue;
       const by = g.y + Math.sin(elapsed * 4 + g.x * 0.05) * 4;
-      ctx.fillStyle = g.kind === 'fire' ? '#ff5733' : '#38bdf8';
+      ctx.fillStyle = '#ffd477';
       ctx.strokeStyle = '#fff7e6';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(g.x, by - 11);
-      ctx.lineTo(g.x + 10, by);
-      ctx.lineTo(g.x, by + 11);
-      ctx.lineTo(g.x - 10, by);
+      for (let k=0;k<10;k++) {
+        const a=-Math.PI/2+k*Math.PI/5, r=k%2?5.5:12;
+        const x=g.x+Math.cos(a)*r, y=by+Math.sin(a)*r;
+        if(k===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
@@ -789,12 +848,21 @@
   }
 
   function openLevels() {
-    openPanel('Chọn thế giới & màn chơi', body => {
+    openPanel('Chọn vùng hành trình & màn chơi', body => {
+      const summary = document.createElement('p');
+      summary.textContent = `Tổng sao: ${TetJourney.totalStars(save.rooms)}/60 ★ · Lời chúc: ${TetJourney.collectedGreeting(save.rooms)}`;
+      body.appendChild(summary);
       TetLevels.worlds.forEach((wName, w) => {
+        const wStars = TetJourney.worldStars(save.rooms, w);
+        const wSeal = TetJourney.worlds[w].seal;
+        const wDone = TetJourney.worldDone(save.rooms, w);
         const h = document.createElement('h3');
         h.className = 'world-title';
-        h.textContent = `Thế giới ${w + 1}: ${wName}`;
+        h.textContent = `Vùng ${w + 1}: ${wName} · ${wStars}/12 ★ ${wDone ? '· ✓ ' + wSeal : ''}`;
         body.appendChild(h);
+        const story = document.createElement('p');
+        story.textContent = TetJourney.worlds[w].story;
+        body.appendChild(story);
         const grid = document.createElement('div');
         grid.className = 'world-list';
         for (let j = 0; j < 4; j++) {
@@ -803,7 +871,8 @@
           const unlocked = idx <= save.unlocked || Boolean(info && info.done);
           const btn = document.createElement('button');
           btn.disabled = !unlocked;
-          btn.textContent = `${idx + 1}. ${TetLevels.rooms[idx][0]}${info && info.done ? ' ✓' : ''}`;
+          const stars = TetJourney.roomStars(info);
+          btn.textContent = `${idx + 1}. ${TetLevels.rooms[idx][0]} ${info?.done ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : ''}`;
           btn.onclick = () => {
             $('panelDialog').close();
             loadRoom(idx, true);
@@ -815,11 +884,63 @@
     });
   }
 
+  function openCollection() {
+    openPanel('Bộ sưu tập & Phần thưởng 2027', body => {
+      const totalS = TetJourney.totalStars(save.rooms);
+      const seals = TetJourney.earnedSeals(save.rooms);
+      const milestones = TetJourney.unlockedMilestones(save.rooms);
+
+      const s1 = document.createElement('div');
+      s1.className = 'collection-section';
+      s1.innerHTML = `<h3>16 Ký Tự HAPPY NEW YEAR 2027 (${TetJourney.collectedCount(save.rooms)}/16)</h3>`;
+      const board = document.createElement('div');
+      board.className = 'char-board';
+      TetJourney.greetingChars.forEach((ch, idx) => {
+        const tile = document.createElement('span');
+        const ok = Boolean(save.rooms[idx] && save.rooms[idx].done);
+        tile.className = 'char-tile' + (ok ? ' is-unlocked' : '');
+        tile.textContent = ok ? ch : '·';
+        tile.title = `Màn ${idx + 1}: ${ok ? 'Đã mở ký tự ' + ch : 'Chưa mở khóa'}`;
+        board.appendChild(tile);
+      });
+      s1.appendChild(board);
+      body.appendChild(s1);
+
+      const s2 = document.createElement('div');
+      s2.className = 'collection-section';
+      s2.innerHTML = `<h3>5 Ấn Khai Xuân (${seals.filter(x => x.unlocked).length}/5)</h3>`;
+      const sGrid = document.createElement('div');
+      sGrid.className = 'seal-grid';
+      seals.forEach(s => {
+        const card = document.createElement('div');
+        card.className = 'seal-card' + (s.unlocked ? ' is-unlocked' : '');
+        card.innerHTML = `<strong>${s.unlocked ? '★ ' : '○ '}${s.name}</strong><span>${s.worldName}</span>`;
+        sGrid.appendChild(card);
+      });
+      s2.appendChild(sGrid);
+      body.appendChild(s2);
+
+      const s3 = document.createElement('div');
+      s3.className = 'collection-section';
+      s3.innerHTML = `<h3>Mốc Mở Khóa Phụ Kiện (${totalS}/60 ★)</h3>`;
+      const mList = document.createElement('div');
+      mList.className = 'milestone-list';
+      milestones.forEach(m => {
+        const row = document.createElement('div');
+        row.className = 'milestone-row' + (m.unlocked ? ' is-unlocked' : '');
+        row.innerHTML = `<div><strong>${m.name}</strong><br><small>${m.reward}</small></div><span class="milestone-badge">${m.unlocked ? 'Đã mở' : `${totalS}/${m.stars} ★`}</span>`;
+        mList.appendChild(row);
+      });
+      s3.appendChild(mList);
+      body.appendChild(s3);
+    });
+  }
+
   function openAchievements() {
     const stats = getStats();
     openPanel('Thành tích', body => {
       const sum = document.createElement('p');
-      sum.textContent = `Đã hoàn thành: ${stats.completedCount}/20 màn · Tổng kim cương: ${stats.totalGems}`;
+      sum.textContent = `Đã hoàn thành: ${stats.completedCount}/20 màn · Tổng sao: ${stats.totalGems}`;
       body.appendChild(sum);
       for (const a of ACHIEVEMENTS) {
         const done = a.check(stats);
@@ -900,7 +1021,8 @@
   }
 
   function wireUI() {
-    if ($('headerLobby')) $('headerLobby').onclick = pauseGame;
+    if ($('headerLobby')) $('headerLobby').onclick = openLobby;
+    if ($('headerStudioLink')) $('headerStudioLink').onclick = e => { e.preventDefault(); openStudio(); };
     if ($('studioButton')) $('studioButton').onclick = openStudio;
     if ($('exitButton')) $('exitButton').onclick = () => {
       try { sessionStorage.removeItem(SESSION_KEY); } catch {}
@@ -908,13 +1030,13 @@
       location.href = 'index.html';
     };
     if ($('levelsButton')) $('levelsButton').onclick = openLevels;
+    if ($('collectionButton')) $('collectionButton').onclick = openCollection;
+    if ($('collectionQuickBtn')) $('collectionQuickBtn').onclick = openCollection;
     if ($('achButton')) $('achButton').onclick = openAchievements;
     if ($('settingsButton')) $('settingsButton').onclick = openSettings;
     if ($('closePanel')) $('closePanel').onclick = () => { keyRebind = null; $('panelDialog').close(); };
     if ($('panelDialog')) $('panelDialog').addEventListener('close', () => { keyRebind = null; });
-    if ($('menuButton')) $('menuButton').onclick = () => {
-      if (mode === 'playing') pauseGame();
-    };
+    if ($('menuButton')) $('menuButton').onclick = openLobby;
     if ($('pauseButton')) $('pauseButton').onclick = () => {
       if (mode === 'playing') pauseGame();
       else if (mode === 'paused') resumeGame();
@@ -929,7 +1051,9 @@
       syncHud();
     };
     if ($('continueButton')) $('continueButton').onclick = () => {
-      if (mode === 'paused') {
+      if (mode === 'menu') {
+        loadRoom(Math.min(save.unlocked, TetLevels.rooms.length - 1), true);
+      } else if (mode === 'paused') {
         resumeGame();
       } else if (mode === 'lost') {
         loadRoom(roomIndex, true);
@@ -1031,7 +1155,17 @@
       const params = new URLSearchParams(location.search);
       if (params.get('resume') === '1' && restoreSession()) {}
       else if (params.get('start') === '1') loadRoom(Math.min(save.unlocked, TetLevels.rooms.length - 1), true);
-      else { location.replace('studio.html?return=game&mode=start'); return; }
+      else {
+        loadRoom(Math.min(save.unlocked, TetLevels.rooms.length - 1), false);
+        mode = 'menu';
+        const nextNum = Math.min(save.unlocked, TetLevels.rooms.length - 1) + 1;
+        showOverlay(
+          'Lửa Nước Đại Náo Năm Dê',
+          'Hai bạn cùng vượt 20 thử thách Tết, gom 60 sao, mở 5 Ấn Khai Xuân và ghép trọn lời chúc HAPPY NEW YEAR 2027.',
+          true,
+          save.unlocked > 0 ? `Tiếp tục màn ${nextNum}` : 'Bắt đầu hành trình'
+        );
+      }
     } else loadRoom(0, false);
     requestAnimationFrame(frame);
   }

@@ -50,6 +50,8 @@ body .studio-toolbar {
   box-shadow:0 10px 24px #080e2060;
 }
 body .studio-toolbar strong {color:var(--studio-gold);font-size:1.15rem}
+body .studio-toolbar .studio-milestone-bar,
+body .studio-toolbar .studio-home-link {color:var(--studio-gold)!important}
 body .studio-toolbar button {border:1px solid #526082!important}
 body .studio-toolbar button[aria-pressed="true"] {
   border-color:var(--studio-gold)!important;

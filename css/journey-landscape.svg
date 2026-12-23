@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 570" role="img" aria-label="Minh họa cổng làng, núi Dê và đèn lồng mùa xuân">
+<defs>
+ <linearGradient id="sky" x2=".2" y2="1"><stop stop-color="#19243e"/><stop offset="1" stop-color="#514059"/></linearGradient>
+ <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffe4a0"/><stop offset="1" stop-color="#e8a64f"/></linearGradient>
+ <pattern id="dots" width="23" height="23" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="#e8ba73" opacity=".24"/></pattern>
+ <g id="lantern"><path d="M0-30v12" stroke="#d9a75b" stroke-width="2"/><rect x="-9" y="-19" width="18" height="5" rx="2" fill="#e4b264"/><ellipse rx="17" ry="16" fill="#cb483e" stroke="#f3b35b" stroke-width="2"/><path d="M0-15Q-14 0 0 15M0-15Q14 0 0 15M0-15v30" fill="none" stroke="#f09a54" stroke-width="1.5"/><path d="M-8 16h16M0 17v12" stroke="#edb75f" stroke-width="3"/></g>
+ <g id="flower"><path d="M0-5C-14-21-21-5-8 1C-22 9-10 21 0 9C8 22 22 9 9 1C23-7 10-21 0-5Z" fill="#f4c465"/><circle r="3" fill="#b66638"/></g>
+ <g id="gate"><path d="M-112 0h224v-12h-224z" fill="#ac7046"/><path d="M-92-12v-115h14v115m156 0v-115h14v115" fill="#a93937" stroke="#e5a657" stroke-width="3"/><path d="M-53-12v-88h10v88m86 0v-88h10v88" fill="#a93937"/><path d="M-115-125Q-86-124-69-145L69-145Q90-124 115-125L102-111h-204z" fill="#b94238" stroke="#efb55d" stroke-width="3"/><path d="M-76-147Q-48-151-33-169h66q16 18 43 22l-12 9H-64z" fill="#d55342" stroke="#efb55d" stroke-width="3"/><path d="M-65-108H65v19H-65z" fill="#e0a34d"/><path d="M-43-98h86" stroke="#9b4037" stroke-width="4" stroke-dasharray="5 4"/></g>
+</defs>
+<rect width="760" height="570" rx="30" fill="url(#sky)"/><rect width="760" height="570" rx="30" fill="url(#dots)"/>
+<circle cx="475" cy="155" r="94" fill="url(#sun)"/><circle cx="475" cy="155" r="105" fill="none" stroke="#f4c77d" opacity=".5"/>
+<path d="M0 290L75 205l53 39 90-132 89 125 57-56 78 98 92-89 74 74 78-117 74 100v190H0z" fill="#534762" stroke="#80637a" stroke-width="3"/>
+<path d="M0 331l99-66 59 33 75-91 73 80 68-45 94 81 87-87 74 52 70-65 61 79v136H0z" fill="#34465b"/>
+<path d="M0 377Q100 320 208 362T415 347T620 349T760 330v240H0z" fill="#256568"/>
+<path d="M0 435Q122 360 240 410t231-2 289-22v184H0z" fill="#184e57"/>
+<path d="M310 570Q260 505 355 469T460 395L495 391Q520 427 405 485T400 570z" fill="#c68a4c"/>
+<path d="M335 570Q284 510 379 475T476 397" fill="none" stroke="#f2bd71" stroke-width="3" stroke-dasharray="7 9"/>
+<g transform="translate(384 437) scale(1.15)"><use href="#gate"/></g>
+<g transform="translate(110 389) scale(.55)"><use href="#gate"/></g>
+<g transform="translate(640 370) scale(.42)"><use href="#gate"/></g>
+<g fill="#183f48"><path d="M0 470q39-40 85-13l31 113H0zM760 429q-56-30-90 13l-26 128h116z"/></g>
+<g stroke="#8b6043" stroke-width="8" fill="none" stroke-linecap="round"><path d="M0 488q36-92 115-126M22 436l-3-63m38 31 49-17M760 475q-43-88-112-119m84 76 4-68m-40 32-43-10"/></g>
+<g><use href="#flower" x="18" y="371"/><use href="#flower" x="48" y="405"/><use href="#flower" x="82" y="379"/><use href="#flower" x="111" y="359"/><use href="#flower" x="105" y="390"/><use href="#flower" x="738" y="362"/><use href="#flower" x="701" y="395"/><use href="#flower" x="648" y="355"/><use href="#flower" x="655" y="387"/></g>
+<path d="M0 33Q135 100 265 37M568 32q98 62 192 14" fill="none" stroke="#d2a260" stroke-width="2"/>
+<use href="#lantern" x="45" y="57"/><use href="#lantern" x="112" y="74"/><use href="#lantern" x="193" y="67"/><use href="#lantern" x="635" y="62"/><use href="#lantern" x="716" y="66"/>
+<g fill="#ffdb88"><circle cx="288" cy="56" r="2"/><circle cx="343" cy="91" r="2"/><circle cx="575" cy="83" r="2"/><circle cx="61" cy="156" r="2"/><circle cx="674" cy="140" r="2"/></g>
+<g transform="translate(313 508)"><ellipse cy="24" rx="20" ry="5" fill="#183c46"/><path d="M-10 6h20l5 17h-30z" fill="#c94b3d"/><circle cy="-4" r="13" fill="#f4bc87"/><path d="M-13-9q-2-10 8-16l2 6 7-12 7 11 3 10z" fill="#f16c38"/><path d="M-5-3h1m8 0h1" stroke="#462a33" stroke-width="3" stroke-linecap="round"/></g>
+<g transform="translate(352 511)"><ellipse cy="24" rx="20" ry="5" fill="#183c46"/><path d="M-10 6h20l5 17h-30z" fill="#279b9d"/><circle cy="-4" r="13" fill="#f4bc87"/><path d="M-13-9q0-13 13-20 14 13 13 20z" fill="#48c8c8"/><path d="M-5-3h1m8 0h1" stroke="#462a33" stroke-width="3" stroke-linecap="round"/></g>
+</svg>

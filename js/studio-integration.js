@@ -117,27 +117,36 @@
   function imageFrom(src) {
     return new Promise((resolve,reject) => { const img = new Image(); img.onload=()=>resolve(img); img.onerror=reject; img.src=src; });
   }
+  const SAFE_IMG_DATA = /^data:image\/(png|jpeg|webp);base64,/i;
   async function restore(element) {
     reset(element);
     const raw = localStorage.getItem('tet-puzzle-' + element);
     if (raw) {
       const data = JSON.parse(raw);
-      const gender = data.config.gender || (element === 'fire' ? 'male' : 'female');
-      const hairStyle = savedHair(gender, data.config.hairStyle);
-      Object.assign(state, data.config, {element, gender, hairStyle});
+      const cfg = data && typeof data.config === 'object' && data.config ? data.config : {};
+      const gender = cfg.gender || (element === 'fire' ? 'male' : 'female');
+      const hairStyle = savedHair(gender, cfg.hairStyle);
+      const safeHands = structuredClone(defaults.hands);
+      if (cfg.hands && typeof cfg.hands === 'object') {
+        for (const h of ['left', 'right']) {
+          if (cfg.hands[h] && typeof cfg.hands[h] === 'object') Object.assign(safeHands[h], cfg.hands[h]);
+        }
+      }
+      const safeAcc = defaults.acc ? { ...defaults.acc, ...(cfg.acc && typeof cfg.acc === 'object' ? cfg.acc : {}) } : cfg.acc;
+      Object.assign(state, cfg, {element, gender, hairStyle, hands: safeHands, ...(safeAcc ? { acc: safeAcc } : {})});
       // Old saves have no offsets; malformed ones fall back to safe defaults per part.
       if (typeof TetOffsets !== 'undefined') TetOffsets.normalize(state);
-      if (data.face) {
+      if (typeof data.face === 'string' && SAFE_IMG_DATA.test(data.face)) {
         let face = data.face;
         if (face.startsWith('data:image/jpeg')) {
           const blob = await (await fetch(face)).blob();
           const result = await TetFace.prepare(blob);
-          if (result.dataUrl) face = result.dataUrl;
+          if (result.dataUrl && SAFE_IMG_DATA.test(result.dataUrl)) face = result.dataUrl;
         }
         faceImg = await imageFrom(face); faceLoaded = true;
         const preview = document.getElementById('faceCutPreview'); preview.src = face; preview.hidden = false;
       }
-      for (const hand of ['left','right']) if (data.props?.[hand]) {
+      for (const hand of ['left','right']) if (typeof data.props?.[hand] === 'string' && SAFE_IMG_DATA.test(data.props[hand])) {
         const c = appliedCanvases[hand]; c.getContext('2d').drawImage(await imageFrom(data.props[hand]),0,0,c.width,c.height);
       }
     }
@@ -196,7 +205,27 @@
   const note = document.createElement('p');
   note.style.cssText = 'width:100%;margin:4px 0';
   note.textContent = 'Chọn hệ Lửa hoặc Nước để chỉnh từng nhân vật. Ảnh mặt được xử lý trên thiết bị và lưu trong trình duyệt khi bạn lưu.';
-  bar.append(note,status);
+  const milestoneBar = document.createElement('p');
+  milestoneBar.className = 'studio-milestone-bar';
+  milestoneBar.style.cssText = 'width:100%;margin:2px 0;font-size:.86rem;font-weight:700;color:#7c2d12';
+  try {
+    const rawSave = localStorage.getItem('tet-puzzle-save-v1');
+    const parsedSave = rawSave ? JSON.parse(rawSave) : null;
+    const rooms = parsedSave && parsedSave.rooms ? parsedSave.rooms : {};
+    let totalStars = 0;
+    for (let i = 0; i < 20; i++) {
+      const r = rooms[i];
+      if (r && r.done) totalStars += Math.max(0, Math.min(3, Math.floor(Number(r.stars != null ? r.stars : r.gems) || 0)));
+    }
+    const tiers = [20, 40, 60].map(t => `${t}★ ${totalStars >= t ? '✓' : '○'}`).join(' · ');
+    milestoneBar.textContent = `Tiến trình sao game: ${totalStars}/60 ★ · Mốc mở khóa phụ kiện: ${tiers}`;
+  } catch {}
+  const homeLink = document.createElement('a');
+  homeLink.className = 'studio-home-link';
+  homeLink.href = 'index.html';
+  homeLink.textContent = '← Trang sự kiện';
+  homeLink.style.cssText = 'color:#991b1b;font-weight:800;text-decoration:underline;margin-left:auto';
+  bar.append(homeLink, milestoneBar, note, status);
   document.body.prepend(bar);
   syncGender();
   window.addEventListener('load', async () => {

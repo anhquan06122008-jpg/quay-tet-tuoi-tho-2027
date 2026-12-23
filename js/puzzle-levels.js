@@ -31,7 +31,11 @@
       hazards:hazards.map(([x,w,kind])=>({x:x*32,y:564,w:w*32,h:12,kind})),
       switches:switches.map(([x,y,kind],i)=>({x:x*32+16,y:y*32,kind,element:i?'water':'fire',on:false})),
       lift:{x:lift[0]*32,top:lift[1]*32,bottom:lift[2]*32,y:lift[2]*32,w:64,h:12,dx:0,dy:0},
-      gems:ledges.map(([x,y,w],i)=>({x:(x+w/2)*32,y:y*32-22,kind:i%2?'water':'fire',taken:false})),
+      // Shared stars sit on three separated platforms along the route.
+      gems:[0,Math.floor((ledges.length-1)/2),ledges.length-1].map(i=>{
+        const [x,y,w]=ledges[i];
+        return {x:(x+w/2)*32,y:y*32-22,kind:'star',taken:false};
+      }),
       gate:{x:1088,y:0,w:16,h:576},exits:{fire:1160,water:1230}};
   }
   root.TetLevels={worlds,rooms,build};
