@@ -113,8 +113,8 @@
         </div>
 
         <div class="tm-field">
-          <label for="modelUrl">URL mô hình (Cloud hoặc <code>./my_model/</code>)</label>
-          <input id="modelUrl" type="text" placeholder="https://teachablemachine.withgoogle.com/models/…/">
+          <label for="modelUrl">URL mô hình (đã cài sẵn mô hình Pose 6 lớp)</label>
+          <input id="modelUrl" type="text" value="https://teachablemachine.withgoogle.com/models/efUmmm5Rj/" placeholder="https://teachablemachine.withgoogle.com/models/…/ hoặc ./my_model/">
         </div>
 
         <div class="tm-field">
@@ -133,7 +133,7 @@
         </div>
 
         <div id="cam" class="tm-cam-box"></div>
-        <p id="aiStatus" class="tm-status" role="status">Chưa kết nối mô hình. Dán URL hoặc chọn tệp rồi bấm Bật Webcam AI.</p>
+        <p id="aiStatus" class="tm-status" role="status">Đã nạp sẵn mô hình Pose 6 lớp (Nen_Trong, Trai, Phai, Nhay_Thang, Nhay_Trai, Nhay_Phai). Bấm Bật Webcam AI để chơi ngay!</p>
         <div class="tm-readout">
           <strong id="prediction">Chưa nhận diện</strong>
           <progress id="confidence" max="100" value="0"></progress>
@@ -141,12 +141,13 @@
         <div id="tmClassBars" class="tm-class-bars" aria-live="polite"></div>
 
         <details class="tm-guide">
-          <summary>Hướng dẫn huấn luyện 4 lớp trên Teachable Machine</summary>
+          <summary>6 lớp tư thế đã huấn luyện sẵn trong mô hình</summary>
           <ol>
-            <li>Vào <strong>teachablemachine.withgoogle.com</strong> → chọn <strong>Pose Project</strong> (khuyên dùng) hoặc <strong>Image Project</strong>.</li>
-            <li>Tạo 4 lớp đúng tên: <code>Nen_Trong</code> (đứng yên), <code>Trai</code> (giơ tay trái), <code>Phai</code> (giơ tay phải), <code>Nhay</code> (giơ 2 tay cao).</li>
-            <li>Bấm <strong>Train Model</strong> → <strong>Export Model</strong> → <strong>TensorFlow.js</strong> → chọn <strong>Upload my model</strong> (copy link) hoặc <strong>Download</strong> 3 tệp.</li>
-            <li>Dán link vào ô trên và bấm <strong>Bật Webcam AI</strong>. Đang đi Trái/Phải rồi Nhảy trong 0,4 giây sẽ tự nhảy chéo qua hố!</li>
+            <li><code>Nen_Trong</code> — Đứng yên chờ lệnh.</li>
+            <li><code>Trai</code> / <code>Phai</code> — Di chuyển sang trái hoặc phải.</li>
+            <li><code>Nhay_Thang</code> — Nhảy thẳng đứng.</li>
+            <li><code>Nhay_Trai</code> / <code>Nhay_Phai</code> — Nhảy chéo sang trái hoặc sang phải vượt hố bẫy!</li>
+            <li>Có thể dùng link Cloud cài sẵn (<code>efUmmm5Rj</code>) hoặc nhập <code>./my_model/</code> để chạy mô hình cục bộ đã lưu trong dự án.</li>
           </ol>
         </details>
       </aside>

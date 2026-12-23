@@ -368,11 +368,11 @@
     const k = save.keys;
     const jump = jumpJustPressed || touchHeld.jump;
     jumpJustPressed = false;
-    // Diagonal inertia jump when using Teachable Machine Pose (0.4s window)
+    // Direct directional jumps (Nhay_Trai -> 'wa', Nhay_Phai -> 'wd') + 0.4s inertia fallback for Nhay_Thang ('w')
     const poseJumpInertia = poseCommand === 'w' && (elapsed - lastPoseDirTime) <= 0.4 ? lastPoseDir : 0;
     return {
-      left: pressed.has(k.left) || pressed.has('ArrowLeft') || touchHeld.left || poseCommand === 'a' || poseJumpInertia === -1,
-      right: pressed.has(k.right) || pressed.has('ArrowRight') || touchHeld.right || poseCommand === 'd' || poseJumpInertia === 1,
+      left: pressed.has(k.left) || pressed.has('ArrowLeft') || touchHeld.left || poseCommand === 'a' || poseCommand === 'wa' || poseJumpInertia === -1,
+      right: pressed.has(k.right) || pressed.has('ArrowRight') || touchHeld.right || poseCommand === 'd' || poseCommand === 'wd' || poseJumpInertia === 1,
       down: pressed.has(k.down) || pressed.has('ArrowDown') || touchHeld.down || poseCommand === 's',
       jump
     };
@@ -1069,9 +1069,11 @@
     window.addEventListener('tet-pose', e => {
       if (mode !== 'playing') return;
       const cmd = e.detail || '';
-      if (cmd === 'a') { lastPoseDir = -1; lastPoseDirTime = elapsed; }
-      else if (cmd === 'd') { lastPoseDir = 1; lastPoseDirTime = elapsed; }
-      if (cmd === 'w' && poseCommand !== 'w') jumpJustPressed = true;
+      if (cmd === 'a' || cmd === 'wa') { lastPoseDir = -1; lastPoseDirTime = elapsed; }
+      else if (cmd === 'd' || cmd === 'wd') { lastPoseDir = 1; lastPoseDirTime = elapsed; }
+      const isJump = cmd === 'w' || cmd === 'wa' || cmd === 'wd';
+      const wasJump = poseCommand === 'w' || poseCommand === 'wa' || poseCommand === 'wd';
+      if (isJump && !wasJump) jumpJustPressed = true;
       poseCommand = cmd;
     });
   }

@@ -150,13 +150,20 @@ stWater.players[0].y = stWater.room.floor - stWater.players[0].h;
 g.stepSimulation(1 / 60);
 assert.equal(g.getState().mode, 'lost', 'Water stepping into fire pool triggers loss');
 
-// 4. Teachable Machine pose event moves the single active player
+// 4. Teachable Machine pose event moves & directional-jumps the single active player
 g.loadRoom(0, true);
 const pxBeforePose = g.getState().players[0].x;
 windowObj.dispatchEvent({ type: 'tet-pose', detail: 'd' });
 for (let i = 0; i < 12; i++) g.stepSimulation(1 / 60);
 windowObj.dispatchEvent({ type: 'tet-pose', detail: '' });
 assert.ok(g.getState().players[0].x > pxBeforePose + 15, 'Teachable Machine pose "d" moves player right');
+
+const pxBeforeJumpRight = g.getState().players[0].x;
+const pyBeforeJumpRight = g.getState().players[0].y;
+windowObj.dispatchEvent({ type: 'tet-pose', detail: 'wd' });
+for (let i = 0; i < 6; i++) g.stepSimulation(1 / 60);
+windowObj.dispatchEvent({ type: 'tet-pose', detail: '' });
+assert.ok(g.getState().players[0].y < pyBeforeJumpRight && g.getState().players[0].x > pxBeforeJumpRight, 'Teachable Machine pose "wd" (Nhay_Phai) jumps right');
 
 // 5. Gate unlock + win flow + save persistence (single player)
 g.loadRoom(0, true);

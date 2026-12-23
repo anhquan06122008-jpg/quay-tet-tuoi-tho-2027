@@ -21,12 +21,14 @@
     return scripts.get(src);
   }
 
-  // Flexible Vietnamese & English class label mapping
+  // Flexible Vietnamese & English class label mapping (supports 6-class & 4-class models)
   const LABEL_MAP = {
     nen_trong: '', cho_luot: '', dung_yen: '', idle: '', background: '', none: '', cho: '',
     trai: 'a', di_trai: 'a', sang_trai: 'a', left: 'a',
     phai: 'd', di_phai: 'd', sang_phai: 'd', right: 'd',
-    nhay: 'w', nhay_len: 'w', len: 'w', jump: 'w', up: 'w',
+    nhay_trai: 'wa', nhay_qua_trai: 'wa', jump_left: 'wa',
+    nhay_phai: 'wd', nhay_qua_phai: 'wd', jump_right: 'wd',
+    nhay_thang: 'w', nhay_thang_dung: 'w', nhay: 'w', nhay_len: 'w', len: 'w', jump: 'w', up: 'w',
     cui: 's', xuong: 's', down: 's',
     doi_nguoi: 'tab'
   };
@@ -44,9 +46,11 @@
   function mapCommand(className) {
     const key = normalizeLabel(className);
     if (key in LABEL_MAP) return LABEL_MAP[key];
+    if ((key.includes('nhay') || key.includes('jump')) && (key.includes('trai') || key.includes('left'))) return 'wa';
+    if ((key.includes('nhay') || key.includes('jump')) && (key.includes('phai') || key.includes('right'))) return 'wd';
+    if (key.includes('nhay') || key.includes('jump')) return 'w';
     if (key.includes('trai') || key.includes('left')) return 'a';
     if (key.includes('phai') || key.includes('right')) return 'd';
-    if (key.includes('nhay') || key.includes('jump')) return 'w';
     if (key.includes('cui') || key.includes('down')) return 's';
     if (key.includes('doi')) return 'tab';
     return '';
@@ -224,13 +228,16 @@
     loop(g);
   }
 
-  // Restore saved URL
+  const DEFAULT_MODEL_URL = 'https://teachablemachine.withgoogle.com/models/efUmmm5Rj/';
+  // Restore saved URL or default to the pre-trained 6-class Pose model
   const urlInput = $('modelUrl');
   if (urlInput) {
     try {
       const savedUrl = localStorage.getItem(URL_STORAGE_KEY);
-      if (savedUrl) urlInput.value = savedUrl;
-    } catch {}
+      urlInput.value = savedUrl || urlInput.value.trim() || DEFAULT_MODEL_URL;
+    } catch {
+      if (!urlInput.value.trim()) urlInput.value = DEFAULT_MODEL_URL;
+    }
   }
 
   const threshSlider = $('tmThreshold');
