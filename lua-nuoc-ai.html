@@ -9,8 +9,8 @@
   <link rel="canonical" href="https://anhquan06122008-jpg.github.io/quay-tet-tuoi-tho-2027/lua-nuoc-ai.html">
   <link rel="icon" type="image/svg+xml" href="css/emblem.svg">
   <link rel="stylesheet" href="css/site.css">
-  <link rel="stylesheet" href="css/puzzle.css?v=5">
-  <link rel="stylesheet" href="css/mario-flow.css?v=1">
+  <link rel="stylesheet" href="css/puzzle.css?v=6">
+  <link rel="stylesheet" href="css/mario-flow.css?v=2">
 </head>
 <body class="puzzle-page">
   <!-- RETRO MARIO OPENING TRANSITION CURTAIN -->
@@ -203,8 +203,8 @@
   <!-- 1. FIRST-TIME 4-SECTION INTRO MODAL -->
   <div id="introModal" class="flow-modal" role="dialog" aria-modal="true" aria-labelledby="introModalTitle">
     <div class="flow-card">
-      <p style="margin:0;font-size:.8rem;font-weight:900;color:#0f766e;letter-spacing:.05em">QUẨY TẾT TUỔI THƠ 2027 · GIỚI THIỆU TRÒ CHƠI</p>
-      <h2 id="introModalTitle" style="margin:4px 0 0;color:#b91c1c;font-size:1.75rem">MARIO ĐẠI NÁO NĂM DÊ</h2>
+      <p style="margin:0;font-size:.8rem;font-weight:900;color:#5eead4;letter-spacing:.05em">QUẨY TẾT TUỔI THƠ 2027 · GIỚI THIỆU TRÒ CHƠI</p>
+      <h2 id="introModalTitle" style="margin:4px 0 0;color:#f5c542;font-size:1.75rem">MARIO ĐẠI NÁO NĂM DÊ</h2>
       <div class="intro-grid-4">
         <section class="intro-box">
           <h3>I. THÔNG TIN VỀ GAME</h3>
@@ -283,18 +283,18 @@
   <!-- 3. SETTINGS MODAL -->
   <div id="settingsModal" class="flow-modal" role="dialog" aria-modal="true" aria-labelledby="setTitle">
     <div class="flow-card" style="max-width:520px">
-      <h2 id="setTitle" style="margin:0 0 12px;color:#b91c1c">⚙️ CÀI ĐẶT TRÒ CHƠI</h2>
+      <h2 id="setTitle" style="margin:0 0 12px;color:#f5c542">⚙️ CÀI ĐẶT TRÒ CHƠI</h2>
       <div style="display:grid;gap:12px;font-size:.92rem">
         <label style="display:flex;justify-content:space-between;align-items:center;font-weight:700"><span>Nhạc nền lễ hội</span><input type="checkbox" id="setBgm" checked></label>
         <label style="display:flex;justify-content:space-between;align-items:center;font-weight:700"><span>Hiệu ứng âm thanh (SFX)</span><input type="checkbox" id="setSfx" checked></label>
-        <label style="display:grid;gap:4px;font-weight:700"><span>Âm lượng: <strong id="setVolVal">55%</strong></span><input type="range" id="setVol" min="0" max="100" value="55"></label>
-        <label style="display:flex;justify-content:space-between;align-items:center;font-weight:700"><span>Chất lượng hiệu ứng</span><select id="setFx" style="padding:6px 10px;border-radius:8px;border:1.5px solid #231915"><option value="high">Cao (Pháo hoa &amp; hạt đầy đủ)</option><option value="eco">Tiết kiệm (Máy cấu hình nhẹ)</option></select></label>
-        <div style="padding:10px 12px;background:#fffdf7;border:1px solid #e4d1ad;border-radius:10px;font-size:.82rem;color:#5c4b42">
-          Phiên bản game: <strong id="setVersion">v2027.2</strong>
+        <label style="display:grid;gap:4px;font-weight:700"><span>Âm lượng: <strong id="setVolVal" style="color:#f5c542">55%</strong></span><input type="range" id="setVol" min="0" max="100" value="55"></label>
+        <label style="display:flex;justify-content:space-between;align-items:center;font-weight:700"><span>Chất lượng hiệu ứng</span><select id="setFx" style="padding:6px 10px;border-radius:8px;border:1.5px solid #596792;background:#14192d;color:#fff7e6"><option value="high">Cao (Pháo hoa &amp; hạt đầy đủ)</option><option value="eco">Tiết kiệm (Máy cấu hình nhẹ)</option></select></label>
+        <div style="padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(245,197,66,0.35);border-radius:10px;font-size:.82rem;color:#cbd5e1">
+          Phiên bản game: <strong id="setVersion" style="color:#f5c542">v2027.2</strong>
         </div>
       </div>
       <div class="flow-actions">
-        <button type="button" id="settingsResetProgressBtn" class="flow-btn flow-btn-ghost" style="color:#b91c1c;border-color:#b91c1c">↺ Đặt lại về Màn 1</button>
+        <button type="button" id="settingsResetProgressBtn" class="flow-btn flow-btn-ghost" style="color:#fca5a5;border-color:#ef4444">↺ Đặt lại về Màn 1</button>
         <button type="button" id="settingsReviewGuideBtn" class="flow-btn flow-btn-ghost">📖 Xem lại hướng dẫn</button>
         <button type="button" id="closeSettingsBtn" class="flow-btn flow-btn-red">Lưu &amp; Đóng</button>
       </div>
@@ -340,8 +340,8 @@
       <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
         <img id="sumAvatar" class="flow-avatar" style="margin:0;width:64px;height:64px" src="playground/assets/images/goat_medallion.webp" alt="">
         <div>
-          <h2 id="sumTitle" style="margin:0;color:#b91c1c">BẢNG TỔNG KẾT HÀNH TRÌNH</h2>
-          <strong id="sumPlayerName" style="color:#5c4b42;font-size:.92rem"></strong>
+          <h2 id="sumTitle" style="margin:0;color:#f5c542">BẢNG TỔNG KẾT HÀNH TRÌNH</h2>
+          <strong id="sumPlayerName" style="color:#cbd5e1;font-size:.92rem"></strong>
         </div>
       </div>
       <div class="flow-kpi-row">
@@ -350,8 +350,8 @@
         <div class="flow-kpi"><small>Tổng thời gian</small><strong id="sumTime">00:00</strong></div>
         <div class="flow-kpi"><small>Số lần thất bại</small><strong id="sumFails">0</strong></div>
       </div>
-      <p id="sumCompareTaunt" style="margin:8px 0;padding:10px 14px;background:#fef3c7;border-left:4px solid #b45309;border-radius:8px;font-weight:700;color:#78350f"></p>
-      <p id="sumProgressNote" style="margin:0 0 10px;font-size:.84rem;color:#5c4b42"></p>
+      <p id="sumCompareTaunt" style="margin:8px 0;padding:10px 14px;background:rgba(245,197,66,0.14);border-left:4px solid #f5c542;border-radius:8px;font-weight:700;color:#fef08a"></p>
+      <p id="sumProgressNote" style="margin:0 0 10px;font-size:.84rem;color:#cbd5e1"></p>
       <div style="overflow-x:auto">
         <table class="flow-table">
           <thead><tr><th>Màn chơi</th><th>Trạng thái</th><th>Điểm</th><th>Sao</th><th>Thời gian</th></tr></thead>
@@ -405,7 +405,7 @@
   <script src="js/mario-levels.js?v=15"></script>
   <script src="js/puzzle-audio.js?v=5"></script>
   <script src="js/mario-flow.js?v=2"></script>
-  <script src="js/mario-game.js?v=17"></script>
+  <script src="js/mario-game.js?v=18"></script>
   <script src="js/tm-controller.js?v=10"></script>
 </body>
 </html>

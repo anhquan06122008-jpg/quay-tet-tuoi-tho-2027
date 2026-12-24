@@ -257,6 +257,7 @@
     charSprites = loadCharacterSprites();
 
     if (startPlaying) {
+      updateCountdownUI('');
       mode = 'playing';
       hideOverlay();
       Audio().init();
@@ -264,12 +265,15 @@
       Audio().setVolume(save.volume);
       Audio().update(true);
       Audio().play('level');
+    } else {
+      updateCountdownUI('');
     }
     syncHud();
   }
 
   function pauseGame() {
-    if (mode !== 'playing') return;
+    if (mode !== 'playing' && mode !== 'countdown') return;
+    updateCountdownUI('');
     mode = 'paused';
     pressed.clear();
     for (const k of Object.keys(touchHeld)) touchHeld[k] = false;
@@ -288,7 +292,8 @@
   }
 
   function openLobby() {
-    if (mode === 'playing') { pauseGame(); return; }
+    if (mode === 'playing' || mode === 'countdown') { pauseGame(); return; }
+    updateCountdownUI('');
     mode = 'menu';
     Audio().update(false);
     const nextNum = Math.min(save.unlocked, MarioLevels.definitions.length - 1) + 1;
@@ -617,12 +622,16 @@
 
     if (levelIndex + 1 >= MarioLevels.definitions.length) {
       mode = 'allclear';
-      showOverlay(
-        'XUÂN ĐINH MÙI 2027 – AN KHANG – ĐẠI CÁT!',
-        `Bạn đã kéo Cột Cờ Khai Xuân và hoàn thành trọn bộ 5 màn chơi · Thời gian ${formatClock(time)}`,
-        true,
-        'Chơi lại từ Màn 1'
-      );
+      if (typeof window !== 'undefined' && window.MarioFlow) {
+        hideOverlay();
+      } else {
+        showOverlay(
+          'XUÂN ĐINH MÙI 2027 – AN KHANG – ĐẠI CÁT!',
+          `Bạn đã kéo Cột Cờ Khai Xuân và hoàn thành trọn bộ 5 màn chơi · Thời gian ${formatClock(time)}`,
+          true,
+          'Chơi lại từ Màn 1'
+        );
+      }
     } else {
       mode = 'won';
       showOverlay(
@@ -1535,11 +1544,11 @@
       syncHud();
     };
     if ($('continueButton')) $('continueButton').onclick = () => {
-      if (mode === 'menu') loadLevel(Math.min(save.unlocked, MarioLevels.definitions.length - 1), true);
+      if (mode === 'menu') startCountdownLevel(Math.min(save.unlocked, MarioLevels.definitions.length - 1));
       else if (mode === 'paused') resumeGame();
-      else if (mode === 'lost') loadLevel(levelIndex, true);
-      else if (mode === 'won') loadLevel(levelIndex + 1, true);
-      else if (mode === 'allclear') loadLevel(0, true);
+      else if (mode === 'lost') startCountdownLevel(levelIndex);
+      else if (mode === 'won') startCountdownLevel(levelIndex + 1);
+      else if (mode === 'allclear') startCountdownLevel(0);
       syncHud();
     };
 
