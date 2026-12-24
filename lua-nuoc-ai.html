@@ -10,7 +10,7 @@
   <link rel="icon" type="image/svg+xml" href="css/emblem.svg">
   <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="css/puzzle.css?v=7">
-  <link rel="stylesheet" href="css/mario-flow.css?v=2">
+  <link rel="stylesheet" href="css/mario-flow.css?v=3">
 </head>
 <body class="puzzle-page">
   <!-- RETRO MARIO OPENING TRANSITION CURTAIN -->
@@ -104,6 +104,7 @@
 
               <button type="button" id="continueButton" class="primary">Chơi ngay · Màn 1</button>
               <div class="lobby-sub-links">
+                <button type="button" id="lobbyAiGuideBtn">🤖 Hướng dẫn AI 7 lớp</button>
                 <button type="button" id="lobbyReviewIntroBtn">📖 Xem lại giới thiệu</button>
                 <button type="button" id="levelsButton">🗺️ Chọn màn (1–5)</button>
                 <button type="button" id="collectionButton">🏅 Bộ sưu tập</button>
@@ -154,6 +155,7 @@
           <button type="button" id="aiTestModeBtn" aria-pressed="false" style="font-size:.76rem;padding:6px 8px">Kiểm tra tư thế</button>
           <button type="button" id="aiCalibrateBtn" style="font-size:.76rem;padding:6px 8px">Hiệu chỉnh</button>
           <button type="button" id="aiKeyboardModeBtn" style="font-size:.76rem;padding:6px 8px">Dùng phím</button>
+          <button type="button" id="aiGuideBtn" style="font-size:.76rem;padding:6px 8px;border-color:#f5c542;color:#fde68a">Hướng dẫn 7 lớp</button>
         </div>
         <p id="aiStatus" class="tm-status" role="status">Đã chuẩn hóa 7 lớp AI tách luồng (~10Hz giúp game mượt 60 FPS). Bấm Bật AI Webcam để chơi!</p>
         <div class="tm-readout">
@@ -255,6 +257,68 @@
       </div>
       <div class="flow-actions">
         <button type="button" id="introConfirmBtn" class="flow-btn flow-btn-red">ĐÃ HIỂU – BẮT ĐẦU KHÁM PHÁ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1B. PRE-GAME GOOGLE TEACHABLE MACHINE 7-CLASS GUIDE MODAL -->
+  <div id="aiGuideModal" class="flow-modal" role="dialog" aria-modal="true" aria-labelledby="aiGuideTitle">
+    <div class="flow-card ai-guide-card">
+      <p style="margin:0;font-size:.78rem;font-weight:900;color:#5eead4;letter-spacing:.06em">TRƯỚC KHI VÀO GAME · GOOGLE TEACHABLE MACHINE POSE AI</p>
+      <h2 id="aiGuideTitle" style="margin:4px 0 6px;color:#f5c542;font-size:clamp(1.3rem,2.6vw,1.72rem)">HƯỚNG DẪN CHƠI BẰNG AI WEBCAM (7 LỚP TƯ THẾ)</h2>
+      <p style="margin:0 0 12px;font-size:.88rem;color:#e2d9c8">Đứng cách webcam <strong>1,5 – 2m</strong> nơi đủ ánh sáng, để camera thấy rõ vai và hai tay. Thực hiện đúng <strong>7 tư thế</strong> sau để điều khiển Mario:</p>
+
+      <div class="ai-guide-grid">
+        <div class="ai-pose-card" style="--pose-accent:#94a3b8">
+          <span class="ai-pose-num">LỚP 1</span>
+          <strong>Đứng Yên</strong>
+          <p>Đứng thẳng tự nhiên, thả lỏng 2 tay xuôi theo thân.</p>
+          <small>→ Mario dừng di chuyển ngang</small>
+        </div>
+        <div class="ai-pose-card" style="--pose-accent:#38bdf8">
+          <span class="ai-pose-num">LỚP 2</span>
+          <strong>Phải</strong>
+          <p>Giơ tay phải hoặc nghiêng người sang phải rõ ràng.</p>
+          <small>→ Mario chạy liên tục sang phải</small>
+        </div>
+        <div class="ai-pose-card" style="--pose-accent:#fb923c">
+          <span class="ai-pose-num">LỚP 3</span>
+          <strong>Trái</strong>
+          <p>Giơ tay trái hoặc nghiêng người sang trái rõ ràng.</p>
+          <small>→ Mario chạy liên tục sang trái</small>
+        </div>
+        <div class="ai-pose-card" style="--pose-accent:#facc15">
+          <span class="ai-pose-num">LỚP 4</span>
+          <strong>Nhảy</strong>
+          <p>Giơ thẳng cả 2 tay lên cao qua đầu.</p>
+          <small>→ Nhảy thẳng 1 lần (chống nhảy lặp)</small>
+        </div>
+        <div class="ai-pose-card" style="--pose-accent:#4ade80">
+          <span class="ai-pose-num">LỚP 5</span>
+          <strong>Nhảy Phải</strong>
+          <p>Giơ 2 tay cao kết hợp nghiêng/chếch sang phải.</p>
+          <small>→ Nhảy vọt sang phải vượt hố/gai</small>
+        </div>
+        <div class="ai-pose-card" style="--pose-accent:#a78bfa">
+          <span class="ai-pose-num">LỚP 6</span>
+          <strong>Nhảy Trái</strong>
+          <p>Giơ 2 tay cao kết hợp nghiêng/chếch sang trái.</p>
+          <small>→ Nhảy vọt sang trái</small>
+        </div>
+        <div class="ai-pose-card ai-pose-wide" style="--pose-accent:#f43f5e">
+          <span class="ai-pose-num">LỚP 7 · XÁC NHẬN 1 GIÂY</span>
+          <strong>Chuyển màn / Chơi lại</strong>
+          <p>Khoanh 2 tay thành hình chữ <strong>X</strong> trước ngực và <strong>giữ đủ 1 giây</strong> (chỉ hoạt động ở màn hình Qua màn / Game Over / Tổng kết — <strong>bị khóa 100% khi đang chơi</strong> để không bấm nhầm).</p>
+        </div>
+      </div>
+
+      <div class="ai-guide-tips">
+        <span><strong>Mẹo nhanh:</strong> Bấm <code>Bật AI Webcam</code> ở khung bên phải → thử trước bằng nút <code>Kiểm tra tư thế</code>. Nếu không có camera, bạn luôn chơi được bằng bàn phím <code>A / D / W / Space</code> hoặc cảm ứng.</span>
+      </div>
+
+      <div class="flow-actions">
+        <button type="button" id="aiGuideStartCamBtn" class="flow-btn flow-btn-red">BẬT AI WEBCAM &amp; VÀO GAME</button>
+        <button type="button" id="aiGuideCloseBtn" class="flow-btn flow-btn-gold">ĐÃ HIỂU – VÀO SẢNH CHỜ</button>
       </div>
     </div>
   </div>
@@ -418,7 +482,7 @@
   <script src="js/tet-journey.js?v=6"></script>
   <script src="js/mario-levels.js?v=15"></script>
   <script src="js/puzzle-audio.js?v=5"></script>
-  <script src="js/mario-flow.js?v=2"></script>
+  <script src="js/mario-flow.js?v=3"></script>
   <script src="js/mario-game.js?v=20"></script>
   <script src="js/tm-controller.js?v=13"></script>
 </body>

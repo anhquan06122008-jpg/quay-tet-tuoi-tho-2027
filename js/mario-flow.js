@@ -5,6 +5,7 @@
   'use strict';
 
   const INTRO_SEEN_KEY = 'tet-mario-intro-seen-v1';
+  const AI_GUIDE_SEEN_KEY = 'tet-mario-aiguide-seen-v1';
   const HISTORY_KEY = 'tet-mario-personal-history-v1';
   const SETTINGS_KEY = 'tet-mario-flow-settings-v1';
   const GAME_VERSION = 'v2027.2 · FPTU HCM Edition';
@@ -173,13 +174,13 @@
   }
 
   function openModal(id) {
-    for (const mid of ['introModal', 'recordsModal', 'settingsModal', 'gameOverModal', 'quitConfirmModal', 'summaryModal', 'victoryModal']) {
+    for (const mid of ['introModal', 'aiGuideModal', 'recordsModal', 'settingsModal', 'gameOverModal', 'quitConfirmModal', 'summaryModal', 'victoryModal']) {
       const el = $(mid);
       if (el) el.classList.toggle('is-open', mid === id);
     }
   }
   function closeAllModals() {
-    for (const mid of ['introModal', 'recordsModal', 'settingsModal', 'gameOverModal', 'quitConfirmModal', 'summaryModal', 'victoryModal']) {
+    for (const mid of ['introModal', 'aiGuideModal', 'recordsModal', 'settingsModal', 'gameOverModal', 'quitConfirmModal', 'summaryModal', 'victoryModal']) {
       const el = $(mid);
       if (el) el.classList.remove('is-open');
     }
@@ -400,6 +401,7 @@
       openModal('gameOverModal');
     },
     openIntro() { openModal('introModal'); },
+    openAiGuide() { openModal('aiGuideModal'); },
     openRecords() { openModal('recordsModal'); loadRecordsModal(); },
     openSettings() {
       $('setBgm').checked = flowSettings.bgm;
@@ -447,25 +449,54 @@
     const params = new URLSearchParams(location.search);
     const startingDirectly = params.get('start') === '1' || params.get('resume') === '1';
 
-    // 2. First-time 4-section Intro Modal (only on first visit when entering Lobby)
+    // 2. First-time 4-section Intro Modal -> then 7-Class AI Webcam Guide Modal before entering game
+    let aiGuideSeen = false;
+    try { aiGuideSeen = Boolean(sessionStorage.getItem(AI_GUIDE_SEEN_KEY)); } catch {}
     if (!startingDirectly && !localStorage.getItem(INTRO_SEEN_KEY)) {
       openModal('introModal');
+    } else if (!startingDirectly && !aiGuideSeen) {
+      openModal('aiGuideModal');
     }
 
-    // Intro close button -> reveals 3-Choice Lobby (does NOT auto-start Level 1)
+    // Intro close button -> opens 7-Class AI Guide if not seen this session, else reveals Lobby
     if ($('introConfirmBtn')) {
       $('introConfirmBtn').onclick = () => {
         try { localStorage.setItem(INTRO_SEEN_KEY, '1'); } catch {}
-        closeAllModals();
-        if (window.TetMarioGame) window.TetMarioGame.openLobby();
+        let seen = false;
+        try { seen = Boolean(sessionStorage.getItem(AI_GUIDE_SEEN_KEY)); } catch {}
+        if (!seen && $('aiGuideModal')) {
+          openModal('aiGuideModal');
+        } else {
+          closeAllModals();
+          if (window.TetMarioGame) window.TetMarioGame.openLobby();
+        }
       };
     }
 
-    // 3-Choice Lobby buttons
+    // 7-Class AI Guide buttons
+    const dismissAiGuide = () => {
+      try { sessionStorage.setItem(AI_GUIDE_SEEN_KEY, '1'); } catch {}
+      closeAllModals();
+      if (window.TetMarioGame && window.TetMarioGame.getState().mode === 'menu') {
+        window.TetMarioGame.openLobby();
+      }
+    };
+    if ($('aiGuideCloseBtn')) $('aiGuideCloseBtn').onclick = dismissAiGuide;
+    if ($('aiGuideStartCamBtn')) {
+      $('aiGuideStartCamBtn').onclick = () => {
+        dismissAiGuide();
+        const camBtn = $('cameraStart');
+        if (camBtn && !camBtn.disabled) camBtn.click();
+      };
+    }
+
+    // 3-Choice Lobby & AI sidebar guide buttons
     if ($('lobbyStudioBtn')) $('lobbyStudioBtn').onclick = () => { location.href = 'studio.html?fresh=1'; };
     if ($('lobbyRecordsBtn')) $('lobbyRecordsBtn').onclick = () => api.openRecords();
     if ($('lobbySettingsBtn')) $('lobbySettingsBtn').onclick = () => api.openSettings();
     if ($('lobbyReviewIntroBtn')) $('lobbyReviewIntroBtn').onclick = () => api.openIntro();
+    if ($('lobbyAiGuideBtn')) $('lobbyAiGuideBtn').onclick = () => api.openAiGuide();
+    if ($('aiGuideBtn')) $('aiGuideBtn').onclick = () => api.openAiGuide();
 
     // Records modal tabs & close
     if ($('closeRecordsBtn')) $('closeRecordsBtn').onclick = () => closeAllModals();

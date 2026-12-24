@@ -377,8 +377,72 @@
   border: 1.5px solid #fca5a5 !important;
 }
 
+/* Pre-game 7-Class Google Teachable Machine Guide Modal */
+.ai-guide-card {
+  width: min(920px, 100%);
+}
+.ai-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 10px 0 12px;
+}
+.ai-pose-card {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  border-top: 3px solid var(--pose-accent, #f5c542);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ai-pose-wide {
+  grid-column: 1 / -1;
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(244, 63, 94, 0.45);
+}
+.ai-pose-num {
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: var(--pose-accent, #f5c542);
+}
+.ai-pose-card strong {
+  font-size: 0.96rem;
+  color: #fff7e6;
+}
+.ai-pose-card p {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.42;
+  color: #cbd5e1;
+}
+.ai-pose-card small {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #fde68a;
+  margin-top: auto;
+}
+.ai-guide-tips {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(20, 184, 166, 0.14);
+  border: 1px solid rgba(94, 234, 212, 0.4);
+  color: #e2e8f0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+.ai-guide-tips code {
+  background: #0f1426;
+  color: #5eead4;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-weight: 700;
+}
+
 @media (max-width: 720px) {
-  .lobby-3-grid, .intro-grid-4, .flow-kpi-row {
+  .lobby-3-grid, .intro-grid-4, .flow-kpi-row, .ai-guide-grid {
     grid-template-columns: 1fr;
   }
 }
