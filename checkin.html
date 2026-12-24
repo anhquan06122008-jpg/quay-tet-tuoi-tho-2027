@@ -107,8 +107,8 @@
           const data = await window.PortalAPI.checkIn();
           if (data.error) { showAlert(data.error, 'error'); return; }
           render(data.user);
-          showAlert('Check-in thành công! Đang mở Trang Thành Viên…', 'ok');
-          setTimeout(() => { location.href = 'member.html'; }, 700);
+          showAlert('Check-in thành công! Đang mở Trang Chủ Sự Kiện…', 'ok');
+          setTimeout(() => { location.href = 'index.html'; }, 500);
         } catch {
           showAlert('Mất kết nối máy chủ Cloud.', 'error');
         } finally { $('btnCheckIn').disabled = false; }

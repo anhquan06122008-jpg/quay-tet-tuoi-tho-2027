@@ -46,39 +46,31 @@
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return { error: 'Địa chỉ email không hợp lệ.' };
     if (String(password || '').length < 6) return { error: 'Mật khẩu phải có ít nhất 6 ký tự.' };
 
-    // 1. Pre-check duplicate email / MSSV
-    const { data: avail, error: availErr } = await client.rpc('check_registration_available', {
-      p_email: cleanEmail,
-      p_student_id: cleanSid
+    // 1. Create Auth user + member records via Edge Function (email_confirm: true -> zero email rate limit, instant signup!)
+    const fnRes = await fetch(`${SUPABASE_URL}/functions/v1/register-member`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_PUBLISHABLE_KEY
+      },
+      body: JSON.stringify({
+        fullName: cleanName,
+        studentId: cleanSid,
+        email: cleanEmail,
+        password,
+        packageType: cleanPkg
+      })
     });
-    if (availErr) return { error: mapAuthError(availErr.message) };
-    if (avail && avail.ok === false) return { error: avail.error };
+    const fnData = await fnRes.json().catch(() => ({}));
+    if (!fnRes.ok) return { error: fnData.error || 'Đăng ký thất bại. Vui lòng thử lại.' };
 
-    // 2. Create Supabase Auth user
-    const { data: signUpData, error: signUpErr } = await client.auth.signUp({
-      email: cleanEmail,
-      password
-    });
-    if (signUpErr) return { error: mapAuthError(signUpErr.message) };
-    const uid = signUpData.user && signUpData.user.id;
-    if (!uid) return { error: 'Không thể khởi tạo tài khoản. Vui lòng thử lại.' };
+    // 2. Sign in immediately (no email confirmation wait)
+    const { error: signInErr } = await client.auth.signInWithPassword({ email: cleanEmail, password });
+    if (signInErr) return { error: mapAuthError(signInErr.message) };
 
-    // 3. Instant confirmation + sign in if session not yet active
-    if (!signUpData.session) {
-      await client.rpc('confirm_new_member_signup', { p_user_id: uid, p_email: cleanEmail });
-      const { error: signInErr } = await client.auth.signInWithPassword({ email: cleanEmail, password });
-      if (signInErr) return { error: mapAuthError(signInErr.message) };
-    }
-
-    // 4. Create member profile, attendance & experience records atomically
-    const { data: regData, error: regErr } = await client.rpc('complete_member_registration', {
-      p_full_name: cleanName,
-      p_student_id: cleanSid,
-      p_package_type: cleanPkg
-    });
-    if (regErr) return { error: mapAuthError(regErr.message) };
-    if (regData && regData.error) return { error: regData.error };
-    return { user: regData.user };
+    const user = await getMe();
+    if (!user) return { error: 'Tài khoản đã được tạo nhưng chưa tải được phiên. Hãy đăng nhập lại.' };
+    return { user };
   }
 
   async function login(identifier, password) {

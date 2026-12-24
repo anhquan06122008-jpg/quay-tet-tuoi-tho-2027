@@ -207,8 +207,41 @@
     }
   }
 
+  async function wireAuthGateAndNav() {
+    if (!window.PortalAPI) return;
+    try {
+      const user = await window.PortalAPI.getMe();
+      if (!user) {
+        location.replace('register.html');
+        return;
+      }
+      if (user.role === 'MEMBER' && user.attendance && user.attendance.status === 'REGISTERED') {
+        location.replace('checkin.html');
+        return;
+      }
+
+      const logoutBtn = document.getElementById('navLogoutBtn');
+      const adminLink = document.getElementById('navAdminLink');
+      if (adminLink && user.role === 'ADMIN') {
+        adminLink.style.display = '';
+      }
+      if (logoutBtn) {
+        logoutBtn.style.display = '';
+        logoutBtn.addEventListener('click', async () => {
+          logoutBtn.disabled = true;
+          logoutBtn.textContent = 'Đang đăng xuất…';
+          await window.PortalAPI.logout();
+          location.replace('register.html');
+        });
+      }
+    } catch {
+      // Keep page readable if offline
+    }
+  }
+
   renderJourneyAndProgress();
   wireNavigation();
   wireShare();
   wireLiveSchedule();
+  wireAuthGateAndNav();
 })();

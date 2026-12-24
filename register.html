@@ -111,7 +111,7 @@
       function routeUser(u) {
         if (u.role === 'ADMIN') location.href = 'admin.html';
         else if (u.attendance && u.attendance.status === 'REGISTERED') location.href = 'checkin.html';
-        else location.href = 'member.html';
+        else location.href = 'index.html';
       }
 
       // If already authenticated on Supabase Cloud, route directly to appropriate stage
