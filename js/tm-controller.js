@@ -133,18 +133,17 @@
     const ls = pose.keypoints[5], rs = pose.keypoints[6];
     const lw = pose.keypoints[9], rw = pose.keypoints[10];
     if (!ls || !rs || !lw || !rw) return false;
-    if (ls.score < 0.4 || rs.score < 0.4 || lw.score < 0.4 || rw.score < 0.4) return false;
+    if (ls.score < 0.3 || rs.score < 0.3 || lw.score < 0.3 || rw.score < 0.3) return false;
     const shoulderDx = ls.position.x - rs.position.x;
     const shoulderW = Math.abs(shoulderDx);
-    if (shoulderW < 25) return false;
+    if (shoulderW < 18) return false;
     const wristDx = lw.position.x - rw.position.x;
     // Arms crossed: left & right wrists swap sides relative to shoulders
-    const crossed = (wristDx * shoulderDx) < -(shoulderW * shoulderW * 0.08);
-    if (!crossed) return false;
-    // Wrists must be in chest/shoulder vertical zone (not high overhead jump or down at sides)
+    if ((wristDx * shoulderDx) >= 0) return false;
+    // Wrists must be in chest/shoulder vertical zone
     const shoulderY = (ls.position.y + rs.position.y) / 2;
-    const leftInChest = Math.abs(lw.position.y - shoulderY) < shoulderW * 1.1;
-    const rightInChest = Math.abs(rw.position.y - shoulderY) < shoulderW * 1.1;
+    const leftInChest = Math.abs(lw.position.y - shoulderY) < shoulderW * 1.45;
+    const rightInChest = Math.abs(rw.position.y - shoulderY) < shoulderW * 1.45;
     return leftInChest && rightInChest;
   }
 
@@ -219,16 +218,20 @@
         requestAnimationFrame(() => loop(g));
         return;
       }
-      renderClassBars(predictions);
-
       const best = predictions.reduce((a, b) => a.probability > b.probability ? a : b);
       const pct = Math.round(best.probability * 100);
       const thresh = getThreshold();
       if (activeKind === 'pose' && isCrossedArmsX(pose)) {
-        xHoldFrames++;
+        xHoldFrames = Math.min(6, xHoldFrames + 1);
       } else {
-        xHoldFrames = 0;
+        xHoldFrames = Math.max(0, xHoldFrames - 1);
       }
+      const xProb = activeKind === 'pose' ? xHoldFrames / 6 : 0;
+      const displayPreds = activeKind === 'pose'
+        ? [...predictions, { className: 'Dấu X', probability: xProb }]
+        : predictions;
+      renderClassBars(displayPreds);
+
       if (xHoldFrames >= 6) {
         if ($('confidence')) $('confidence').value = 100;
         if ($('prediction')) $('prediction').textContent = 'Dấu X (Chơi lại) · 100%';
