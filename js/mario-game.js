@@ -212,10 +212,12 @@
     ov.classList.add('is-active');
     num.className = 'countdown-number' + (isGo ? ' is-go' : '');
     num.textContent = label;
-    // Re-trigger pulse animation
-    num.style.animation = 'none';
-    void num.offsetWidth;
-    num.style.animation = '';
+    // Re-trigger pulse animation safely
+    if (num.style) {
+      num.style.animation = 'none';
+      void num.offsetWidth;
+      num.style.animation = '';
+    }
   }
 
   function startCountdownLevel(index) {
@@ -409,28 +411,53 @@
     if (ov) ov.classList.add('hidden');
   }
 
+  // HUD dirty cache + Reusable collision buffers + Static sky gradient cache + Dev Perf Monitor
+  const hudCache = {};
+  const solidsBuf = [];
+  const oneWaysBuf = [];
+  let cachedSkyGrad = null;
+  let cachedSkyId = '';
+  let fxEcoMode = false;
+  try {
+    const fs = JSON.parse(localStorage.getItem('tet-mario-flow-settings-v1') || 'null');
+    if (fs && fs.fxQuality === 'eco') fxEcoMode = true;
+  } catch {}
+
+  const perf = {
+    enabled: false,
+    fps: 0,
+    avgFps: 0,
+    frameMs: 0,
+    maxFrameMs: 0,
+    physicsMs: 0,
+    renderMs: 0,
+    aiMs: 0,
+    aiHz: 0,
+    drops: 0,
+    samples: 0,
+    fpsSum: 0,
+    lastPaintAt: 0
+  };
+
+  function setTextCached(id, val) {
+    if (hudCache[id] === val) return;
+    const el = $(id);
+    if (el) { el.textContent = val; hudCache[id] = val; }
+  }
+
   function syncHud() {
     if (!level) return;
-    const rl = $('roomLabel');
-    if (rl) rl.textContent = `Màn ${levelIndex + 1}/5 · ${level.name}`;
-    const gl = $('gemLabel');
-    if (gl) gl.textContent = `★ ${starsTaken}/3`;
-    const tsl = $('totalStarLabel');
-    if (tsl && typeof TetJourney !== 'undefined') tsl.textContent = `Tổng ${TetJourney.totalStars(save.rooms)}/15 ★`;
-    const cl = $('clockLabel');
-    if (cl) cl.textContent = formatClock(time);
-    const al = $('actorLabel');
-    if (al) {
-      const tags = [`Điểm: ${score}`];
-      if (player?.shield) tags.push('🛡 Bánh Chưng');
-      if (player?.speedTimer > 0) tags.push(`🧨 ${Math.ceil(player.speedTimer)}s`);
-      if (player?.starTimer > 0) tags.push(`✨ ${Math.ceil(player.starTimer)}s`);
-      al.textContent = tags.join(' · ');
-    }
-    const sb = $('soundButton');
-    if (sb) sb.textContent = save.soundEnabled ? '♪ Bật' : '♪ Tắt';
-    const pb = $('pauseButton');
-    if (pb) pb.textContent = mode === 'paused' ? 'Tiếp tục' : 'Tạm dừng';
+    setTextCached('roomLabel', `Màn ${levelIndex + 1}/5 · ${level.name}`);
+    setTextCached('gemLabel', `★ ${starsTaken}/3`);
+    if (typeof TetJourney !== 'undefined') setTextCached('totalStarLabel', `Tổng ${TetJourney.totalStars(save.rooms)}/15 ★`);
+    setTextCached('clockLabel', formatClock(time));
+    const tags = [`Điểm: ${score}`];
+    if (player?.shield) tags.push('🛡 Bánh Chưng');
+    if (player?.speedTimer > 0) tags.push(`🧨 ${Math.ceil(player.speedTimer)}s`);
+    if (player?.starTimer > 0) tags.push(`✨ ${Math.ceil(player.starTimer)}s`);
+    setTextCached('actorLabel', tags.join(' · '));
+    setTextCached('soundButton', save.soundEnabled ? '♪ Bật' : '♪ Tắt');
+    setTextCached('pauseButton', mode === 'paused' ? 'Tiếp tục' : 'Tạm dừng');
   }
 
   function readInput() {
@@ -645,13 +672,17 @@
   }
 
   function collectSolids() {
-    const out = [...level.ground];
-    for (const b of level.blocks) if (!b.broken) out.push(b);
-    return out;
+    solidsBuf.length = 0;
+    for (let i = 0; i < level.ground.length; i++) solidsBuf.push(level.ground[i]);
+    for (let i = 0; i < level.blocks.length; i++) if (!level.blocks[i].broken) solidsBuf.push(level.blocks[i]);
+    return solidsBuf;
   }
 
   function collectOneWayPlatforms() {
-    return [...level.platforms, ...level.lifts];
+    oneWaysBuf.length = 0;
+    for (let i = 0; i < level.platforms.length; i++) oneWaysBuf.push(level.platforms[i]);
+    for (let i = 0; i < level.lifts.length; i++) oneWaysBuf.push(level.lifts[i]);
+    return oneWaysBuf;
   }
 
   function stepSimulation(dt) {
@@ -676,15 +707,23 @@
       l.dy = (l.y - prevY) / dt;
     }
 
-    // Read input & horizontal acceleration (with gentle speed assist for Webcam AI)
+    // Overhauled horizontal physics: distinct acceleration, snappy turnaround, crisp ground friction
     const input = readInput();
-    const baseSpd = input.usingWebcam ? Math.round(BASE_SPEED * 0.78) : BASE_SPEED;
+    const baseSpd = input.usingWebcam ? Math.round(BASE_SPEED * 0.84) : BASE_SPEED;
     const maxSpeed = player.speedTimer > 0 ? BOOST_SPEED : baseSpd;
-    const accel = player.grounded ? 2200 : 1450;
-    const targetVx = (input.right ? 1 : 0) * maxSpeed - (input.left ? 1 : 0) * maxSpeed;
-    if (player.vx < targetVx) player.vx = Math.min(targetVx, player.vx + accel * dt);
-    else if (player.vx > targetVx) player.vx = Math.max(targetVx, player.vx - accel * dt);
-    if (Math.abs(player.vx) > 8) player.face = player.vx > 0 ? 1 : -1;
+    const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    const targetVx = dir * maxSpeed;
+    const reversing = dir !== 0 && player.vx !== 0 && Math.sign(dir) !== Math.sign(player.vx);
+    let rate;
+    if (dir === 0) rate = player.grounded ? 3100 : 900;
+    else if (reversing) rate = player.grounded ? 4400 : 2200;
+    else rate = player.grounded ? 2600 : 1650;
+
+    if (player.vx < targetVx) player.vx = Math.min(targetVx, player.vx + rate * dt);
+    else if (player.vx > targetVx) player.vx = Math.max(targetVx, player.vx - rate * dt);
+    if (Math.abs(player.vx) < 4 && dir === 0) player.vx = 0;
+    if (dir !== 0) player.face = dir > 0 ? 1 : -1;
+    else if (Math.abs(player.vx) > 8) player.face = player.vx > 0 ? 1 : -1;
     player.crouching = Boolean(input.down && player.grounded);
 
     // Extended coyote time when using Webcam AI for forgiving pit jumps
@@ -697,7 +736,7 @@
       player.coyote = 0;
       jumpBuffer = 0;
       Audio().play('jump');
-      spawnParticles(player.x + PW / 2, player.y + PH, '#fde047', 6, 80);
+      spawnParticles(player.x + PW / 2, player.y + PH, '#fde047', fxEcoMode ? 3 : 6, 80);
     }
 
     // Gravity & fast fall
@@ -710,7 +749,8 @@
     player.x += player.vx * dt;
     if (player.x < 0) { player.x = 0; player.vx = 0; }
     if (player.x + PW > level.width) { player.x = level.width - PW; player.vx = 0; }
-    for (const s of solids) {
+    for (let i = 0; i < solids.length; i++) {
+      const s = solids[i];
       if (aabb(player, s)) {
         if (player.vx > 0) player.x = s.x - PW;
         else if (player.vx < 0) player.x = s.x + s.w;
@@ -718,40 +758,57 @@
       }
     }
 
-    // Vertical move & collide
-    const prevBottom = player.y + PH;
-    player.y += player.vy * dt;
+    // Swept vertical sub-stepping prevents tunneling on fast falls
+    const startBottom = player.y + PH;
+    const totalDy = player.vy * dt;
+    const vSteps = Math.max(1, Math.ceil(Math.abs(totalDy) / 12));
+    const stepDy = totalDy / vSteps;
     player.grounded = false;
-    for (const s of solids) {
-      if (aabb(player, s)) {
-        if (player.vy >= 0 && prevBottom <= s.y + 18) {
-          player.y = s.y - PH;
-          player.vy = 0;
-          player.grounded = true;
-        } else if (player.vy < 0) {
-          player.y = s.y + s.h;
-          player.vy = 0;
-          if (s.kind === 'brick' || s.kind === 'question') triggerBlockHit(s);
+    for (let vs = 0; vs < vSteps; vs++) {
+      const prevBottom = player.y + PH;
+      player.y += stepDy;
+      for (let i = 0; i < solids.length; i++) {
+        const s = solids[i];
+        if (aabb(player, s)) {
+          if (player.vy >= 0 && prevBottom <= s.y + 18) {
+            player.y = s.y - PH;
+            player.vy = 0;
+            player.grounded = true;
+            vs = vSteps;
+            break;
+          } else if (player.vy < 0) {
+            player.y = s.y + s.h;
+            player.vy = 0;
+            if (s.kind === 'brick' || s.kind === 'question') triggerBlockHit(s);
+            vs = vSteps;
+            break;
+          }
         }
       }
     }
-    // One-way platforms & lifts: jump UP smoothly from below, land cleanly on top!
-    if (player.vy >= 0) {
-      for (const p of oneWays) {
-        if (aabb(player, p) && prevBottom <= p.y + 18) {
+    // One-way platforms & lifts: jump UP smoothly from below, land cleanly on top without jitter!
+    if (player.vy >= 0 && !player.grounded) {
+      for (let i = 0; i < oneWays.length; i++) {
+        const p = oneWays[i];
+        if (aabb(player, p) && startBottom <= p.y + 18) {
           player.y = p.y - PH;
           player.vy = 0;
           player.grounded = true;
           if (p.dy) player.y += p.dy * dt;
+          break;
         }
       }
     }
 
+    // Cap particle count in eco/high mode for steady 60 FPS
+    const maxP = fxEcoMode ? 28 : 90;
+    if (particles.length > maxP) particles.splice(0, particles.length - maxP);
+
     // Speed trail particles
-    if (player.speedTimer > 0 && Math.abs(player.vx) > 80 && Math.random() < 0.45) {
+    if (!fxEcoMode && player.speedTimer > 0 && Math.abs(player.vx) > 80 && Math.random() < 0.45) {
       spawnParticles(player.x + PW / 2, player.y + PH - 10, '#fb923c', 1, 50);
     }
-    if (player.starTimer > 0 && Math.random() < 0.5) {
+    if (!fxEcoMode && player.starTimer > 0 && Math.random() < 0.5) {
       spawnParticles(player.x + PW / 2, player.y + PH / 2, '#fde047', 1, 70);
     }
 
@@ -769,7 +826,18 @@
         mode = 'lost';
         Audio().update(false);
         Audio().play('death');
-        showOverlay('Rơi xuống hố sâu!', 'Hãy căn nhịp nhảy qua khoảng trống hoặc tận dụng bệ nâng nhé.', true, 'Chơi lại màn này');
+        if (typeof window !== 'undefined' && window.MarioFlow && typeof window.MarioFlow.onGameOver === 'function') {
+          window.MarioFlow.onGameOver({
+            stageIndex: levelIndex,
+            stageName: level.name,
+            score,
+            stars: TetJourney.starRating(starsTaken),
+            timeSec: time,
+            reason: 'Rơi xuống hố sâu!'
+          });
+        } else {
+          showOverlay('Rơi xuống hố sâu!', 'Hãy căn nhịp nhảy qua khoảng trống hoặc tận dụng bệ nâng nhé.', true, 'Chơi lại màn này');
+        }
         syncHud();
       }
       return;
@@ -881,9 +949,9 @@
       return;
     }
 
-    // Smooth horizontal camera follow with clamping
+    // Frame-rate-independent smooth horizontal camera follow (works identically on 60Hz & 120Hz+)
     const targetCam = Math.max(0, Math.min(level.width - VIEW_W, player.x - VIEW_W * 0.36));
-    cameraX += (targetCam - cameraX) * Math.min(1, dt * 8);
+    cameraX += (targetCam - cameraX) * (1 - Math.exp(-9.5 * dt));
   }
 
   function updateFx(dt) {
@@ -906,11 +974,15 @@
   // ==================== RENDERING ====================
   function drawParallaxBackground() {
     const T = level.theme;
-    const g = ctx.createLinearGradient(0, 0, 0, VIEW_H);
-    g.addColorStop(0, T.skyTop);
-    g.addColorStop(0.58, T.skyMid);
-    g.addColorStop(1, T.skyBot);
-    ctx.fillStyle = g;
+    if (!cachedSkyGrad || cachedSkyId !== T.id) {
+      const g = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+      g.addColorStop(0, T.skyTop);
+      g.addColorStop(0.58, T.skyMid);
+      g.addColorStop(1, T.skyBot);
+      cachedSkyGrad = g;
+      cachedSkyId = T.id;
+    }
+    ctx.fillStyle = cachedSkyGrad;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
     // Festive moon / golden sun
@@ -1316,10 +1388,34 @@
     if (mode === 'playing') syncHud();
   }
 
+  function paintPerfOverlay(ts) {
+    if (!perf.enabled || ts - perf.lastPaintAt < 250) return;
+    perf.lastPaintAt = ts;
+    const box = $('perfOverlay');
+    if (!box) return;
+    box.textContent =
+      `FPS: ${perf.fps} (TB: ${perf.avgFps}) | Frame: ${perf.frameMs.toFixed(1)}ms (Max: ${perf.maxFrameMs.toFixed(1)}ms) | ` +
+      `Phys: ${perf.physicsMs.toFixed(2)}ms | Render: ${perf.renderMs.toFixed(2)}ms | ` +
+      `AI: ${Math.round(perf.aiMs)}ms (${perf.aiHz}Hz) | Drops: ${perf.drops} | Cam: ${webcamActive ? 'ON' : 'OFF'}`;
+  }
+
   function frame(ts) {
-    const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0;
+    const rawDtMs = lastTs ? (ts - lastTs) : 16.67;
+    const dt = lastTs ? Math.min(0.05, rawDtMs / 1000) : 0;
     lastTs = ts;
     elapsed += dt;
+
+    if (rawDtMs > 0 && rawDtMs < 500) {
+      perf.frameMs = rawDtMs;
+      if (rawDtMs > perf.maxFrameMs) perf.maxFrameMs = rawDtMs;
+      if (rawDtMs > 25) perf.drops++;
+      perf.fps = Math.round(1000 / rawDtMs);
+      perf.samples++;
+      perf.fpsSum += perf.fps;
+      perf.avgFps = Math.round(perf.fpsSum / perf.samples);
+    }
+
+    const p0 = performance.now();
     if (mode === 'countdown') {
       // Strictly lock all inputs and official play timer during 5s countdown
       pressed.clear();
@@ -1348,7 +1444,13 @@
       }
     }
     updateFx(dt);
+    perf.physicsMs = performance.now() - p0;
+
+    const r0 = performance.now();
     render();
+    perf.renderMs = performance.now() - r0;
+
+    paintPerfOverlay(ts);
     rafId = requestAnimationFrame(frame);
   }
 
@@ -1602,7 +1704,21 @@
       document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
     }
 
-    // Google Teachable Machine 7-class pose input (includes dấu X 'restart')
+    // Dev Performance Monitor toggle (F3 or button)
+    const togglePerf = () => {
+      perf.enabled = !perf.enabled;
+      const box = $('perfOverlay');
+      if (box) box.style.display = perf.enabled ? 'block' : 'none';
+    };
+    if ($('perfToggleBtn')) $('perfToggleBtn').onclick = togglePerf;
+    window.addEventListener('keydown', e => {
+      if (e.code === 'F3') { e.preventDefault(); togglePerf(); }
+    });
+    window.addEventListener('tet-ai-metrics', e => {
+      if (e.detail) { perf.aiMs = e.detail.inferenceMs || 0; perf.aiHz = e.detail.hz || 0; }
+    });
+
+    // Google Teachable Machine 7-class pose input (supports both structured signal object & legacy string)
     window.addEventListener('tet-pose-state', e => {
       webcamActive = Boolean(e.detail && e.detail.active);
       if (!webcamActive) { poseCommand = ''; poseJumpLatched = false; }
@@ -1610,23 +1726,41 @@
     window.addEventListener('tet-pose', e => {
       webcamActive = true;
       if (save.inputPriority === 'keyboard') return;
-      const cmd = e.detail || '';
-      // Dấu X (Choi_Lai) restarts the current level from playing, lost, paused, or won states (2.5s cooldown)
-      if (cmd === 'restart') {
+      const d = e.detail;
+      const isObj = d && typeof d === 'object';
+      const cmd = isObj ? (d.cmd || '') : String(d || '');
+      const transitionTriggered = isObj ? Boolean(d.transitionTriggered) : (cmd === 'restart');
+
+      // STRICT RULE (Class 7 — Chuyển màn / Chơi lại):
+      // NEVER fires during active gameplay ('playing' or 'countdown')!
+      // ONLY allowed on post-stage ('won'), Game Over ('lost'), or All-Clear/Summary ('allclear').
+      if (transitionTriggered) {
         const now = Date.now();
-        if (now - poseRestartCooldown >= 2500 && mode !== 'menu') {
-          poseRestartCooldown = now;
-          loadLevel(levelIndex, true);
-          addPopup(player.x, player.y - 18, '↺ Chơi lại (Dấu X)!', '#fde047');
+        if (now - poseRestartCooldown >= 2500) {
+          if (mode === 'won') {
+            poseRestartCooldown = now;
+            startCountdownLevel(levelIndex + 1);
+          } else if (mode === 'lost') {
+            poseRestartCooldown = now;
+            if (window.MarioFlow) window.MarioFlow.closeAllModals();
+            startCountdownLevel(levelIndex);
+          } else if (mode === 'allclear') {
+            poseRestartCooldown = now;
+            if (window.MarioFlow) window.MarioFlow.closeAllModals();
+            startCountdownLevel(0);
+          }
         }
         poseCommand = '';
         return;
       }
+
       if (mode !== 'playing') return;
       if (cmd === 'a' || cmd === 'wa') { lastPoseDir = -1; lastPoseDirTime = elapsed; }
       else if (cmd === 'd' || cmd === 'wd') { lastPoseDir = 1; lastPoseDirTime = elapsed; }
+
       const isJump = cmd === 'w' || cmd === 'wa' || cmd === 'wd';
-      if (isJump && !poseJumpLatched) {
+      const jumpEdge = isObj ? Boolean(d.jumpEdge) : (isJump && !poseJumpLatched);
+      if (jumpEdge) {
         jumpBuffer = 0.18;
         poseJumpLatched = true;
       } else if (!isJump) {

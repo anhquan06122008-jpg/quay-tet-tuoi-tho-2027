@@ -1,12 +1,183 @@
-// Google Teachable Machine controller (Pose & Image models, Cloud URL, Local ./my_model/, or File Upload).
+// Google Teachable Machine 7-Class AI Controller — Decoupled Throttled Inference, EMA Smoothing, Hysteresis & Hold-to-Confirm Transition.
 (() => {
   'use strict';
 
   const $ = id => document.getElementById(id);
   const URL_STORAGE_KEY = 'tet-tm-model-url';
+  const DEFAULT_MODEL_URL = 'https://teachablemachine.withgoogle.com/models/38L33CO04/';
+  const LEGACY_URLS = new Set(['https://teachablemachine.withgoogle.com/models/efUmmm5Rj/']);
+
+  // Standardized 7 Classes (Exact order & Vietnamese display labels)
+  const CLASSES = [
+    { index: 1, id: 'idle',       cmd: '',        label: 'Đứng Yên',               charState: 'Đang đứng yên',        color: '#94a3b8' },
+    { index: 2, id: 'right',      cmd: 'd',       label: 'Phải',                   charState: 'Đang di chuyển phải',  color: '#38bdf8' },
+    { index: 3, id: 'left',       cmd: 'a',       label: 'Trái',                   charState: 'Đang di chuyển trái',  color: '#fb923c' },
+    { index: 4, id: 'jump',       cmd: 'w',       label: 'Nhảy',                   charState: 'Đang nhảy',            color: '#facc15' },
+    { index: 5, id: 'jump_right', cmd: 'wd',      label: 'Nhảy Phải',              charState: 'Đang nhảy sang phải',  color: '#4ade80' },
+    { index: 6, id: 'jump_left',  cmd: 'wa',      label: 'Nhảy Trái',              charState: 'Đang nhảy sang trái',  color: '#a78bfa' },
+    { index: 7, id: 'transition', cmd: 'restart', label: 'Chuyển màn / Chơi lại',  charState: 'Đang chờ xác nhận',    color: '#f43f5e' }
+  ];
+  const CLASS_BY_ID = Object.fromEntries(CLASSES.map(c => [c.id, c]));
+
+  function normalizeLabel(s) {
+    return String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/đ/g, 'd')
+      .trim()
+      .replace(/[\s/+-]+/g, '_');
+  }
+
+  function mapLabelToClassId(className) {
+    const k = normalizeLabel(className);
+    if (!k) return 'idle';
+    if (k.includes('chuyen_man') || k.includes('choi_lai') || k.includes('dau_x') || k.includes('transition') || k.includes('restart') || k.includes('replay') || k === 'x') return 'transition';
+    if ((k.includes('nhay') || k.includes('jump')) && (k.includes('phai') || k.includes('right'))) return 'jump_right';
+    if ((k.includes('nhay') || k.includes('jump')) && (k.includes('trai') || k.includes('left'))) return 'jump_left';
+    if (k.includes('nhay') || k.includes('jump') || k === 'len' || k === 'up') return 'jump';
+    if (k.includes('phai') || k.includes('right')) return 'right';
+    if (k.includes('trai') || k.includes('left')) return 'left';
+    if (k.includes('dung_yen') || k.includes('nen_trong') || k.includes('idle') || k.includes('background') || k.includes('none') || k.includes('cho')) return 'idle';
+    return 'idle';
+  }
+
+  // ==================== INTERMEDIATE AI SIGNAL PROCESSOR ====================
+  // Combines: EMA smoothing + Hysteresis + Movement hold-grace + Edge-triggered Jump + 1.0s Hold-to-Confirm Transition
+  function createSignalProcessor(opts = {}) {
+    const alpha = opts.alpha ?? 0.58;           // Fast 2-tick response (~180ms) while rejecting 1-frame spikes
+    const graceMs = opts.graceMs ?? 240;        // Brief confidence dip tolerance for running
+    const transitionHoldMs = opts.transitionHoldMs ?? 1000;
+    const transitionCooldownMs = opts.transitionCooldownMs ?? 2500;
+
+    const ema = Object.fromEntries(CLASSES.map(c => [c.id, c.id === 'idle' ? 1 : 0]));
+    let activeId = 'idle';
+    let lastStrongMoveId = 'idle';
+    let lastStrongMoveAt = 0;
+    let jumpLatched = false;
+    let transitionHoldStart = 0;
+    let lastTransitionFireAt = 0;
+
+    function reset() {
+      for (const c of CLASSES) ema[c.id] = c.id === 'idle' ? 1 : 0;
+      activeId = 'idle';
+      lastStrongMoveId = 'idle';
+      lastStrongMoveAt = 0;
+      jumpLatched = false;
+      transitionHoldStart = 0;
+    }
+
+    function update(rawProbsByClassId, nowMs, enterThresholdPct = 72) {
+      const enterThresh = Math.max(0.5, Math.min(0.95, enterThresholdPct / 100));
+      const exitThresh = Math.max(0.38, enterThresh - 0.14);
+
+      // 1. EMA smoothing across all 7 canonical classes
+      for (const c of CLASSES) {
+        const raw = Math.max(0, Math.min(1, Number(rawProbsByClassId[c.id]) || 0));
+        ema[c.id] = ema[c.id] * (1 - alpha) + raw * alpha;
+      }
+
+      // 2. Find top smoothed class
+      let bestId = 'idle';
+      let bestProb = -1;
+      for (const c of CLASSES) {
+        if (ema[c.id] > bestProb) {
+          bestProb = ema[c.id];
+          bestId = c.id;
+        }
+      }
+
+      // 3. Class 7 (transition) hold-to-confirm gate (never fires on 1-frame spikes!)
+      let transitionProgress = 0;
+      let transitionTriggered = false;
+      if (bestId === 'transition' && bestProb >= enterThresh) {
+        if (!transitionHoldStart) transitionHoldStart = nowMs;
+        const held = nowMs - transitionHoldStart;
+        transitionProgress = Math.min(1, held / transitionHoldMs);
+        if (held >= transitionHoldMs && (nowMs - lastTransitionFireAt) >= transitionCooldownMs) {
+          transitionTriggered = true;
+          lastTransitionFireAt = nowMs;
+          transitionHoldStart = 0;
+          transitionProgress = 1;
+        }
+        activeId = 'transition';
+        jumpLatched = false;
+        return {
+          classId: 'transition',
+          cmd: transitionTriggered ? 'restart' : '',
+          jumpEdge: false,
+          transitionTriggered,
+          transitionProgress,
+          confidence: bestProb,
+          smoothed: { ...ema }
+        };
+      } else {
+        transitionHoldStart = 0;
+      }
+
+      // 4. Hysteresis: stay in active class if still above exitThresh, otherwise switch if new class >= enterThresh
+      const activeProb = ema[activeId] || 0;
+      let resolvedId = activeId;
+      if (bestId !== activeId && bestProb >= enterThresh) {
+        resolvedId = bestId;
+      } else if (activeProb < exitThresh) {
+        if (bestProb >= enterThresh) resolvedId = bestId;
+        else if ((activeId === 'left' || activeId === 'right') && (nowMs - lastStrongMoveAt) <= graceMs) {
+          resolvedId = lastStrongMoveId;
+        } else {
+          resolvedId = 'idle';
+        }
+      }
+
+      if ((resolvedId === 'left' || resolvedId === 'right') && ema[resolvedId] >= exitThresh) {
+        lastStrongMoveId = resolvedId;
+        lastStrongMoveAt = nowMs;
+      }
+
+      // 5. Edge-triggered jump gate: only fires jumpEdge=true on transition INTO a jump class
+      const isJump = resolvedId === 'jump' || resolvedId === 'jump_left' || resolvedId === 'jump_right';
+      let jumpEdge = false;
+      if (isJump && !jumpLatched) {
+        jumpEdge = true;
+        jumpLatched = true;
+      } else if (!isJump) {
+        jumpLatched = false;
+      }
+
+      activeId = resolvedId;
+      const meta = CLASS_BY_ID[resolvedId] || CLASS_BY_ID.idle;
+      return {
+        classId: resolvedId,
+        cmd: meta.cmd,
+        jumpEdge,
+        transitionTriggered: false,
+        transitionProgress: 0,
+        confidence: ema[resolvedId] || 0,
+        smoothed: { ...ema }
+      };
+    }
+
+    return { update, reset, getState: () => ({ activeId, jumpLatched, smoothed: { ...ema } }) };
+  }
+
+  // Expose processor & 7-class definitions for automated testing
+  if (typeof window !== 'undefined') {
+    window.TetAISignal = { CLASSES, mapLabelToClassId, createSignalProcessor };
+  }
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { CLASSES, mapLabelToClassId, createSignalProcessor };
+    return;
+  }
+
+  // ==================== BROWSER RUNTIME CONTROLLER ====================
   let webcam = null, model = null, running = false, generation = 0, activeKind = 'pose';
   let previewCanvas = null, previewCtx = null;
+  let timerId = null;
+  let poseTestOnly = false;
+  let lastInferenceMs = 0;
+  let xHoldAccum = 0;
   const scripts = new Map();
+  const signal = createSignalProcessor();
 
   function loadScript(src) {
     if (!scripts.has(src)) {
@@ -21,113 +192,23 @@
     return scripts.get(src);
   }
 
-  // Flexible Vietnamese & English class label mapping (supports 6-class & 4-class models)
-  const LABEL_MAP = {
-    nen_trong: '', cho_luot: '', dung_yen: '', idle: '', background: '', none: '', cho: '',
-    trai: 'a', di_trai: 'a', sang_trai: 'a', left: 'a',
-    phai: 'd', di_phai: 'd', sang_phai: 'd', right: 'd',
-    nhay_trai: 'wa', nhay_qua_trai: 'wa', jump_left: 'wa',
-    nhay_phai: 'wd', nhay_qua_phai: 'wd', jump_right: 'wd',
-    nhay_thang: 'w', nhay_thang_dung: 'w', nhay: 'w', nhay_len: 'w', len: 'w', jump: 'w', up: 'w',
-    cui: 's', xuong: 's', down: 's',
-    choi_lai: 'restart', dau_x: 'restart', x: 'restart', replay: 'restart', restart: 'restart',
-    doi_nguoi: 'tab'
-  };
-
-  function normalizeLabel(s) {
-    return String(s || '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/đ/g, 'd')
-      .trim()
-      .replace(/[\s-]+/g, '_');
-  }
-
-  function mapCommand(className) {
-    const key = normalizeLabel(className);
-    if (key in LABEL_MAP) return LABEL_MAP[key];
-    if ((key.includes('nhay') || key.includes('jump')) && (key.includes('trai') || key.includes('left'))) return 'wa';
-    if ((key.includes('nhay') || key.includes('jump')) && (key.includes('phai') || key.includes('right'))) return 'wd';
-    if (key.includes('nhay') || key.includes('jump')) return 'w';
-    if (key.includes('trai') || key.includes('left')) return 'a';
-    if (key.includes('phai') || key.includes('right')) return 'd';
-    if (key.includes('cui') || key.includes('down')) return 's';
-    if (key.includes('choi_lai') || key.includes('dau_x') || key.includes('restart') || key.includes('replay') || key === 'x') return 'restart';
-    if (key.includes('doi')) return 'tab';
-    return '';
-  }
-
   function getThreshold() {
     const el = $('tmThreshold');
-    const v = el ? Number(el.value) : 75;
-    return Number.isFinite(v) ? Math.max(50, Math.min(95, v)) : 75;
+    const v = el ? Number(el.value) : 72;
+    return Number.isFinite(v) ? Math.max(50, Math.min(95, v)) : 72;
   }
 
-  function emit(cmd) {
-    window.dispatchEvent(new CustomEvent('tet-pose', { detail: cmd }));
+  function emitPose(detail) {
+    window.dispatchEvent(new CustomEvent('tet-pose', { detail }));
   }
-  let lastRawCmd = '', stableCount = 0, activeCmd = '';
-  function emitStable(cmd) {
-    if (cmd === lastRawCmd) stableCount++;
-    else { lastRawCmd = cmd; stableCount = 1; }
-    if (stableCount >= 2) {
-      activeCmd = cmd;
-      emit(cmd);
-    }
-  }
-
-  function renderClassBars(predictions) {
-    const box = $('tmClassBars');
-    if (!box) return;
-    if (!predictions || !predictions.length) { box.replaceChildren(); return; }
-    if (box.childElementCount !== predictions.length) {
-      box.replaceChildren();
-      for (const p of predictions) {
-        const row = document.createElement('div');
-        row.className = 'tm-bar-row';
-        const name = document.createElement('span');
-        name.className = 'tm-bar-name';
-        name.textContent = p.className;
-        const track = document.createElement('div');
-        track.className = 'tm-bar-track';
-        const fill = document.createElement('div');
-        fill.className = 'tm-bar-fill';
-        track.appendChild(fill);
-        const pct = document.createElement('strong');
-        pct.className = 'tm-bar-pct';
-        row.append(name, track, pct);
-        box.appendChild(row);
-      }
-    }
-    const thresh = getThreshold();
-    predictions.forEach((p, idx) => {
-      const row = box.children[idx];
-      const pctVal = Math.round(p.probability * 100);
-      row.querySelector('.tm-bar-name').textContent = p.className;
-      row.querySelector('.tm-bar-fill').style.width = pctVal + '%';
-      row.querySelector('.tm-bar-pct').textContent = pctVal + '%';
-      row.classList.toggle('is-active', pctVal >= thresh);
-    });
-  }
-
-  const CMD_BADGE = {
-    '': '● ĐỨNG YÊN',
-    a: '← CHẠY TRÁI',
-    d: 'CHẠY PHẢI →',
-    w: '↑ NHẢY',
-    wa: '↖ NHẢY TRÁI',
-    wd: '↗ NHẢY PHẢI',
-    s: '↓ CÚI',
-    restart: '↺ CHƠI LẠI (X)'
-  };
-
   function emitState(active) {
     window.dispatchEvent(new CustomEvent('tet-pose-state', { detail: { active } }));
   }
+  function emitMetrics(inferenceMs, hz) {
+    window.dispatchEvent(new CustomEvent('tet-ai-metrics', { detail: { inferenceMs, hz, active: running } }));
+  }
 
-  // Detect crossed-arms "X" gesture directly from PoseNet 17 keypoints (no retraining needed!)
-  let xHoldFrames = 0;
+  // Crossed-arms "X" fallback detector for 6-class Pose models (maps cleanly to Class 7 'transition')
   function isCrossedArmsX(pose) {
     if (!pose || !Array.isArray(pose.keypoints) || pose.keypoints.length < 11) return false;
     const ls = pose.keypoints[5], rs = pose.keypoints[6];
@@ -136,21 +217,92 @@
     if (ls.score < 0.3 || rs.score < 0.3 || lw.score < 0.3 || rw.score < 0.3) return false;
     const shoulderDx = ls.position.x - rs.position.x;
     const shoulderW = Math.abs(shoulderDx);
-    if (shoulderW < 18) return false;
+    if (shoulderW < 16) return false;
     const wristDx = lw.position.x - rw.position.x;
-    // Arms crossed: left & right wrists swap sides relative to shoulders
     if ((wristDx * shoulderDx) >= 0) return false;
-    // Wrists must be in chest/shoulder vertical zone
     const shoulderY = (ls.position.y + rs.position.y) / 2;
-    const leftInChest = Math.abs(lw.position.y - shoulderY) < shoulderW * 1.45;
-    const rightInChest = Math.abs(rw.position.y - shoulderY) < shoulderW * 1.45;
-    return leftInChest && rightInChest;
+    return Math.abs(lw.position.y - shoulderY) < shoulderW * 1.45 && Math.abs(rw.position.y - shoulderY) < shoulderW * 1.45;
+  }
+
+  function render7ClassBars(smoothed, activeId, transitionProgress) {
+    const box = $('tmClassBars');
+    if (!box) return;
+    if (box.childElementCount !== CLASSES.length) {
+      box.replaceChildren();
+      for (const c of CLASSES) {
+        const row = document.createElement('div');
+        row.className = 'tm-bar-row';
+        row.innerHTML = `<span class="tm-bar-name">${c.index}. ${c.label}</span><div class="tm-bar-track"><div class="tm-bar-fill"></div></div><strong class="tm-bar-pct">0%</strong>`;
+        box.appendChild(row);
+      }
+    }
+    CLASSES.forEach((c, idx) => {
+      const row = box.children[idx];
+      const val = c.id === 'transition' && transitionProgress > 0
+        ? Math.round(transitionProgress * 100)
+        : Math.round((smoothed[c.id] || 0) * 100);
+      row.querySelector('.tm-bar-fill').style.width = val + '%';
+      row.querySelector('.tm-bar-pct').textContent = val + '%';
+      row.classList.toggle('is-active', c.id === activeId);
+    });
+  }
+
+  function updateStatusReadout(result, inferenceMs) {
+    const meta = CLASS_BY_ID[result.classId] || CLASS_BY_ID.idle;
+    const pct = Math.round(result.confidence * 100);
+    if ($('confidence')) $('confidence').value = pct;
+    if ($('prediction')) {
+      $('prediction').textContent = result.classId === 'transition'
+        ? `${meta.label} · Giữ ${Math.round(result.transitionProgress * 100)}%`
+        : `${meta.label} · ${pct}%`;
+    }
+    if ($('aiCharState')) {
+      $('aiCharState').textContent = poseTestOnly
+        ? `Chế độ thử tư thế (${meta.charState})`
+        : meta.charState;
+      $('aiCharState').style.color = meta.color;
+    }
+    if ($('aiSpeedReadout')) {
+      $('aiSpeedReadout').textContent = `${Math.round(inferenceMs)} ms/lần`;
+    }
+    const holdBar = $('aiTransitionHold');
+    if (holdBar) {
+      if (result.transitionProgress > 0 && result.transitionProgress < 1) {
+        holdBar.style.display = 'block';
+        holdBar.textContent = `⏳ Giữ tư thế Chuyển màn / Chơi lại: ${Math.round(result.transitionProgress * 100)}%`;
+      } else {
+        holdBar.style.display = 'none';
+      }
+    }
+  }
+
+  function drawPosePreview(pose, activeId) {
+    if (!previewCtx || !webcam || !webcam.canvas) return;
+    try {
+      previewCtx.drawImage(webcam.canvas, 0, 0, previewCanvas.width, previewCanvas.height);
+      if (activeKind === 'pose' && pose && Array.isArray(pose.keypoints) && typeof tmPose !== 'undefined') {
+        tmPose.drawKeypoints(pose.keypoints, 0.5, previewCtx);
+        tmPose.drawSkeleton(pose.keypoints, 0.5, previewCtx);
+      }
+      const meta = CLASS_BY_ID[activeId] || CLASS_BY_ID.idle;
+      previewCtx.fillStyle = activeId === 'idle' ? 'rgba(15, 23, 42, 0.8)' : 'rgba(185, 28, 28, 0.9)';
+      previewCtx.fillRect(6, 6, previewCanvas.width - 12, 24);
+      previewCtx.strokeStyle = meta.color;
+      previewCtx.lineWidth = 1.4;
+      previewCtx.strokeRect(6, 6, previewCanvas.width - 12, 24);
+      previewCtx.fillStyle = '#fff7e6';
+      previewCtx.font = 'bold 11px "Segoe UI", sans-serif';
+      previewCtx.textAlign = 'left';
+      previewCtx.fillText(`${meta.index}. ${meta.label}`, 12, 22);
+    } catch {}
   }
 
   function stop() {
     running = false;
     generation++;
-    activeCmd = ''; lastRawCmd = ''; stableCount = 0; xHoldFrames = 0;
+    if (timerId) { clearTimeout(timerId); timerId = null; }
+    signal.reset();
+    xHoldAccum = 0;
     if (webcam) {
       try { webcam.stop(); } catch {}
       webcam = null;
@@ -163,40 +315,25 @@
     if ($('cameraStart')) $('cameraStart').disabled = false;
     if ($('cameraStop')) $('cameraStop').disabled = true;
     if ($('prediction')) $('prediction').textContent = 'Chưa nhận diện';
+    if ($('aiCharState')) $('aiCharState').textContent = 'Đang dùng bàn phím / chờ bật AI';
+    if ($('aiSpeedReadout')) $('aiSpeedReadout').textContent = '—';
+    if ($('aiTransitionHold')) $('aiTransitionHold').style.display = 'none';
     if ($('confidence')) $('confidence').value = 0;
-    emit('');
+    emitPose({ cmd: '', classId: 'idle', jumpEdge: false, transitionTriggered: false });
     emitState(false);
+    emitMetrics(0, 0);
   }
 
-  function drawPosePreview(pose) {
-    if (!previewCtx || !webcam || !webcam.canvas) return;
-    try {
-      previewCtx.drawImage(webcam.canvas, 0, 0, previewCanvas.width, previewCanvas.height);
-      if (activeKind === 'pose' && pose && Array.isArray(pose.keypoints) && typeof tmPose !== 'undefined') {
-        tmPose.drawKeypoints(pose.keypoints, 0.5, previewCtx);
-        tmPose.drawSkeleton(pose.keypoints, 0.5, previewCtx);
-      }
-      // Live command HUD pill on top of webcam preview
-      const label = CMD_BADGE[activeCmd] || '● ĐỨNG YÊN';
-      previewCtx.fillStyle = activeCmd ? 'rgba(185, 28, 28, 0.88)' : 'rgba(15, 23, 42, 0.78)';
-      previewCtx.fillRect(6, 6, 124, 24);
-      previewCtx.strokeStyle = '#facc15';
-      previewCtx.lineWidth = 1.2;
-      previewCtx.strokeRect(6, 6, 124, 24);
-      previewCtx.fillStyle = '#fef08a';
-      previewCtx.font = 'bold 12px "Segoe UI", sans-serif';
-      previewCtx.textAlign = 'left';
-      previewCtx.fillText(label, 12, 22);
-    } catch {}
-  }
-
-  async function loop(g) {
+  // Decoupled, adaptive throttled inference loop (runs ~10-12 Hz so game stays at 60 FPS!)
+  async function inferenceTick(g) {
     if (!running || g !== generation) return;
+    const t0 = performance.now();
     try {
       if (!webcam || !webcam.canvas || (webcam.webcam && (webcam.webcam.readyState < 2 || webcam.webcam.videoWidth === 0))) {
-        requestAnimationFrame(() => loop(g));
+        timerId = setTimeout(() => inferenceTick(g), 100);
         return;
       }
+
       webcam.update();
       let predictions = [];
       let pose = null;
@@ -204,8 +341,8 @@
         const res = await model.estimatePose(webcam.canvas);
         pose = res && res.pose ? res.pose : null;
         if (!res || !res.posenetOutput) {
-          drawPosePreview(pose);
-          requestAnimationFrame(() => loop(g));
+          drawPosePreview(pose, 'idle');
+          timerId = setTimeout(() => inferenceTick(g), 95);
           return;
         }
         predictions = await model.predict(res.posenetOutput);
@@ -213,44 +350,43 @@
         predictions = await model.predict(webcam.canvas);
       }
       if (!running || g !== generation) return;
-      drawPosePreview(pose);
-      if (!Array.isArray(predictions) || !predictions.length) {
-        requestAnimationFrame(() => loop(g));
-        return;
-      }
-      const best = predictions.reduce((a, b) => a.probability > b.probability ? a : b);
-      const pct = Math.round(best.probability * 100);
-      const thresh = getThreshold();
-      if (activeKind === 'pose' && isCrossedArmsX(pose)) {
-        xHoldFrames = Math.min(6, xHoldFrames + 1);
-      } else {
-        xHoldFrames = Math.max(0, xHoldFrames - 1);
-      }
-      const xProb = activeKind === 'pose' ? xHoldFrames / 6 : 0;
-      const displayPreds = activeKind === 'pose'
-        ? [...predictions, { className: 'Dấu X', probability: xProb }]
-        : predictions;
-      renderClassBars(displayPreds);
 
-      if (xHoldFrames >= 6) {
-        if ($('confidence')) $('confidence').value = 100;
-        if ($('prediction')) $('prediction').textContent = 'Dấu X (Chơi lại) · 100%';
-        activeCmd = 'restart';
-        emit('restart');
-        xHoldFrames = 0;
-      } else {
-        if ($('confidence')) $('confidence').value = pct;
-        if ($('prediction')) {
-          $('prediction').textContent = pct >= thresh
-            ? `${best.className} · ${pct}%`
-            : `Đang chờ (${best.className} · ${pct}%)`;
-        }
-        emitStable(pct >= thresh ? mapCommand(best.className) : '');
+      lastInferenceMs = performance.now() - t0;
+
+      // Aggregate model predictions into the 7 standardized classes
+      const rawMap = Object.fromEntries(CLASSES.map(c => [c.id, 0]));
+      let modelHasClass7 = false;
+      for (const p of (predictions || [])) {
+        const cid = mapLabelToClassId(p.className);
+        if (cid === 'transition') modelHasClass7 = true;
+        if (p.probability > rawMap[cid]) rawMap[cid] = p.probability;
       }
-      requestAnimationFrame(() => loop(g));
+      // If model has 6 classes, bridge PoseNet crossed-arms "X" into Class 7 cleanly
+      if (!modelHasClass7 && activeKind === 'pose') {
+        if (isCrossedArmsX(pose)) xHoldAccum = Math.min(1, xHoldAccum + 0.34);
+        else xHoldAccum = Math.max(0, xHoldAccum - 0.34);
+        rawMap.transition = xHoldAccum;
+      }
+
+      const result = signal.update(rawMap, performance.now(), getThreshold());
+      drawPosePreview(pose, result.classId);
+      render7ClassBars(result.smoothed, result.classId, result.transitionProgress);
+      updateStatusReadout(result, lastInferenceMs);
+
+      // Adaptive delay: ~90ms on normal PCs, up to 180ms on slower devices so main thread stays responsive
+      const nextDelay = Math.max(85, Math.min(180, Math.round(lastInferenceMs * 1.6 + 45)));
+      emitMetrics(lastInferenceMs, Math.round(1000 / Math.max(1, nextDelay + lastInferenceMs)));
+
+      if (!poseTestOnly) {
+        emitPose(result);
+      } else {
+        emitPose({ cmd: '', classId: 'idle', jumpEdge: false, transitionTriggered: false });
+      }
+
+      timerId = setTimeout(() => inferenceTick(g), nextDelay);
     } catch (e) {
       stop();
-      if ($('aiStatus')) $('aiStatus').textContent = 'Lỗi nhận diện: ' + formatError(e);
+      if ($('aiStatus')) $('aiStatus').textContent = 'Webcam/AI tạm dừng an toàn: ' + formatError(e) + ' — Bạn vẫn có thể chơi bằng bàn phím!';
     }
   }
 
@@ -275,14 +411,12 @@
 
   function resolveModelBaseUrl(rawInput) {
     const trimmed = rawInput.trim();
-    // Allow relative local folder like ./my_model/ or my_model/
     if (/^\.?\/?[\w./-]+\/?$/.test(trimmed) && !trimmed.includes('..')) {
-      const normalized = trimmed.replace(/\/?$/, '/');
-      return new URL(normalized, location.href).href;
+      return new URL(trimmed.replace(/\/?$/, '/'), location.href).href;
     }
     const parsed = new URL(trimmed);
     if (parsed.protocol !== 'https:' || parsed.hostname !== 'teachablemachine.withgoogle.com' || !/^\/models\/[\w-]+\/?$/.test(parsed.pathname)) {
-      throw new Error('URL cần có dạng https://teachablemachine.withgoogle.com/models/ID/ hoặc thư mục cục bộ ./my_model/');
+      throw new Error('URL cần có dạng https://teachablemachine.withgoogle.com/models/ID/ hoặc thư mục ./my_model/');
     }
     return parsed.origin + parsed.pathname.replace(/\/?$/, '/');
   }
@@ -291,23 +425,23 @@
     const raw = typeof e === 'string' ? e : (e && e.message) ? e.message : String(e || '');
     const name = e && e.name ? e.name : '';
     if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      return 'Trình duyệt chặn webcam vì trang chưa chạy qua HTTPS hoặc http://localhost:8765 (không mở trực tiếp bằng file://).';
+      return 'Trang cần chạy qua HTTPS hoặc localhost để mở camera.';
     }
     if (name === 'NotReadableError' || /in use|Could not start video/i.test(raw)) {
-      return 'Webcam đang bị tab hoặc ứng dụng khác sử dụng (hãy tắt camera ở tab Teachable Machine hoặc ứng dụng khác rồi thử lại).';
+      return 'Webcam đang bị ứng dụng hoặc tab khác chiếm dụng.';
     }
     if (name === 'NotFoundError' || /Requested device not found/i.test(raw)) {
-      return 'Không tìm thấy thiết bị webcam trên máy tính này.';
+      return 'Không tìm thấy webcam trên thiết bị này.';
     }
-    if (name === 'NotAllowedError' || /denied|permission|Could not open your camera/i.test(raw)) {
-      return 'Không mở được webcam: bạn chưa cấp quyền camera cho trang này, hoặc camera đang bị tab/ứng dụng khác chiếm dụng. Hãy bấm biểu tượng ổ khóa trên thanh địa chỉ → Cho phép Camera rồi thử lại.';
+    if (name === 'NotAllowedError' || /denied|permission/i.test(raw)) {
+      return 'Chưa cấp quyền Camera cho trình duyệt.';
     }
-    return raw || 'Không rõ nguyên nhân. Hãy kiểm tra quyền camera và thử lại.';
+    return raw || 'Lỗi không xác định khi mở camera.';
   }
 
   async function startWithLoader(loaderFn, kind, g) {
     if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      throw new Error('Trình duyệt chặn webcam vì trang chưa chạy qua HTTPS hoặc http://localhost:8765 (không mở trực tiếp bằng file://).');
+      throw new Error('Trang cần chạy qua HTTPS hoặc localhost để mở camera.');
     }
     await ensureLibraries(kind);
     if (g !== generation) return;
@@ -316,7 +450,8 @@
     if (g !== generation) return;
 
     const lib = kind === 'image' ? tmImage : tmPose;
-    const size = 240;
+    // 192x192 webcam resolution cuts PoseNet pixel workload by ~36% without hurting pose accuracy
+    const size = 192;
     const cam = new lib.Webcam(size, size, true);
     await cam.setup();
     await cam.play();
@@ -324,11 +459,12 @@
 
     webcam = cam;
     model = loaded;
+    signal.reset();
 
     previewCanvas = document.createElement('canvas');
     previewCanvas.width = size;
     previewCanvas.height = size;
-    previewCanvas.setAttribute('aria-label', 'Khung hình webcam Google Teachable Machine');
+    previewCanvas.setAttribute('aria-label', 'Khung hình webcam Google Teachable Machine 7 lớp');
     previewCtx = previewCanvas.getContext('2d');
     if ($('cam')) $('cam').replaceChildren(previewCanvas);
 
@@ -336,36 +472,29 @@
     emitState(true);
     if ($('aiStatus')) {
       $('aiStatus').textContent = kind === 'pose'
-        ? 'Webcam Pose AI đang hoạt động (có khung xương). Giữ đủ phần thân trong khung.'
-        : 'Webcam Image AI đang hoạt động. Giữ cử chỉ rõ ràng trước camera.';
+        ? 'AI Pose 7 lớp đang hoạt động (tách luồng ~10Hz giúp game mượt 60 FPS).'
+        : 'AI Image 7 lớp đang hoạt động (tách luồng chống lag).';
     }
-    loop(g);
+    inferenceTick(g);
   }
 
-  const DEFAULT_MODEL_URL = 'https://teachablemachine.withgoogle.com/models/38L33CO04/';
-  const LEGACY_URLS = new Set(['https://teachablemachine.withgoogle.com/models/efUmmm5Rj/']);
-  // Restore saved URL, auto-upgrading legacy 24-sample default to the new 2347-sample model
+  // Restore saved URL
   const urlInput = $('modelUrl');
   if (urlInput) {
     try {
       const savedUrl = localStorage.getItem(URL_STORAGE_KEY);
-      if (savedUrl && !LEGACY_URLS.has(savedUrl)) {
-        urlInput.value = savedUrl;
-      } else {
+      if (savedUrl && !LEGACY_URLS.has(savedUrl)) urlInput.value = savedUrl;
+      else {
         urlInput.value = DEFAULT_MODEL_URL;
         localStorage.setItem(URL_STORAGE_KEY, DEFAULT_MODEL_URL);
       }
-    } catch {
-      urlInput.value = DEFAULT_MODEL_URL;
-    }
+    } catch { urlInput.value = DEFAULT_MODEL_URL; }
   }
 
   const threshSlider = $('tmThreshold');
   const threshLabel = $('tmThresholdVal');
   if (threshSlider && threshLabel) {
-    threshSlider.addEventListener('input', () => {
-      threshLabel.textContent = threshSlider.value + '%';
-    });
+    threshSlider.addEventListener('input', () => { threshLabel.textContent = threshSlider.value + '%'; });
   }
 
   if ($('cameraStart')) {
@@ -373,25 +502,21 @@
       const localFilesInput = $('tmLocalFiles');
       const localFiles = localFilesInput && localFilesInput.files ? Array.from(localFilesInput.files) : [];
       const rawUrl = urlInput ? urlInput.value.trim() : '';
-
       if (!rawUrl && !localFiles.length) {
-        if ($('aiStatus')) $('aiStatus').textContent = 'Hãy dán URL mô hình Teachable Machine (hoặc chọn 3 tệp model.json, metadata.json, weights.bin).';
+        if ($('aiStatus')) $('aiStatus').textContent = 'Hãy dán URL mô hình Teachable Machine hoặc chọn 3 tệp cục bộ.';
         return;
       }
-
       const g = ++generation;
       $('cameraStart').disabled = true;
       if ($('cameraStop')) $('cameraStop').disabled = false;
-      if ($('aiStatus')) $('aiStatus').textContent = 'Đang tải mô hình Google Teachable Machine…';
+      if ($('aiStatus')) $('aiStatus').textContent = 'Đang nạp mô hình AI 7 lớp…';
 
       try {
         if (localFiles.length) {
           const modelFile = localFiles.find(f => f.name.endsWith('model.json'));
           const metaFile = localFiles.find(f => f.name.endsWith('metadata.json'));
           const weightsFile = localFiles.find(f => f.name.endsWith('.bin'));
-          if (!modelFile || !metaFile || !weightsFile) {
-            throw new Error('Cần chọn đủ 3 tệp: model.json, metadata.json và weights.bin.');
-          }
+          if (!modelFile || !metaFile || !weightsFile) throw new Error('Cần đủ 3 tệp: model.json, metadata.json, weights.bin.');
           const meta = JSON.parse(await metaFile.text());
           const kind = await detectModelKindFromMeta(meta);
           await startWithLoader(() => (kind === 'image' ? tmImage : tmPose).loadFromFiles(modelFile, weightsFile, metaFile), kind, g);
@@ -408,7 +533,7 @@
         }
       } catch (e) {
         stop();
-        if ($('aiStatus')) $('aiStatus').textContent = 'Không thể kết nối: ' + formatError(e);
+        if ($('aiStatus')) $('aiStatus').textContent = 'Không thể bật AI: ' + formatError(e) + ' — Hãy chơi bằng bàn phím!';
       }
     };
   }
@@ -416,7 +541,31 @@
   if ($('cameraStop')) {
     $('cameraStop').onclick = () => {
       stop();
-      if ($('aiStatus')) $('aiStatus').textContent = 'Webcam đã tắt.';
+      if ($('aiStatus')) $('aiStatus').textContent = 'Đã tắt Webcam AI. Đang điều khiển bằng bàn phím / cảm ứng.';
+    };
+  }
+
+  if ($('aiCalibrateBtn')) {
+    $('aiCalibrateBtn').onclick = () => {
+      signal.reset();
+      xHoldAccum = 0;
+      if ($('aiStatus')) $('aiStatus').textContent = 'Đã hiệu chỉnh lại bộ lọc AI về trạng thái Đứng Yên.';
+    };
+  }
+
+  if ($('aiTestModeBtn')) {
+    $('aiTestModeBtn').onclick = () => {
+      poseTestOnly = !poseTestOnly;
+      $('aiTestModeBtn').textContent = poseTestOnly ? 'Đang thử tư thế (Bấm để chơi)' : 'Kiểm tra tư thế';
+      $('aiTestModeBtn').setAttribute('aria-pressed', String(poseTestOnly));
+      if (poseTestOnly) emitPose({ cmd: '', classId: 'idle', jumpEdge: false, transitionTriggered: false });
+    };
+  }
+
+  if ($('aiKeyboardModeBtn')) {
+    $('aiKeyboardModeBtn').onclick = () => {
+      stop();
+      if ($('aiStatus')) $('aiStatus').textContent = 'Đã chuyển sang chế độ Bàn phím & Cảm ứng.';
     };
   }
 

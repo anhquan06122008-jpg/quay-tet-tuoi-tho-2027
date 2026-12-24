@@ -153,7 +153,7 @@ st.player.y = 800; // fall into pit -> lost
 g.stepSimulation(1 / 60);
 assert.equal(g.getState().mode, 'lost');
 windowObj.dispatchEvent({ type: 'tet-pose', detail: 'restart' });
-assert.equal(g.getState().mode, 'playing', 'Pose "restart" (dấu X) restarts stage from lost state');
+assert.ok(['countdown', 'playing'].includes(g.getState().mode), 'Pose "restart" (dấu X) restarts stage from lost state into countdown/playing');
 
 // 7. Collect stars + reach Flagpole -> Win + Save + No star double-counting on replay
 g.loadLevel(0, true);

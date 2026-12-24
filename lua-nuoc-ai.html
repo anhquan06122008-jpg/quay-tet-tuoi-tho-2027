@@ -54,7 +54,9 @@
       <button type="button" id="pauseButton">Tạm dừng</button>
       <button type="button" id="quitRunButton" class="hud-quit-btn">Kết thúc</button>
       <button type="button" id="soundButton" aria-label="Bật hoặc tắt âm thanh">♪ Bật</button>
+      <button type="button" id="perfToggleBtn" title="Bật/tắt bảng thông số hiệu năng (F3)">FPS</button>
     </div>
+    <div id="perfOverlay" style="display:none;margin:0 0 10px;padding:7px 12px;border-radius:10px;background:#0d1324;border:1px solid #38bdf8;color:#7dd3fc;font:700 12px/1.4 monospace">FPS: —</div>
 
     <div class="game-stage-layout">
       <div class="game-main-col">
@@ -139,29 +141,39 @@
       <!-- GOOGLE TEACHABLE MACHINE AI PANEL -->
       <aside class="tm-panel" aria-label="Điều khiển bằng Google Teachable Machine">
         <div class="tm-panel-head">
-          <span class="tm-badge">AI WEBCAM</span>
+          <span class="tm-badge">AI WEBCAM · 7 LỚP</span>
           <h2>Google Teachable Machine</h2>
         </div>
 
         <div id="cam" class="tm-cam-box"></div>
         <div class="controls tm-actions">
-          <button type="button" id="cameraStart" class="primary">Bật Webcam AI</button>
+          <button type="button" id="cameraStart" class="primary">Bật AI Webcam</button>
           <button type="button" id="cameraStop" disabled>Tắt</button>
         </div>
-        <p id="aiStatus" class="tm-status" role="status">Đã nạp sẵn mô hình Pose 6 lớp (2.347 mẫu webcam thật). Bấm Bật Webcam AI để chơi ngay!</p>
+        <div class="controls tm-actions" style="gap:6px">
+          <button type="button" id="aiTestModeBtn" aria-pressed="false" style="font-size:.76rem;padding:6px 8px">Kiểm tra tư thế</button>
+          <button type="button" id="aiCalibrateBtn" style="font-size:.76rem;padding:6px 8px">Hiệu chỉnh</button>
+          <button type="button" id="aiKeyboardModeBtn" style="font-size:.76rem;padding:6px 8px">Dùng phím</button>
+        </div>
+        <p id="aiStatus" class="tm-status" role="status">Đã chuẩn hóa 7 lớp AI tách luồng (~10Hz giúp game mượt 60 FPS). Bấm Bật AI Webcam để chơi!</p>
         <div class="tm-readout">
-          <strong id="prediction">Chưa nhận diện</strong>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+            <strong id="prediction">Chưa nhận diện</strong>
+            <small id="aiSpeedReadout" style="color:#94a3b8;font-weight:700">—</small>
+          </div>
+          <small id="aiCharState" style="color:#5eead4;font-weight:700">Đang dùng bàn phím / chờ bật AI</small>
           <progress id="confidence" max="100" value="0"></progress>
         </div>
+        <div id="aiTransitionHold" style="display:none;padding:7px 10px;border-radius:8px;background:rgba(244,63,94,0.18);border:1px solid #f43f5e;color:#fecdd3;font-size:.78rem;font-weight:800"></div>
         <div id="tmClassBars" class="tm-class-bars" aria-live="polite"></div>
 
         <div class="tm-field tm-thresh-row">
-          <label for="tmThreshold">Ngưỡng tin cậy: <strong id="tmThresholdVal">75%</strong></label>
-          <input id="tmThreshold" type="range" min="50" max="95" value="75">
+          <label for="tmThreshold">Ngưỡng tin cậy: <strong id="tmThresholdVal">72%</strong></label>
+          <input id="tmThreshold" type="range" min="50" max="95" value="72">
         </div>
 
         <details class="tm-guide">
-          <summary>Cài đặt mô hình (URL / tệp tải về / 6 lớp)</summary>
+          <summary>Cài đặt mô hình &amp; 7 lớp tư thế chuẩn</summary>
           <div class="tm-settings-stack">
             <div class="tm-field">
               <label for="tmModelType">Loại mô hình</label>
@@ -172,7 +184,7 @@
               </select>
             </div>
             <div class="tm-field">
-              <label for="modelUrl">URL mô hình (đã cài sẵn mô hình Pose 6 lớp · 2.347 mẫu)</label>
+              <label for="modelUrl">URL mô hình Teachable Machine (hoặc ./my_model/)</label>
               <input id="modelUrl" type="text" value="https://teachablemachine.withgoogle.com/models/38L33CO04/" placeholder="https://teachablemachine.withgoogle.com/models/…/ hoặc ./my_model/">
             </div>
             <div class="tm-field">
@@ -180,11 +192,13 @@
               <input id="tmLocalFiles" type="file" multiple accept=".json,.bin">
             </div>
             <ol>
-              <li><code>Nen_Trong</code> — Đứng yên.</li>
-              <li><code>Trai</code> / <code>Phai</code> — Chạy trái / phải.</li>
-              <li><code>Nhay</code> — Nhảy thẳng đứng.</li>
-              <li><code>Nhay trai</code> / <code>Nhay phai</code> — Nhảy chéo trái / phải!</li>
-              <li><code>Choi_Lai</code> (Dấu X hai tay) — Chơi lại màn hiện tại ngay lập tức!</li>
+              <li><strong>Class 1 – Đứng Yên:</strong> Dừng di chuyển ngang.</li>
+              <li><strong>Class 2 – Phải:</strong> Di chuyển sang phải.</li>
+              <li><strong>Class 3 – Trái:</strong> Di chuyển sang trái.</li>
+              <li><strong>Class 4 – Nhảy:</strong> Nhảy thẳng 1 lần (chống nhảy lặp).</li>
+              <li><strong>Class 5 – Nhảy Phải:</strong> Nhảy kết hợp sang phải.</li>
+              <li><strong>Class 6 – Nhảy Trái:</strong> Nhảy kết hợp sang trái.</li>
+              <li><strong>Class 7 – Chuyển màn / Chơi lại:</strong> Giữ 1 giây để xác nhận (chỉ kích hoạt ở màn hình qua màn / Game Over / Tổng kết).</li>
             </ol>
           </div>
         </details>
@@ -405,7 +419,7 @@
   <script src="js/mario-levels.js?v=15"></script>
   <script src="js/puzzle-audio.js?v=5"></script>
   <script src="js/mario-flow.js?v=2"></script>
-  <script src="js/mario-game.js?v=18"></script>
-  <script src="js/tm-controller.js?v=10"></script>
+  <script src="js/mario-game.js?v=19"></script>
+  <script src="js/tm-controller.js?v=11"></script>
 </body>
 </html>
