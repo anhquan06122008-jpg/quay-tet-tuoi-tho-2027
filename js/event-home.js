@@ -208,7 +208,10 @@
   }
 
   async function wireAuthGateAndNav() {
-    if (!window.PortalAPI) return;
+    if (!window.PortalAPI) {
+      location.replace('register.html');
+      return;
+    }
     try {
       const user = await window.PortalAPI.getMe();
       if (!user) {
@@ -234,8 +237,9 @@
           location.replace('register.html');
         });
       }
+      document.documentElement.classList.remove('auth-checking');
     } catch {
-      // Keep page readable if offline
+      location.replace('register.html');
     }
   }
 

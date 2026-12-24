@@ -87,6 +87,19 @@
     ]
   }
   </script>
+  <style>html.auth-checking body{visibility:hidden}</style>
+  <script>
+    (function(){
+      document.documentElement.classList.add('auth-checking');
+      try {
+        if (!localStorage.getItem('sb-xnaelreumzrveabvsemq-auth-token')) {
+          location.replace('register.html');
+        }
+      } catch {
+        location.replace('register.html');
+      }
+    })();
+  </script>
 </head>
 <body class="event-home" id="top">
   <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
@@ -483,8 +496,8 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/supabase-portal.js"></script>
+  <script src="js/supabase-portal.js?v=202702"></script>
   <script src="js/tet-journey.js"></script>
-  <script src="js/event-home.js"></script>
+  <script src="js/event-home.js?v=202702"></script>
 </body>
 </html>
