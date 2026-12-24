@@ -1,0 +1,385 @@
+/* MARIO ĐẠI NÁO NĂM DÊ — Complete Game Flow UI (Transition, Intro, 3-Choice Lobby, Countdown, Game Over, Summary, Victory, Records) */
+
+/* 1. Retro Mario Opening Curtain Transition */
+.mario-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 40%, #b91c1c 0%, #7f1d1d 55%, #14192d 100%);
+  color: #fff7e6;
+  text-align: center;
+  transition: opacity 0.42s ease, transform 0.42s ease;
+}
+.mario-curtain.is-done {
+  opacity: 0;
+  transform: scale(1.06);
+  pointer-events: none;
+}
+.mario-curtain-inner {
+  padding: 24px;
+  animation: curtainPop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+.mario-curtain-inner img {
+  width: 78px;
+  height: 78px;
+  margin: 0 auto 12px;
+  display: block;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+}
+.mario-curtain-inner h2 {
+  margin: 0 0 6px;
+  font-size: clamp(1.6rem, 4vw, 2.5rem);
+  color: #f5c542;
+  text-shadow: 0 3px 0 #450a0a;
+}
+.mario-curtain-inner p {
+  margin: 0;
+  color: #fde68a;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  font-size: 0.85rem;
+}
+@keyframes curtainPop {
+  from { opacity: 0; transform: scale(0.84); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* 2. Giant 5-Second Countdown Overlay (locks all controls) */
+.countdown-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(12, 16, 32, 0.56);
+  backdrop-filter: blur(2px);
+  pointer-events: all;
+  user-select: none;
+}
+.countdown-overlay.is-active {
+  display: flex;
+}
+.countdown-stage-tag {
+  background: rgba(185, 28, 28, 0.92);
+  color: #fef08a;
+  border: 2px solid #f5c542;
+  padding: 6px 18px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.92rem;
+  margin-bottom: 12px;
+  letter-spacing: 0.04em;
+}
+.countdown-number {
+  font-size: clamp(4.8rem, 14vw, 9.5rem);
+  font-weight: 900;
+  line-height: 1;
+  color: #f5c542;
+  text-shadow: 0 8px 0 #7f1d1d, 0 0 34px rgba(245, 197, 66, 0.7);
+  animation: countPulse 0.85s ease-out;
+}
+.countdown-number.is-go {
+  font-size: clamp(2.8rem, 8vw, 5.2rem);
+  color: #4ade80;
+  text-shadow: 0 6px 0 #14532d, 0 0 32px rgba(74, 222, 128, 0.8);
+}
+.countdown-hint {
+  margin-top: 12px;
+  color: #e2e8f0;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+@keyframes countPulse {
+  0% { transform: scale(1.45); opacity: 0.4; }
+  45% { transform: scale(0.95); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* 3. Main 3-Choice Lobby Cards */
+.lobby-3-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 10px;
+}
+.lobby-choice-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px 12px;
+  border-radius: 16px;
+  border: 2px solid #f5c542;
+  background: linear-gradient(180deg, #242e57 0%, #171e3a 100%);
+  color: #fff7e6;
+  cursor: pointer;
+  font: inherit;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  box-shadow: 0 4px 0 #090d1c;
+}
+.lobby-choice-btn:hover {
+  transform: translateY(-2px);
+  border-color: #fde047;
+  box-shadow: 0 6px 0 #090d1c;
+}
+.lobby-choice-btn.is-primary {
+  background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+  border-color: #fde047;
+}
+.lobby-choice-icon {
+  font-size: 1.65rem;
+  line-height: 1;
+}
+.lobby-choice-btn strong {
+  font-size: 0.96rem;
+  letter-spacing: 0.02em;
+}
+.lobby-choice-btn small {
+  font-size: 0.74rem;
+  color: #fde68a;
+  font-weight: 600;
+}
+.lobby-sub-links {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.lobby-sub-links button {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lobby-sub-links button:hover {
+  background: rgba(245, 197, 66, 0.18);
+  color: #fef08a;
+}
+
+/* 4. Full-Screen Flow Modals (Intro, Game Over, Quit Confirm, Summary, Victory, Records) */
+.flow-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(10, 14, 28, 0.84);
+  backdrop-filter: blur(5px);
+  overflow-y: auto;
+}
+.flow-modal.is-open {
+  display: flex;
+}
+.flow-card {
+  width: min(860px, 100%);
+  max-height: 92vh;
+  overflow-y: auto;
+  background: #fbf5e6;
+  color: #231915;
+  border: 3px solid #f5c542;
+  border-radius: 22px;
+  padding: clamp(18px, 3vw, 28px);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+}
+.flow-card.is-dark {
+  background: linear-gradient(180deg, #1b2242 0%, #11162c 100%);
+  color: #fff7e6;
+  border-color: #f5c542;
+}
+.flow-card.is-gameover {
+  background: linear-gradient(180deg, #2a1215 0%, #140a0c 100%);
+  color: #fff7e6;
+  border-color: #ef4444;
+  text-align: center;
+  max-width: 620px;
+}
+.flow-card.is-victory {
+  background: radial-gradient(circle at 50% 0%, rgba(245, 197, 66, 0.28), transparent 55%), linear-gradient(180deg, #2d1808 0%, #14192d 100%);
+  color: #fff7e6;
+  border-color: #f5c542;
+  box-shadow: 0 0 42px rgba(245, 197, 66, 0.35);
+}
+
+.intro-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 18px;
+}
+.intro-box {
+  background: #fffdf7;
+  border: 1.5px solid #e4d1ad;
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+.intro-box h3 {
+  margin: 0 0 6px;
+  color: #b91c1c;
+  font-size: 0.94rem;
+}
+.intro-box ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.gameover-title {
+  margin: 0;
+  font-size: clamp(2.4rem, 7vw, 4rem);
+  font-weight: 900;
+  color: #ef4444;
+  text-shadow: 0 5px 0 #450a0a;
+  letter-spacing: 0.04em;
+}
+.taunt-bubble {
+  margin: 14px auto;
+  padding: 14px 18px;
+  background: rgba(239, 68, 68, 0.14);
+  border: 2px dashed #fca5a5;
+  border-radius: 14px;
+  color: #fef08a;
+  font-size: 1.04rem;
+  font-weight: 800;
+  line-height: 1.45;
+}
+.flow-avatar {
+  width: 82px;
+  height: 82px;
+  border-radius: 18px;
+  object-fit: contain;
+  background: #14192d;
+  border: 2.5px solid #f5c542;
+  margin: 10px auto;
+  display: block;
+}
+.flow-avatar.is-defeated {
+  transform: rotate(-12deg) grayscale(0.3);
+  border-color: #ef4444;
+}
+.flow-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.flow-kpi {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(245, 197, 66, 0.3);
+  border-radius: 12px;
+  padding: 10px;
+  text-align: center;
+}
+.flow-card:not(.is-dark):not(.is-gameover):not(.is-victory) .flow-kpi {
+  background: #fffdf7;
+  border-color: #e4d1ad;
+}
+.flow-kpi small {
+  display: block;
+  font-size: 0.72rem;
+  opacity: 0.8;
+  font-weight: 700;
+}
+.flow-kpi strong {
+  display: block;
+  font-size: 1.12rem;
+  color: #f5c542;
+  margin-top: 2px;
+}
+.flow-card:not(.is-dark):not(.is-gameover):not(.is-victory) .flow-kpi strong {
+  color: #b91c1c;
+}
+
+.flow-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  margin: 12px 0;
+}
+.flow-table th, .flow-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid rgba(228, 209, 173, 0.35);
+  text-align: left;
+}
+.flow-table th {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  opacity: 0.82;
+}
+
+.flow-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.flow-btn {
+  padding: 11px 18px;
+  border-radius: 12px;
+  font-weight: 800;
+  font-size: 0.92rem;
+  cursor: pointer;
+  border: 2px solid transparent;
+  font-family: inherit;
+}
+.flow-btn-red { background: #dc2626; color: #fff; border-color: #f5c542; }
+.flow-btn-gold { background: #f5c542; color: #231915; border-color: #b45309; }
+.flow-btn-jade { background: #0f766e; color: #fff; border-color: #5eead4; }
+.flow-btn-ghost { background: rgba(255, 255, 255, 0.1); color: inherit; border-color: rgba(255, 255, 255, 0.28); }
+.flow-card:not(.is-dark):not(.is-gameover):not(.is-victory) .flow-btn-ghost {
+  background: #fff;
+  border-color: #231915;
+}
+
+.victory-praise {
+  margin: 12px auto;
+  padding: 14px 18px;
+  background: rgba(245, 197, 66, 0.16);
+  border: 2px solid #f5c542;
+  border-radius: 14px;
+  color: #fef08a;
+  font-size: 1.05rem;
+  font-weight: 800;
+  text-align: center;
+}
+.title-badge-strip {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.title-badge-pill {
+  background: linear-gradient(90deg, #f5c542, #fde047);
+  color: #231915;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 900;
+  box-shadow: 0 3px 10px rgba(245, 197, 66, 0.4);
+}
+
+.hud-quit-btn {
+  background: #991b1b !important;
+  color: #fff !important;
+  border: 1.5px solid #fca5a5 !important;
+}
+
+@media (max-width: 720px) {
+  .lobby-3-grid, .intro-grid-4, .flow-kpi-row {
+    grid-template-columns: 1fr;
+  }
+}

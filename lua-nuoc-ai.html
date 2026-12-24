@@ -10,8 +10,17 @@
   <link rel="icon" type="image/svg+xml" href="css/emblem.svg">
   <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="css/puzzle.css?v=5">
+  <link rel="stylesheet" href="css/mario-flow.css?v=1">
 </head>
 <body class="puzzle-page">
+  <!-- RETRO MARIO OPENING TRANSITION CURTAIN -->
+  <div id="marioCurtain" class="mario-curtain" aria-hidden="true">
+    <div class="mario-curtain-inner">
+      <img src="css/emblem.svg" alt="">
+      <h2>MARIO ĐẠI NÁO NĂM DÊ</h2>
+      <p>QUẨY TẾT TUỔI THƠ 2027 · ĐANG MỞ THẾ GIỚI TẾT…</p>
+    </div>
+  </div>
   <header class="top">
     <a class="brand" href="index.html">
       <img src="css/emblem.svg" width="40" height="40" alt="">
@@ -43,6 +52,7 @@
       <span id="clockLabel">00:00</span>
       <span id="actorLabel">Điểm: 0</span>
       <button type="button" id="pauseButton">Tạm dừng</button>
+      <button type="button" id="quitRunButton" class="hud-quit-btn">Kết thúc</button>
       <button type="button" id="soundButton" aria-label="Bật hoặc tắt âm thanh">♪ Bật</button>
     </div>
 
@@ -50,11 +60,19 @@
       <div class="game-main-col">
         <div class="puzzle-board" id="board">
           <canvas id="puzzleCanvas" width="1280" height="640" aria-label="Màn hình trò chơi đi cảnh 2D Mario Đại Náo Năm Dê"></canvas>
+
+          <!-- 5-SECOND COUNTDOWN OVERLAY (LOCKS ALL CONTROLS) -->
+          <div id="countdownOverlay" class="countdown-overlay" aria-live="assertive">
+            <span id="countdownStageTag" class="countdown-stage-tag">Màn 1 · Làng Tết Khởi Đầu</span>
+            <div id="countdownNumber" class="countdown-number">5</div>
+            <p id="countdownHint" class="countdown-hint">Chuẩn bị sẵn sàng — Điều khiển sẽ mở khóa khi kết thúc đếm ngược!</p>
+          </div>
+
           <div class="puzzle-overlay" id="gameOverlay">
             <div class="menu-card">
-              <p class="eyebrow">2D PLATFORMER · 5 MÀN · AI WEBCAM</p>
+              <p class="eyebrow">SẢNH CHỜ CHÍNH · QUẨY TẾT TUỔI THƠ 2027</p>
               <h2 id="menuTitle">Mario Đại Náo Năm Dê</h2>
-              <p id="menuText">Chạy, nhảy, húc hộp Lì Xì, đạp tiểu yêu, gom 15 sao và kéo Cột Cờ Khai Xuân qua 5 màn Tết Việt Nam!</p>
+              <p id="menuText">Chinh phục 5 vùng đất Tết Đinh Mùi, thu thập 15 sao Khai Xuân và ghi danh trên bảng xếp hạng Chiến Thần Khai Xuân!</p>
               <div id="lobbySummary" class="lobby-summary"></div>
               <div id="rewardPanel" class="reward-panel hidden">
                 <strong id="rewardStars"></strong>
@@ -62,14 +80,37 @@
                 <small id="rewardMessage"></small>
                 <small id="rewardExtra" class="reward-extra"></small>
               </div>
+
+              <!-- 3 PRIMARY LOBBY CHOICES -->
+              <div class="lobby-3-grid" id="lobbyThreeChoices">
+                <button type="button" id="lobbyStudioBtn" class="lobby-choice-btn is-primary">
+                  <span class="lobby-choice-icon" aria-hidden="true">🎨</span>
+                  <strong>XƯỞNG NHÂN VẬT</strong>
+                  <small>Tạo hình mới &amp; Bắt đầu</small>
+                </button>
+                <button type="button" id="lobbyRecordsBtn" class="lobby-choice-btn">
+                  <span class="lobby-choice-icon" aria-hidden="true">🏆</span>
+                  <strong>KỶ LỤC</strong>
+                  <small>BXH &amp; 4 Danh hiệu</small>
+                </button>
+                <button type="button" id="lobbySettingsBtn" class="lobby-choice-btn">
+                  <span class="lobby-choice-icon" aria-hidden="true">⚙️</span>
+                  <strong>CÀI ĐẶT</strong>
+                  <small>Âm thanh &amp; Hướng dẫn</small>
+                </button>
+              </div>
+
               <button type="button" id="continueButton" class="primary">Chơi ngay · Màn 1</button>
-              <div class="menu-actions" id="lobbyActions">
+              <div class="lobby-sub-links">
+                <button type="button" id="lobbyReviewIntroBtn">📖 Xem lại giới thiệu</button>
+                <button type="button" id="levelsButton">🗺️ Chọn màn (1–5)</button>
+                <button type="button" id="collectionButton">🏅 Bộ sưu tập</button>
+                <button type="button" id="achButton">⭐ 8 Thành tích</button>
+                <button type="button" id="exitButton">← Trang sự kiện</button>
+              </div>
+              <div class="menu-actions" id="lobbyActions" style="display:none">
                 <button type="button" id="studioButton">Xưởng nhân vật</button>
-                <button type="button" id="levelsButton">Chọn màn (1–5)</button>
-                <button type="button" id="collectionButton">Bộ sưu tập &amp; Phần thưởng</button>
-                <button type="button" id="achButton">8 Thành tích</button>
                 <button type="button" id="settingsButton">Cài đặt</button>
-                <button type="button" id="exitButton">Về trang sự kiện</button>
               </div>
             </div>
           </div>
@@ -159,12 +200,211 @@
     <div id="panelBody"></div>
   </dialog>
 
+  <!-- 1. FIRST-TIME 4-SECTION INTRO MODAL -->
+  <div id="introModal" class="flow-modal" role="dialog" aria-modal="true" aria-labelledby="introModalTitle">
+    <div class="flow-card">
+      <p style="margin:0;font-size:.8rem;font-weight:900;color:#0f766e;letter-spacing:.05em">QUẨY TẾT TUỔI THƠ 2027 · GIỚI THIỆU TRÒ CHƠI</p>
+      <h2 id="introModalTitle" style="margin:4px 0 0;color:#b91c1c;font-size:1.75rem">MARIO ĐẠI NÁO NĂM DÊ</h2>
+      <div class="intro-grid-4">
+        <section class="intro-box">
+          <h3>I. THÔNG TIN VỀ GAME</h3>
+          <ul>
+            <li><strong>Tên trò chơi:</strong> MARIO ĐẠI NÁO NĂM DÊ</li>
+            <li><strong>Sự kiện:</strong> QUẨY TẾT TUỔI THƠ 2027</li>
+            <li><strong>Thể loại:</strong> Phiêu lưu đi cảnh 2D, vượt chướng ngại, thu thập điểm &amp; sao</li>
+            <li><strong>Chế độ:</strong> Một người chơi (Nhân vật tự tạo)</li>
+            <li><strong>Mục tiêu:</strong> Chinh phục đủ <strong>5 màn</strong> &amp; gom <strong>15 sao</strong></li>
+          </ul>
+        </section>
+        <section class="intro-box">
+          <h3>II. MỤC TIÊU TẠO RA TRÒ CHƠI</h3>
+          <p style="margin:0 0 6px">Đưa ký ức tuổi thơ 8x, 9x &amp; 2000s trở lại qua phiên bản Mario đậm không khí Tết Việt Nam — tạo sân chơi cạnh tranh để bạn:</p>
+          <ul>
+            <li>Thử thách kỹ năng điều khiển &amp; rèn phản xạ</li>
+            <li>Khám phá 5 bản đồ Tết, săn sao &amp; tích điểm</li>
+            <li>Cạnh tranh bảng xếp hạng <strong>Chiến Thần Khai Xuân</strong></li>
+          </ul>
+        </section>
+        <section class="intro-box">
+          <h3>III. CỐT TRUYỆN ĐINH MÙI 2027</h3>
+          <p style="margin:0">Thế giới Tết Đinh Mùi 2027 bị xáo trộn khi <strong>15 ngôi sao Khai Xuân</strong> thất lạc khắp 5 vùng đất: <em>Làng Tết Khởi Đầu, Hang Động Ngọc Xuân, Rừng Mai Bí Ẩn, Núi Dê Đại Náo</em> và <em>Cung Điện Xuân Vàng</em>. Hãy đồng hành cùng Mario vượt thử thách ngày càng tăng để khôi phục mùa xuân!</p>
+        </section>
+        <section class="intro-box">
+          <h3>IV. HƯỚNG DẪN CHƠI</h3>
+          <ul>
+            <li><strong>Di chuyển:</strong> Phím <code>A/D</code> hoặc <code>←/→</code> (hoặc nghiêng Trái/Phải qua Webcam AI)</li>
+            <li><strong>Nhảy / Cúi:</strong> <code>W/↑/Space</code> để nhảy, <code>S/↓</code> để cúi · Húc hộp <code>?</code> lấy vật phẩm</li>
+            <li><strong>Vượt cản &amp; Đạp quái:</strong> Tránh hố sâu &amp; gai pháo; nhảy đạp đầu tiểu yêu để hạ gục</li>
+            <li><strong>Về đích:</strong> Kéo <strong>Cột Cờ Khai Xuân</strong> để qua màn · <code>Esc</code> tạm dừng · nút <strong>Kết thúc</strong> để dừng lượt</li>
+          </ul>
+        </section>
+      </div>
+      <div class="flow-actions">
+        <button type="button" id="introConfirmBtn" class="flow-btn flow-btn-red">ĐÃ HIỂU – BẮT ĐẦU KHÁM PHÁ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. IN-GAME KỶ LỤC MARIO MODAL (BẢNG XẾP HẠNG + BẢNG DANH HIỆU REALTIME) -->
+  <div id="recordsModal" class="flow-modal" role="dialog" aria-modal="true" aria-labelledby="recTitle">
+    <div class="flow-card is-dark">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div>
+          <h2 id="recTitle" style="margin:0;color:#f5c542">🏆 KỶ LỤC MARIO · CHIẾN THẦN KHAI XUÂN 2027</h2>
+          <small id="recSyncStatus" style="color:#5eead4;font-weight:700">Đang đồng bộ…</small>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a href="leaderboard.html" class="flow-btn flow-btn-ghost" style="text-decoration:none;padding:7px 12px;font-size:.8rem">Mở trang BXH đầy đủ ↗</a>
+          <button type="button" id="refreshRecordsBtn" class="flow-btn flow-btn-ghost" style="padding:7px 12px;font-size:.8rem">↻ Làm mới</button>
+          <button type="button" id="closeRecordsBtn" class="flow-btn flow-btn-red" style="padding:7px 12px;font-size:.8rem">Đóng</button>
+        </div>
+      </div>
+
+      <div id="recLiveNotice" style="display:none;margin:10px 0;padding:10px 14px;border-radius:12px;background:rgba(245,197,66,0.2);border:1.5px solid #f5c542;color:#fef08a;font-weight:800"></div>
+
+      <div style="display:flex;gap:8px;margin:14px 0">
+        <button type="button" class="flow-btn flow-btn-gold" data-rec-tab="rank" style="padding:8px 14px;font-size:.85rem">A. Bảng Xếp Hạng</button>
+        <button type="button" class="flow-btn flow-btn-ghost" data-rec-tab="titles" style="padding:8px 14px;font-size:.85rem">B. Bảng Danh Hiệu</button>
+      </div>
+
+      <div id="recTabRank" style="overflow-x:auto">
+        <table class="flow-table">
+          <thead><tr><th>Hạng</th><th>Người chơi</th><th>Tổng điểm</th><th>Điểm game</th><th>Sao</th><th>Thời gian</th></tr></thead>
+          <tbody id="recRankTbody"></tbody>
+        </table>
+      </div>
+
+      <div id="recTabTitles" style="display:none">
+        <div id="recTitlesGrid" class="intro-grid-4"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. SETTINGS MODAL -->
+  <div id="settingsModal" class="flow-modal" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="flow-card" style="max-width:520px">
+      <h2 id="setTitle" style="margin:0 0 12px;color:#b91c1c">⚙️ CÀI ĐẶT TRÒ CHƠI</h2>
+      <div style="display:grid;gap:12px;font-size:.92rem">
+        <label style="display:flex;justify-content:space-between;align-items:center;font-weight:700"><span>Nhạc nền lễ hội</span><input type="checkbox" id="setBgm" checked></label>
+        <label style="display:flex;justify-content:space-between;align-items:center;font-weight:700"><span>Hiệu ứng âm thanh (SFX)</span><input type="checkbox" id="setSfx" checked></label>
+        <label style="display:grid;gap:4px;font-weight:700"><span>Âm lượng: <strong id="setVolVal">55%</strong></span><input type="range" id="setVol" min="0" max="100" value="55"></label>
+        <label style="display:flex;justify-content:space-between;align-items:center;font-weight:700"><span>Chất lượng hiệu ứng</span><select id="setFx" style="padding:6px 10px;border-radius:8px;border:1.5px solid #231915"><option value="high">Cao (Pháo hoa &amp; hạt đầy đủ)</option><option value="eco">Tiết kiệm (Máy cấu hình nhẹ)</option></select></label>
+        <div style="padding:10px 12px;background:#fffdf7;border:1px solid #e4d1ad;border-radius:10px;font-size:.82rem;color:#5c4b42">
+          Phiên bản game: <strong id="setVersion">v2027.2</strong>
+        </div>
+      </div>
+      <div class="flow-actions">
+        <button type="button" id="settingsReviewGuideBtn" class="flow-btn flow-btn-ghost">📖 Xem lại hướng dẫn</button>
+        <button type="button" id="closeSettingsBtn" class="flow-btn flow-btn-red">Lưu &amp; Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. SARCASTIC GAME OVER MODAL -->
+  <div id="gameOverModal" class="flow-modal" role="dialog" aria-modal="true" aria-labelledby="goHeading">
+    <div class="flow-card is-gameover">
+      <h2 id="goHeading" class="gameover-title">GAME OVER</h2>
+      <p id="goStage" style="margin:6px 0 2px;color:#fca5a5;font-weight:800"></p>
+      <small id="goReason" style="color:#cbd5e1"></small>
+      <img id="goAvatar" class="flow-avatar is-defeated" src="playground/assets/images/goat_medallion.webp" alt="Nhân vật thất bại">
+      <div id="goTaunt" class="taunt-bubble"></div>
+      <div class="flow-kpi-row">
+        <div class="flow-kpi"><small>Điểm màn này</small><strong id="goScore">0</strong></div>
+        <div class="flow-kpi"><small>Sao thu thập</small><strong id="goStars">0/3 ★</strong></div>
+        <div class="flow-kpi"><small>Thời gian</small><strong id="goTime">00:00</strong></div>
+        <div class="flow-kpi"><small>Thất bại</small><strong id="goFails">#1</strong></div>
+      </div>
+      <div class="flow-actions">
+        <button type="button" id="goRetryBtn" class="flow-btn flow-btn-gold">↺ CHƠI LẠI (ĐẾM NGƯỢC 5S)</button>
+        <button type="button" id="goQuitBtn" class="flow-btn flow-btn-ghost">KẾT THÚC</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. VOLUNTARY QUIT CONFIRMATION MODAL -->
+  <div id="quitConfirmModal" class="flow-modal" role="dialog" aria-modal="true" aria-labelledby="quitTitle">
+    <div class="flow-card is-gameover" style="max-width:520px">
+      <h2 id="quitTitle" style="margin:0 0 10px;color:#f5c542;font-size:1.35rem">BẠN CHẮC CHẮN MUỐN KẾT THÚC HÀNH TRÌNH?</h2>
+      <p class="taunt-bubble" style="font-size:.96rem">“Điều gì đã khiến bạn bỏ cuộc? Mario vẫn còn có thể cố gắng, còn bạn thì đã muốn về nhà?”</p>
+      <div class="flow-actions">
+        <button type="button" id="quitCancelBtn" class="flow-btn flow-btn-jade">TIẾP TỤC CHIẾN ĐẤU</button>
+        <button type="button" id="quitConfirmBtn" class="flow-btn flow-btn-red">KẾT THÚC THẬT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. EARLY EXIT / FAILURE SUMMARY MODAL -->
+  <div id="summaryModal" class="flow-modal" role="dialog" aria-modal="true" aria-labelledby="sumTitle">
+    <div class="flow-card">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <img id="sumAvatar" class="flow-avatar" style="margin:0;width:64px;height:64px" src="playground/assets/images/goat_medallion.webp" alt="">
+        <div>
+          <h2 id="sumTitle" style="margin:0;color:#b91c1c">BẢNG TỔNG KẾT HÀNH TRÌNH</h2>
+          <strong id="sumPlayerName" style="color:#5c4b42;font-size:.92rem"></strong>
+        </div>
+      </div>
+      <div class="flow-kpi-row">
+        <div class="flow-kpi"><small>Tổng điểm</small><strong id="sumScore">0</strong></div>
+        <div class="flow-kpi"><small>Tổng sao</small><strong id="sumStars">0/15 ★</strong></div>
+        <div class="flow-kpi"><small>Tổng thời gian</small><strong id="sumTime">00:00</strong></div>
+        <div class="flow-kpi"><small>Số lần thất bại</small><strong id="sumFails">0</strong></div>
+      </div>
+      <p id="sumCompareTaunt" style="margin:8px 0;padding:10px 14px;background:#fef3c7;border-left:4px solid #b45309;border-radius:8px;font-weight:700;color:#78350f"></p>
+      <p id="sumProgressNote" style="margin:0 0 10px;font-size:.84rem;color:#5c4b42"></p>
+      <div style="overflow-x:auto">
+        <table class="flow-table">
+          <thead><tr><th>Màn chơi</th><th>Trạng thái</th><th>Điểm</th><th>Sao</th><th>Thời gian</th></tr></thead>
+          <tbody id="sumStageTbody"></tbody>
+        </table>
+      </div>
+      <div class="flow-actions">
+        <button type="button" id="sumReplayBtn" class="flow-btn flow-btn-red">CHƠI LẠI TỪ ĐẦU</button>
+        <button type="button" id="sumRankBtn" class="flow-btn flow-btn-gold">XEM BẢNG XẾP HẠNG</button>
+        <button type="button" id="sumLobbyBtn" class="flow-btn flow-btn-ghost">VỀ SẢNH CHỜ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. GRAND VICTORY CORONATION MODAL (5/5 ALL CLEAR) -->
+  <div id="victoryModal" class="flow-modal" role="dialog" aria-modal="true" aria-labelledby="vicTitle">
+    <div class="flow-card is-victory">
+      <p style="margin:0;text-align:center;color:#fde047;font-weight:900;letter-spacing:.08em;font-size:.82rem">★ PHÁ ĐẢO TRỌN BỘ 5 VÙNG ĐẤT ĐINH MÙI 2027 ★</p>
+      <h2 id="vicTitle" style="margin:6px 0 8px;text-align:center;color:#f5c542;font-size:clamp(1.4rem,3.5vw,2.1rem)">VINH QUANG KHAI XUÂN – NHÀ VÔ ĐỊCH MARIO!</h2>
+      <img id="vicAvatar" class="flow-avatar" src="playground/assets/images/goat_medallion.webp" alt="Nhân vật chiến thắng">
+      <p id="vicPlayerName" style="text-align:center;margin:0;font-weight:800;color:#fff"></p>
+      <div id="vicTitleBadges" class="title-badge-strip"></div>
+      <div id="vicPraise" class="victory-praise"></div>
+      <div style="text-align:center;margin:8px 0">
+        <small style="color:#94a3b8;display:block">ĐIỂM CHÍNH THỨC TRÊN BẢNG XẾP HẠNG (SERVER XÁC THỰC)</small>
+        <strong id="vicOfficialScore" style="font-size:1.55rem;color:#4ade80">—</strong>
+      </div>
+      <div class="flow-kpi-row">
+        <div class="flow-kpi"><small>Điểm game gốc</small><strong id="vicRawScore">0</strong></div>
+        <div class="flow-kpi"><small>Tổng sao</small><strong id="vicStars">0/15 ★</strong></div>
+        <div class="flow-kpi"><small>Tổng thời gian</small><strong id="vicTime">00:00</strong></div>
+        <div class="flow-kpi"><small>Số lần thất bại</small><strong id="vicFails">0</strong></div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="flow-table">
+          <thead><tr><th>Màn chơi</th><th>Trạng thái</th><th>Điểm</th><th>Sao</th><th>Thời gian</th></tr></thead>
+          <tbody id="vicStageTbody"></tbody>
+        </table>
+      </div>
+      <div class="flow-actions">
+        <button type="button" id="vicReplayBtn" class="flow-btn flow-btn-gold">CHƠI LẠI TỪ ĐẦU</button>
+        <button type="button" id="vicRankBtn" class="flow-btn flow-btn-jade">XEM BẢNG XẾP HẠNG</button>
+        <button type="button" id="vicLobbyBtn" class="flow-btn flow-btn-ghost">VỀ SẢNH CHỜ</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-portal.js?v=202704"></script>
   <script src="js/tet-journey.js?v=5"></script>
   <script src="js/mario-levels.js?v=15"></script>
   <script src="js/puzzle-audio.js?v=5"></script>
-  <script src="js/mario-game.js?v=15"></script>
+  <script src="js/mario-flow.js?v=1"></script>
+  <script src="js/mario-game.js?v=16"></script>
   <script src="js/tm-controller.js?v=10"></script>
 </body>
 </html>

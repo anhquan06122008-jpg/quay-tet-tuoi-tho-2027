@@ -3,6 +3,7 @@
   'use strict';
   const params = new URLSearchParams(location.search);
   const editing = params.get('return') === 'game' && params.get('mode') === 'edit';
+  const freshStart = params.get('fresh') === '1';
   const defaults = structuredClone(state);
   const bar = document.createElement('section');
   bar.className = 'studio-toolbar';
@@ -170,10 +171,10 @@
     elementButtons[element] = b;
   }
   button('Lưu nhân vật', () => { if (!busy) store(); });
-  button(editing ? 'Lưu và về sảnh' : 'Lưu & bắt đầu chơi', async () => {
+  button(editing ? 'Lưu và về sảnh' : (freshStart ? 'BẮT ĐẦU HÀNH TRÌNH' : 'Lưu & bắt đầu chơi'), async () => {
     if (busy || !store()) return;
     localStorage.setItem('tet-puzzle-active-element', state.element);
-    location.href = 'lua-nuoc-ai.html?' + (editing ? 'resume=1' : 'start=1');
+    location.href = 'lua-nuoc-ai.html?' + (editing ? 'resume=1' : 'start=1&newrun=1');
   });
   bar.append(genderGroup);
   for (const [value, label] of Object.values(hairOptions).flat()) {
@@ -216,8 +217,8 @@
   topNav.style.cssText = 'max-width:72rem;margin:0 auto 12px;display:flex;justify-content:flex-end';
   const homeLink = document.createElement('a');
   homeLink.className = 'studio-home-link';
-  homeLink.href = 'index.html';
-  homeLink.textContent = '← Trang sự kiện';
+  homeLink.href = freshStart ? 'lua-nuoc-ai.html' : 'index.html';
+  homeLink.textContent = freshStart ? '← Về Sảnh Chờ Game' : '← Trang sự kiện';
   homeLink.style.cssText = 'color:#991b1b;font-weight:800;text-decoration:underline;padding:6px 12px;border-radius:10px;background:#fff8e8;border:1.5px solid #aa6c28';
   topNav.append(homeLink);
   document.body.prepend(topNav);
@@ -228,7 +229,18 @@
   window.addEventListener('load', async () => {
     busy = true;
     const initial = localStorage.getItem('tet-puzzle-active-element') === 'water' ? 'water' : 'fire';
-    try { await restore(initial); }
+    try {
+      if (freshStart) {
+        // Mandatory fresh-default rule: reset character cleanly without erasing stars/records
+        reset(initial);
+        syncButtons();
+        syncGender();
+        drawCharacter(performance.now() / 1000);
+        status.textContent = 'Nhân vật đã được đặt về mặc định sạch cho lượt chơi mới. Hãy thiết kế rồi bấm BẮT ĐẦU HÀNH TRÌNH!';
+      } else {
+        await restore(initial);
+      }
+    }
     catch { reset(initial); syncButtons(); syncGender(); status.textContent = 'Không đọc được bản lưu.'; }
     finally { busy = false; }
   });

@@ -196,6 +196,48 @@
     return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   }
 
+  let countdownRemaining = 0;
+  let countdownLastInt = 0;
+
+  function updateCountdownUI(label, isGo = false) {
+    const ov = $('countdownOverlay');
+    const num = $('countdownNumber');
+    const tag = $('countdownStageTag');
+    if (!ov || !num) return;
+    if (!label) {
+      ov.classList.remove('is-active');
+      return;
+    }
+    if (tag && level) tag.textContent = `Màn ${levelIndex + 1}/5 · ${level.name}`;
+    ov.classList.add('is-active');
+    num.className = 'countdown-number' + (isGo ? ' is-go' : '');
+    num.textContent = label;
+    // Re-trigger pulse animation
+    num.style.animation = 'none';
+    void num.offsetWidth;
+    num.style.animation = '';
+  }
+
+  function startCountdownLevel(index) {
+    loadLevel(index, false);
+    hideOverlay();
+    mode = 'countdown';
+    countdownRemaining = 5.0;
+    countdownLastInt = 5;
+    pressed.clear();
+    for (const k of Object.keys(touchHeld)) touchHeld[k] = false;
+    poseCommand = '';
+    poseJumpLatched = false;
+    jumpBuffer = 0;
+    Audio().init();
+    Audio().setEnabled(save.soundEnabled);
+    Audio().setVolume(save.volume);
+    Audio().update(false);
+    Audio().play('brick');
+    updateCountdownUI('5', false);
+    syncHud();
+  }
+
   function loadLevel(index, startPlaying = true) {
     const safeIdx = Math.max(0, Math.min(MarioLevels.definitions.length - 1, index));
     levelIndex = safeIdx;
@@ -473,7 +515,18 @@
     }
     mode = 'lost';
     Audio().update(false);
-    showOverlay('Ôi không! Thử lại nhé', reason, true, 'Chơi lại màn này');
+    if (typeof window !== 'undefined' && window.MarioFlow && typeof window.MarioFlow.onGameOver === 'function') {
+      window.MarioFlow.onGameOver({
+        stageIndex: levelIndex,
+        stageName: level.name,
+        score,
+        stars: TetJourney.starRating(starsTaken),
+        timeSec: time,
+        reason
+      });
+    } else {
+      showOverlay('Ôi không! Thử lại nhé', reason, true, 'Chơi lại màn này');
+    }
     syncHud();
   }
 
@@ -533,8 +586,27 @@
               ovDesc.textContent += ` · Điểm BXH Chiến Thần Khai Xuân: ${res.totalScore.toLocaleString('vi-VN')}/10.000`;
             }
           }
+          if (window.MarioFlow && typeof window.MarioFlow.onStageComplete === 'function') {
+            window.MarioFlow.onStageComplete({
+              stageIndex: levelIndex,
+              rawScore: score,
+              stars: TetJourney.starRating(starsTaken),
+              timeSec: time,
+              allClear: levelIndex + 1 >= MarioLevels.definitions.length,
+              serverResult: res
+            });
+          }
         } catch {}
       })();
+    } else if (typeof window !== 'undefined' && window.MarioFlow && typeof window.MarioFlow.onStageComplete === 'function') {
+      window.MarioFlow.onStageComplete({
+        stageIndex: levelIndex,
+        rawScore: score,
+        stars: TetJourney.starRating(starsTaken),
+        timeSec: time,
+        allClear: levelIndex + 1 >= MarioLevels.definitions.length,
+        serverResult: null
+      });
     }
 
     // Golden fireworks burst
@@ -1239,7 +1311,27 @@
     const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0;
     lastTs = ts;
     elapsed += dt;
-    if (mode === 'playing') {
+    if (mode === 'countdown') {
+      // Strictly lock all inputs and official play timer during 5s countdown
+      pressed.clear();
+      for (const k of Object.keys(touchHeld)) touchHeld[k] = false;
+      poseCommand = '';
+      jumpBuffer = 0;
+      countdownRemaining -= dt;
+      const curInt = Math.ceil(countdownRemaining);
+      if (curInt > 0 && curInt < countdownLastInt) {
+        countdownLastInt = curInt;
+        Audio().play('brick');
+        updateCountdownUI(String(curInt), false);
+      } else if (countdownRemaining <= 0) {
+        mode = 'playing';
+        Audio().play('level');
+        Audio().update(true);
+        updateCountdownUI('BẮT ĐẦU!', true);
+        setTimeout(() => { if (mode === 'playing') updateCountdownUI(''); }, 480);
+        syncHud();
+      }
+    } else if (mode === 'playing') {
       acc += dt;
       while (acc >= STEP) {
         stepSimulation(STEP);
@@ -1534,11 +1626,13 @@
 
   const hook = {
     loadLevel,
+    startCountdownLevel,
     loadRoom: loadLevel,
     stepSimulation,
-    getState: () => ({ levelIndex, level, player, cameraX, mode, time, score, starsTaken, save }),
+    getState: () => ({ levelIndex, level, player, cameraX, mode, time, score, starsTaken, save, countdownRemaining }),
     pauseGame, resumeGame, restoreSession, openLobby,
     press: (code, down) => {
+      if (mode === 'countdown') return;
       if (down) {
         pressed.add(code);
         if (code === save.keys.jump || code === 'ArrowUp' || code === 'Space') jumpBuffer = 0.12;
@@ -1552,8 +1646,9 @@
     wireUI();
     if (typeof location !== 'undefined') {
       const params = new URLSearchParams(location.search);
+      if (params.get('newrun') === '1' && window.MarioFlow) window.MarioFlow.startNewSession();
       if (params.get('resume') === '1' && restoreSession()) {}
-      else if (params.get('start') === '1') loadLevel(0, true);
+      else if (params.get('start') === '1') startCountdownLevel(0);
       else {
         loadLevel(Math.min(save.unlocked, MarioLevels.definitions.length - 1), false);
         openLobby();
