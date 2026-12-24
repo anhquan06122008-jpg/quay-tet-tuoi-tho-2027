@@ -26,6 +26,7 @@ body.portal-body {
     var(--paper);
   color: var(--ink);
   font: 400 15.5px/1.6 var(--font-sans);
+  overflow-x: clip;
 }
 
 .portal-topbar {
@@ -66,8 +67,9 @@ body.portal-body {
 
 .p-badge {
   display: inline-flex; align-items: center; gap: 6px;
-  padding: 4px 12px; border-radius: 999px;
-  font-size: 0.78rem; font-weight: 800;
+  padding: 4px 11px; border-radius: 999px;
+  font-size: 0.76rem; font-weight: 800; line-height: 1.3;
+  max-width: 100%; white-space: normal;
   background: #fef3c7; color: var(--red-deep); border: 1.5px solid var(--gold-ink);
 }
 .p-badge-ok { background: #dcfce7; color: #166534; border-color: #16a34a; }
@@ -190,14 +192,21 @@ body.portal-body {
   border-radius: 14px; border: 2px solid var(--gold);
 }
 
-.schedule-list { display: grid; gap: 10px; }
+.schedule-list { display: grid; gap: 12px; }
 .sched-item {
-  display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: 12px; align-items: start;
-  padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: #fffaf0;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 13px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: #fffaf0;
+  min-width: 0; overflow-wrap: break-word;
 }
-.sched-time { font-weight: 900; color: var(--red); font-size: 0.9rem; }
-.sched-item h4 { margin: 0 0 3px; font-size: 0.96rem; }
-.sched-item p { margin: 0; font-size: 0.84rem; color: var(--muted); }
+.sched-item.sched-item-admin {
+  display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: 12px; align-items: start;
+}
+.sched-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.sched-time { font-weight: 900; color: var(--red); font-size: 0.9rem; white-space: nowrap; }
+.sched-item h4 { margin: 0 0 4px; font-size: 0.96rem; line-height: 1.35; }
+.sched-item p { margin: 0; font-size: 0.85rem; color: var(--muted); line-height: 1.5; }
 
 dialog.p-dialog {
   width: min(680px, 95vw); max-height: 90vh; overflow: auto;
@@ -209,7 +218,7 @@ dialog.p-dialog::backdrop { background: rgba(20, 25, 45, 0.65); }
 @media (max-width: 860px) {
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .member-grid, .p-row-2 { grid-template-columns: 1fr; }
-  .sched-item { grid-template-columns: 1fr; }
+  .sched-item.sched-item-admin { grid-template-columns: 1fr; }
 }
 @media (max-width: 540px) {
   .check-grid { grid-template-columns: 1fr; }

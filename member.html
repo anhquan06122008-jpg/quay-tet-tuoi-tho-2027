@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/portal.css">
+  <link rel="stylesheet" href="css/portal.css?v=2">
 </head>
 <body class="portal-body">
   <header class="portal-topbar">
@@ -192,10 +192,10 @@
         for (const s of list) {
           const item = document.createElement('div');
           item.className = 'sched-item';
-          item.innerHTML = `<div class="sched-time">${s.start_time} – ${s.end_time}</div><div><h4></h4><p></p></div><span class="p-badge"></span>`;
+          item.innerHTML = `<div class="sched-head"><div class="sched-time">${s.start_time} – ${s.end_time}</div><span class="p-badge"></span></div><div><h4></h4><p></p></div>`;
+          item.querySelector('.p-badge').textContent = s.category;
           item.querySelector('h4').textContent = s.title;
           item.querySelector('p').textContent = s.description;
-          item.querySelector('.p-badge').textContent = s.category;
           box.appendChild(item);
         }
       }
