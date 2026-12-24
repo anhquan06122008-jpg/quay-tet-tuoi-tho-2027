@@ -78,8 +78,10 @@ for (let i = 0; i < 5; i++) {
   assert.ok(lv.width >= 2000, `Level ${i + 1} must scroll horizontally`);
   widths.add(lv.width);
   assert.equal(lv.stars.length, 3, `Level ${i + 1} must have 3 stars`);
-  if (i < 2) assert.equal(lv.enemies.length, 0, `Level ${i + 1} must have NO enemies`);
-  else assert.ok(lv.enemies.length >= 2, `Level ${i + 1} must have patrolling enemies`);
+  if (i < 2) assert.equal(lv.spikes.length, 0, `Level ${i + 1} must have NO spikes`);
+  else assert.ok(lv.spikes.length >= 2, `Level ${i + 1} must have spikes`);
+  if (i < 3) assert.equal(lv.enemies.length, 0, `Level ${i + 1} must have NO enemies`);
+  else assert.ok(lv.enemies.length >= 3, `Level ${i + 1} must have patrolling enemies`);
   assert.ok(lv.blocks.some(b => b.kind === 'question'), `Level ${i + 1} must have ? Lì Xì boxes`);
   assert.ok(lv.flagpole && lv.flagpole.x > lv.width - 300, `Level ${i + 1} must have flagpole near end`);
 }
@@ -109,10 +111,10 @@ for (let i = 0; i < 4; i++) g.stepSimulation(1 / 60);
 assert.equal(qBox.used, true, '? box must become used on head-bonk');
 assert.ok(st.level.items.some(it => it.kind === 'shield'), 'Bánh Chưng shield item must spawn');
 
-// 4. Stomping enemy defeats enemy & bounces player (enemies start on Level 3)
-g.loadLevel(2, true);
+// 4. Stomping enemy defeats enemy & bounces player (enemies start on Level 4)
+g.loadLevel(3, true);
 st = g.getState();
-const en = st.level.enemies[1]; // open sky above enemy
+const en = st.level.enemies[0]; // open sky above enemy
 st.player.x = en.x + 2;
 st.player.y = en.y - st.player.h - 4;
 st.player.vy = 220;
@@ -123,7 +125,7 @@ assert.ok(st.player.vy < 0, 'Player bounces upward after stomp');
 assert.ok(g.getState().score >= 150, 'Stomping awards +150 score');
 
 // 5. Bánh Chưng shield absorbs side hit instead of losing
-g.loadLevel(2, true);
+g.loadLevel(3, true);
 st = g.getState();
 st.player.shield = true;
 const en2 = st.level.enemies[0];

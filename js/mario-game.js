@@ -525,10 +525,13 @@
   }
 
   function collectSolids() {
-    const out = [...level.ground, ...level.platforms];
+    const out = [...level.ground];
     for (const b of level.blocks) if (!b.broken) out.push(b);
-    for (const l of level.lifts) out.push(l);
     return out;
+  }
+
+  function collectOneWayPlatforms() {
+    return [...level.platforms, ...level.lifts];
   }
 
   function stepSimulation(dt) {
@@ -581,8 +584,9 @@
     player.vy = Math.min(920, player.vy + GRAVITY * (input.down && !player.grounded ? 1.45 : 1) * dt);
 
     const solids = collectSolids();
+    const oneWays = collectOneWayPlatforms();
 
-    // Horizontal move & collide
+    // Horizontal move & collide (only full solids block horizontal movement)
     player.x += player.vx * dt;
     if (player.x < 0) { player.x = 0; player.vx = 0; }
     if (player.x + PW > level.width) { player.x = level.width - PW; player.vx = 0; }
@@ -604,11 +608,21 @@
           player.y = s.y - PH;
           player.vy = 0;
           player.grounded = true;
-          if (s.dy) player.y += s.dy * dt;
         } else if (player.vy < 0) {
           player.y = s.y + s.h;
           player.vy = 0;
           if (s.kind === 'brick' || s.kind === 'question') triggerBlockHit(s);
+        }
+      }
+    }
+    // One-way platforms & lifts: jump UP smoothly from below, land cleanly on top!
+    if (player.vy >= 0) {
+      for (const p of oneWays) {
+        if (aabb(player, p) && prevBottom <= p.y + 18) {
+          player.y = p.y - PH;
+          player.vy = 0;
+          player.grounded = true;
+          if (p.dy) player.y += p.dy * dt;
         }
       }
     }

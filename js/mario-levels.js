@@ -47,16 +47,16 @@
       flagpole: { x: 2020, y: FLOOR_Y, h: 250 },
       pits: [],
       platforms: [
-        { x: 520, y: 470, w: 220, h: 20, style: 'wood' },
-        { x: 1240, y: 465, w: 220, h: 20, style: 'wood' },
-        { x: 1640, y: 465, w: 210, h: 20, style: 'wood' }
+        { x: 520, y: 485, w: 220, h: 18, style: 'wood' },
+        { x: 1240, y: 480, w: 220, h: 18, style: 'wood' },
+        { x: 1640, y: 480, w: 210, h: 18, style: 'wood' }
       ],
       blocks: [
-        { x: 300, y: 425, kind: 'question', item: 'shield' },
-        { x: 344, y: 425, kind: 'brick' },
-        { x: 388, y: 425, kind: 'question', item: 'coin' },
-        { x: 900, y: 425, kind: 'question', item: 'speed' },
-        { x: 1500, y: 425, kind: 'question', item: 'coin' }
+        { x: 300, y: 430, kind: 'question', item: 'shield' },
+        { x: 344, y: 430, kind: 'brick' },
+        { x: 388, y: 430, kind: 'question', item: 'coin' },
+        { x: 900, y: 430, kind: 'question', item: 'speed' },
+        { x: 1500, y: 430, kind: 'question', item: 'coin' }
       ],
       springs: [
         { x: 1020, y: FLOOR_Y - 22, w: 54, h: 22 }
@@ -65,13 +65,13 @@
       spikes: [],
       enemies: [],
       stars: [
-        { x: 630, y: 425 },
-        { x: 1350, y: 420 },
-        { x: 1745, y: 420 }
+        { x: 630, y: 440 },
+        { x: 1350, y: 435 },
+        { x: 1745, y: 435 }
       ]
     },
 
-    // MÀN 2: Hang Đèn Lồng — 1 hố nhỏ, 1 gai nhỏ, 1 thang nâng chậm, 0 quái
+    // MÀN 2: Hang Đèn Lồng — 1 hố nhỏ, bệ thấp dễ nhảy, 0 gai, 0 quái
     {
       name: 'Hang Đèn Lồng',
       difficulty: 'Dễ',
@@ -81,34 +81,32 @@
       flagpole: { x: 2300, y: FLOOR_Y, h: 250 },
       pits: [[960, 96]],
       platforms: [
-        { x: 460, y: 465, w: 210, h: 20, style: 'stone' },
-        { x: 1140, y: 455, w: 210, h: 20, style: 'stone' },
-        { x: 1740, y: 450, w: 220, h: 20, style: 'stone' }
+        { x: 460, y: 485, w: 210, h: 18, style: 'stone' },
+        { x: 1140, y: 480, w: 210, h: 18, style: 'stone' },
+        { x: 1740, y: 475, w: 220, h: 18, style: 'stone' }
       ],
       blocks: [
-        { x: 280, y: 420, kind: 'question', item: 'shield' },
-        { x: 740, y: 410, kind: 'question', item: 'coin' },
-        { x: 1460, y: 415, kind: 'question', item: 'speed' },
-        { x: 1980, y: 410, kind: 'question', item: 'shield' }
+        { x: 280, y: 430, kind: 'question', item: 'shield' },
+        { x: 740, y: 425, kind: 'question', item: 'coin' },
+        { x: 1460, y: 425, kind: 'question', item: 'speed' },
+        { x: 1980, y: 425, kind: 'question', item: 'shield' }
       ],
       springs: [
         { x: 880, y: FLOOR_Y - 22, w: 54, h: 22 }
       ],
       lifts: [
-        { x: 1580, y: 475, top: 385, bottom: 510, w: 96, h: 16, speed: 54 }
+        { x: 1580, y: 490, top: 410, bottom: 520, w: 96, h: 16, speed: 50 }
       ],
-      spikes: [
-        { x: 1360, y: FLOOR_Y - 18, w: 42, h: 18 }
-      ],
+      spikes: [],
       enemies: [],
       stars: [
-        { x: 565, y: 420 },
-        { x: 1245, y: 410 },
-        { x: 1850, y: 405 }
+        { x: 565, y: 440 },
+        { x: 1245, y: 435 },
+        { x: 1850, y: 430 }
       ]
     },
 
-    // MÀN 3: Rừng Mai Đầu Xuân — Bắt đầu có 2 con quái đi chậm + 2 hố nhỏ
+    // MÀN 3: Rừng Mai Đầu Xuân — Bắt đầu thêm gai, CHƯA có quái
     {
       name: 'Rừng Mai Đầu Xuân',
       difficulty: 'Dễ – Trung bình',
@@ -118,39 +116,37 @@
       flagpole: { x: 2540, y: FLOOR_Y, h: 250 },
       pits: [[880, 108], [1860, 112]],
       platforms: [
-        { x: 420, y: 460, w: 200, h: 20, style: 'bamboo' },
-        { x: 1080, y: 445, w: 200, h: 20, style: 'bamboo' },
-        { x: 1620, y: 455, w: 190, h: 20, style: 'bamboo' },
-        { x: 2060, y: 445, w: 210, h: 20, style: 'bamboo' }
+        { x: 420, y: 480, w: 200, h: 18, style: 'bamboo' },
+        { x: 1080, y: 470, w: 200, h: 18, style: 'bamboo' },
+        { x: 1620, y: 475, w: 190, h: 18, style: 'bamboo' },
+        { x: 2060, y: 470, w: 210, h: 18, style: 'bamboo' }
       ],
       blocks: [
-        { x: 260, y: 420, kind: 'question', item: 'shield' },
-        { x: 1140, y: 335, kind: 'question', item: 'speed' },
-        { x: 1460, y: 415, kind: 'question', item: 'shield' },
-        { x: 2140, y: 335, kind: 'question', item: 'star_power' }
+        { x: 260, y: 425, kind: 'question', item: 'shield' },
+        { x: 1140, y: 360, kind: 'question', item: 'speed' },
+        { x: 1460, y: 425, kind: 'question', item: 'shield' },
+        { x: 2140, y: 360, kind: 'question', item: 'star_power' }
       ],
       springs: [
         { x: 800, y: FLOOR_Y - 22, w: 54, h: 22 },
         { x: 1780, y: FLOOR_Y - 22, w: 54, h: 22 }
       ],
       lifts: [
-        { x: 1280, y: 475, top: 375, bottom: 510, w: 96, h: 16, speed: 58 }
+        { x: 1280, y: 485, top: 395, bottom: 515, w: 96, h: 16, speed: 56 }
       ],
       spikes: [
+        { x: 660, y: FLOOR_Y - 18, w: 42, h: 18 },
         { x: 1540, y: FLOOR_Y - 18, w: 42, h: 18 }
       ],
-      enemies: [
-        { type: 'nien_thu', x: 600, y: FLOOR_Y - 38, minX: 460, maxX: 740, speed: 48 },
-        { type: 'lan_nghich', x: 2180, y: FLOOR_Y - 40, minX: 2040, maxX: 2380, speed: 54 }
-      ],
+      enemies: [],
       stars: [
-        { x: 520, y: 415 },
-        { x: 1180, y: 400 },
-        { x: 2165, y: 400 }
+        { x: 520, y: 435 },
+        { x: 1180, y: 425 },
+        { x: 2165, y: 425 }
       ]
     },
 
-    // MÀN 4: Đỉnh Dê Vàng — 3 con quái vừa phải + 2 hố có bệ hỗ trợ + 2 thang nâng
+    // MÀN 4: Đỉnh Dê Vàng — Bắt đầu xuất hiện quái tuần tra + gai + thang nâng
     {
       name: 'Đỉnh Dê Vàng',
       difficulty: 'Trung bình',
