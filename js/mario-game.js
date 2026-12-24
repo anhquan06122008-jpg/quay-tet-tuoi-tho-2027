@@ -150,6 +150,7 @@
   let lastPoseDir = 0;
   let lastPoseDirTime = -10;
   let poseJumpLatched = false;
+  let webcamActive = false;
 
   // Visual effects
   const particles = [];
@@ -394,7 +395,8 @@
     let useWebcam = save.inputPriority !== 'keyboard';
     if (save.inputPriority === 'auto' && kbActive) useWebcam = false;
 
-    const inertia = useWebcam && save.inertiaJump && poseCommand === 'w' && (elapsed - lastPoseDirTime) <= 0.4 ? lastPoseDir : 0;
+    const inertiaWindow = webcamActive ? 0.55 : 0.4;
+    const inertia = useWebcam && save.inertiaJump && poseCommand === 'w' && (elapsed - lastPoseDirTime) <= inertiaWindow ? lastPoseDir : 0;
     const aiLeft = useWebcam && (poseCommand === 'a' || poseCommand === 'wa' || inertia === -1);
     const aiRight = useWebcam && (poseCommand === 'd' || poseCommand === 'wd' || inertia === 1);
     const aiDown = useWebcam && poseCommand === 's';
@@ -402,7 +404,8 @@
     return {
       left: (save.inputPriority !== 'webcam' && kbLeft) || aiLeft,
       right: (save.inputPriority !== 'webcam' && kbRight) || aiRight,
-      down: (save.inputPriority !== 'webcam' && kbDown) || aiDown
+      down: (save.inputPriority !== 'webcam' && kbDown) || aiDown,
+      usingWebcam: useWebcam && (aiLeft || aiRight || aiDown || poseCommand === 'w')
     };
   }
 
@@ -549,18 +552,19 @@
       l.dy = (l.y - prevY) / dt;
     }
 
-    // Read input & horizontal acceleration
+    // Read input & horizontal acceleration (with gentle speed assist for Webcam AI)
     const input = readInput();
-    const maxSpeed = player.speedTimer > 0 ? BOOST_SPEED : BASE_SPEED;
-    const accel = player.grounded ? 2200 : 1400;
+    const baseSpd = input.usingWebcam ? Math.round(BASE_SPEED * 0.82) : BASE_SPEED;
+    const maxSpeed = player.speedTimer > 0 ? BOOST_SPEED : baseSpd;
+    const accel = player.grounded ? 2200 : 1450;
     const targetVx = (input.right ? 1 : 0) * maxSpeed - (input.left ? 1 : 0) * maxSpeed;
     if (player.vx < targetVx) player.vx = Math.min(targetVx, player.vx + accel * dt);
     else if (player.vx > targetVx) player.vx = Math.max(targetVx, player.vx - accel * dt);
     if (Math.abs(player.vx) > 8) player.face = player.vx > 0 ? 1 : -1;
     player.crouching = Boolean(input.down && player.grounded);
 
-    // Coyote time & buffered jump
-    if (player.grounded) player.coyote = 0.1;
+    // Extended coyote time when using Webcam AI for forgiving pit jumps
+    if (player.grounded) player.coyote = webcamActive ? 0.16 : 0.1;
     else player.coyote = Math.max(0, player.coyote - dt);
 
     if (jumpBuffer > 0 && player.coyote > 0) {
@@ -1439,15 +1443,20 @@
       document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
     }
 
-    // Google Teachable Machine 6-class & 4-class pose input
+    // Google Teachable Machine 4-class & 6-class pose input with Webcam Assist
+    window.addEventListener('tet-pose-state', e => {
+      webcamActive = Boolean(e.detail && e.detail.active);
+      if (!webcamActive) { poseCommand = ''; poseJumpLatched = false; }
+    });
     window.addEventListener('tet-pose', e => {
+      webcamActive = true;
       if (mode !== 'playing' || save.inputPriority === 'keyboard') return;
       const cmd = e.detail || '';
       if (cmd === 'a' || cmd === 'wa') { lastPoseDir = -1; lastPoseDirTime = elapsed; }
       else if (cmd === 'd' || cmd === 'wd') { lastPoseDir = 1; lastPoseDirTime = elapsed; }
       const isJump = cmd === 'w' || cmd === 'wa' || cmd === 'wd';
       if (isJump && !poseJumpLatched) {
-        jumpBuffer = 0.14;
+        jumpBuffer = 0.18;
         poseJumpLatched = true;
       } else if (!isJump) {
         poseJumpLatched = false;

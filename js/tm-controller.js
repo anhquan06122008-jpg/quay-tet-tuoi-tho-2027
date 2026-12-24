@@ -109,9 +109,24 @@
     });
   }
 
+  const CMD_BADGE = {
+    '': '● ĐỨNG YÊN',
+    a: '← CHẠY TRÁI',
+    d: 'CHẠY PHẢI →',
+    w: '↑ NHẢY',
+    wa: '↖ NHẢY TRÁI',
+    wd: '↗ NHẢY PHẢI',
+    s: '↓ CÚI'
+  };
+
+  function emitState(active) {
+    window.dispatchEvent(new CustomEvent('tet-pose-state', { detail: { active } }));
+  }
+
   function stop() {
     running = false;
     generation++;
+    activeCmd = ''; lastRawCmd = ''; stableCount = 0;
     if (webcam) {
       try { webcam.stop(); } catch {}
       webcam = null;
@@ -126,6 +141,7 @@
     if ($('prediction')) $('prediction').textContent = 'Chưa nhận diện';
     if ($('confidence')) $('confidence').value = 0;
     emit('');
+    emitState(false);
   }
 
   function drawPosePreview(pose) {
@@ -136,6 +152,17 @@
         tmPose.drawKeypoints(pose.keypoints, 0.5, previewCtx);
         tmPose.drawSkeleton(pose.keypoints, 0.5, previewCtx);
       }
+      // Live command HUD pill on top of webcam preview
+      const label = CMD_BADGE[activeCmd] || '● ĐỨNG YÊN';
+      previewCtx.fillStyle = activeCmd ? 'rgba(185, 28, 28, 0.88)' : 'rgba(15, 23, 42, 0.78)';
+      previewCtx.fillRect(6, 6, 124, 24);
+      previewCtx.strokeStyle = '#facc15';
+      previewCtx.lineWidth = 1.2;
+      previewCtx.strokeRect(6, 6, 124, 24);
+      previewCtx.fillStyle = '#fef08a';
+      previewCtx.font = 'bold 12px "Segoe UI", sans-serif';
+      previewCtx.textAlign = 'left';
+      previewCtx.fillText(label, 12, 22);
     } catch {}
   }
 
@@ -265,6 +292,7 @@
     if ($('cam')) $('cam').replaceChildren(previewCanvas);
 
     running = true;
+    emitState(true);
     if ($('aiStatus')) {
       $('aiStatus').textContent = kind === 'pose'
         ? 'Webcam Pose AI đang hoạt động (có khung xương). Giữ đủ phần thân trong khung.'
