@@ -1,5 +1,10 @@
 // 5 hand-crafted 2D side-scrolling Tết platformer levels for Mario Đại Náo Năm Dê.
-// World coordinates in pixels; canvas viewport is 1280 x 640 with ground floor at y = 560.
+// Progressive Webcam-friendly difficulty:
+// - Màn 1: Straight path, few light obstacles, NO enemies.
+// - Màn 2: Slightly harder (small pits + lift + platforms), NO enemies.
+// - Màn 3: Enemies appear (3 patrolling enemies) + bamboo bridges.
+// - Màn 4: Harder (4 enemies, 2 lifts, spikes, higher platforms).
+// - Màn 5: Matches previous Màn 4 layout (6 enemies, 3 lifts, 3 springs, 3 spikes) in Golden Palace theme.
 (function (root) {
   'use strict';
 
@@ -71,175 +76,198 @@
 
   const worlds = themes.map(t => t.label);
 
-  // Level definitions: each has unique width, pits, platforms, blocks (brick / question),
-  // springs (Trống Hội), lifts, spikes (Gai pháo), enemies, stars (3/level), checkpoint, flagpole.
   const definitions = [
-    // MÀN 1: Khai Xuân Nhập Môn (Dễ — Làng Tết Khởi Đầu)
+    // MÀN 1: Khai Xuân Nhập Môn — Đường thẳng, vài vật cản nhẹ, KHÔNG có quái
     {
       name: 'Khai Xuân Nhập Môn',
-      difficulty: 'Dễ',
-      width: 2880,
+      difficulty: 'Rất dễ',
+      width: 2480,
       spawn: { x: 80, y: FLOOR_Y - 48 },
-      checkpoint: { x: 1460, y: FLOOR_Y },
-      flagpole: { x: 2680, y: FLOOR_Y, h: 250 },
-      pits: [[920, 130], [1860, 140]],
+      checkpoint: { x: 1240, y: FLOOR_Y },
+      flagpole: { x: 2280, y: FLOOR_Y, h: 250 },
+      pits: [],
       platforms: [
-        { x: 520, y: 455, w: 180, h: 20, style: 'wood' },
-        { x: 1120, y: 430, w: 170, h: 20, style: 'wood' },
-        { x: 1580, y: 450, w: 180, h: 20, style: 'wood' },
-        { x: 2120, y: 440, w: 200, h: 20, style: 'wood' }
+        { x: 560, y: 465, w: 190, h: 20, style: 'wood' },
+        { x: 1380, y: 455, w: 200, h: 20, style: 'wood' },
+        { x: 1860, y: 455, w: 190, h: 20, style: 'wood' }
       ],
       blocks: [
-        { x: 340, y: 410, kind: 'question', item: 'shield' },
-        { x: 384, y: 410, kind: 'brick' },
-        { x: 428, y: 410, kind: 'question', item: 'coin' },
-        { x: 760, y: 400, kind: 'brick' },
-        { x: 804, y: 400, kind: 'question', item: 'speed' },
-        { x: 1290, y: 360, kind: 'question', item: 'coin' },
-        { x: 1334, y: 360, kind: 'brick' },
-        { x: 2050, y: 360, kind: 'question', item: 'shield' },
-        { x: 2380, y: 410, kind: 'brick' },
-        { x: 2424, y: 410, kind: 'question', item: 'coin' }
+        { x: 340, y: 420, kind: 'question', item: 'shield' },
+        { x: 384, y: 420, kind: 'brick' },
+        { x: 428, y: 420, kind: 'question', item: 'coin' },
+        { x: 960, y: 420, kind: 'question', item: 'speed' },
+        { x: 1004, y: 420, kind: 'brick' },
+        { x: 1680, y: 420, kind: 'question', item: 'coin' }
       ],
       springs: [
-        { x: 1060, y: FLOOR_Y - 22, w: 48, h: 22 }
+        { x: 1120, y: FLOOR_Y - 22, w: 48, h: 22 }
       ],
       lifts: [],
-      spikes: [],
-      enemies: [
-        { type: 'nien_thu', x: 650, y: FLOOR_Y - 38, minX: 540, maxX: 860, speed: 68 },
-        { type: 'nien_thu', x: 1620, y: FLOOR_Y - 38, minX: 1500, maxX: 1810, speed: 74 },
-        { type: 'lan_nghich', x: 2260, y: FLOOR_Y - 40, minX: 2060, maxX: 2540, speed: 82 }
+      spikes: [
+        { x: 860, y: FLOOR_Y - 20, w: 48, h: 20 }
       ],
+      enemies: [],
       stars: [
-        { x: 610, y: 410 },
-        { x: 1205, y: 380 },
-        { x: 2220, y: 390 }
+        { x: 655, y: 420 },
+        { x: 1480, y: 410 },
+        { x: 1955, y: 410 }
       ]
     },
 
-    // MÀN 2: Hang Đèn Lồng (Trung bình — Hang Động Ngọc Xuân)
+    // MÀN 2: Hang Đèn Lồng — Hơi khó lên 1 xíu (2 hố nhỏ + thang nâng), CHƯA có quái
     {
       name: 'Hang Đèn Lồng',
+      difficulty: 'Dễ – Trung bình',
+      width: 2800,
+      spawn: { x: 80, y: FLOOR_Y - 48 },
+      checkpoint: { x: 1420, y: FLOOR_Y },
+      flagpole: { x: 2600, y: FLOOR_Y, h: 250 },
+      pits: [[820, 125], [1880, 135]],
+      platforms: [
+        { x: 460, y: 460, w: 180, h: 20, style: 'stone' },
+        { x: 1040, y: 430, w: 190, h: 20, style: 'stone' },
+        { x: 1580, y: 450, w: 180, h: 20, style: 'stone' },
+        { x: 2140, y: 430, w: 200, h: 20, style: 'stone' }
+      ],
+      blocks: [
+        { x: 300, y: 415, kind: 'question', item: 'shield' },
+        { x: 680, y: 390, kind: 'brick' },
+        { x: 724, y: 390, kind: 'question', item: 'coin' },
+        { x: 1500, y: 400, kind: 'question', item: 'speed' },
+        { x: 2220, y: 315, kind: 'question', item: 'coin' }
+      ],
+      springs: [
+        { x: 1280, y: FLOOR_Y - 22, w: 48, h: 22 }
+      ],
+      lifts: [
+        { x: 1760, y: 470, top: 360, bottom: 505, w: 84, h: 16, speed: 68 }
+      ],
+      spikes: [
+        { x: 1180, y: FLOOR_Y - 20, w: 50, h: 20 }
+      ],
+      enemies: [],
+      stars: [
+        { x: 550, y: 415 },
+        { x: 1135, y: 385 },
+        { x: 2240, y: 385 }
+      ]
+    },
+
+    // MÀN 3: Rừng Mai Đầu Xuân — Bắt đầu xuất hiện mấy con quái tuần tra!
+    {
+      name: 'Rừng Mai Đầu Xuân',
       difficulty: 'Trung bình',
       width: 3120,
       spawn: { x: 80, y: FLOOR_Y - 48 },
       checkpoint: { x: 1560, y: FLOOR_Y },
       flagpole: { x: 2920, y: FLOOR_Y, h: 250 },
-      pits: [[720, 150], [1280, 170], [2180, 170]],
+      pits: [[760, 145], [1340, 155], [2240, 155]],
       platforms: [
-        { x: 380, y: 450, w: 170, h: 20, style: 'stone' },
-        { x: 620, y: 370, w: 160, h: 20, style: 'stone' },
-        { x: 960, y: 430, w: 190, h: 20, style: 'stone' },
-        { x: 1720, y: 440, w: 180, h: 20, style: 'stone' },
-        { x: 1960, y: 360, w: 170, h: 20, style: 'stone' },
-        { x: 2460, y: 430, w: 200, h: 20, style: 'stone' }
+        { x: 400, y: 455, w: 170, h: 20, style: 'bamboo' },
+        { x: 960, y: 430, w: 180, h: 20, style: 'bamboo' },
+        { x: 1720, y: 445, w: 170, h: 20, style: 'bamboo' },
+        { x: 1980, y: 375, w: 160, h: 20, style: 'bamboo' },
+        { x: 2480, y: 430, w: 190, h: 20, style: 'bamboo' }
       ],
       blocks: [
         { x: 280, y: 410, kind: 'question', item: 'shield' },
-        { x: 520, y: 310, kind: 'brick' },
-        { x: 564, y: 310, kind: 'question', item: 'coin' },
-        { x: 1040, y: 310, kind: 'question', item: 'speed' },
+        { x: 1020, y: 315, kind: 'question', item: 'speed' },
         { x: 1640, y: 400, kind: 'brick' },
         { x: 1684, y: 400, kind: 'question', item: 'shield' },
-        { x: 2540, y: 310, kind: 'question', item: 'star_power' }
+        { x: 2540, y: 315, kind: 'question', item: 'star_power' }
       ],
       springs: [
-        { x: 1190, y: FLOOR_Y - 22, w: 48, h: 22 },
-        { x: 2100, y: FLOOR_Y - 22, w: 48, h: 22 }
+        { x: 1220, y: FLOOR_Y - 22, w: 48, h: 22 },
+        { x: 2150, y: FLOOR_Y - 22, w: 48, h: 22 }
       ],
       lifts: [
-        { x: 1320, y: 470, top: 340, bottom: 500, w: 84, h: 16, speed: 80 }
+        { x: 1380, y: 470, top: 345, bottom: 500, w: 84, h: 16, speed: 78 }
       ],
       spikes: [
-        { x: 1860, y: FLOOR_Y - 20, w: 56, h: 20 }
+        { x: 1860, y: FLOOR_Y - 20, w: 54, h: 20 }
       ],
       enemies: [
-        { type: 'nien_thu', x: 520, y: FLOOR_Y - 38, minX: 400, maxX: 670, speed: 78 },
-        { type: 'lan_nghich', x: 1020, y: FLOOR_Y - 40, minX: 900, maxX: 1170, speed: 92 },
-        { type: 'nien_thu', x: 1760, y: 440 - 38, minX: 1720, maxX: 1860, speed: 70 },
-        { type: 'tieu_yeu', x: 2580, y: FLOOR_Y - 42, minX: 2390, maxX: 2790, speed: 98 }
+        { type: 'nien_thu', x: 560, y: FLOOR_Y - 38, minX: 430, maxX: 700, speed: 68 },
+        { type: 'lan_nghich', x: 1040, y: FLOOR_Y - 40, minX: 930, maxX: 1180, speed: 78 },
+        { type: 'nien_thu', x: 2580, y: FLOOR_Y - 38, minX: 2440, maxX: 2790, speed: 82 }
       ],
       stars: [
-        { x: 700, y: 325 },
-        { x: 1362, y: 295 },
-        { x: 2045, y: 315 }
+        { x: 485, y: 410 },
+        { x: 1422, y: 300 },
+        { x: 2060, y: 330 }
       ]
     },
 
-    // MÀN 3: Rừng Mai Đầu Xuân (Trung bình – Khó — Rừng Mai Bí Ẩn)
+    // MÀN 4: Đỉnh Dê Vàng — Khó hơn Màn 3 một xíu
     {
-      name: 'Rừng Mai Đầu Xuân',
+      name: 'Đỉnh Dê Vàng',
       difficulty: 'Trung bình – Khó',
       width: 3360,
       spawn: { x: 80, y: FLOOR_Y - 48 },
       checkpoint: { x: 1680, y: FLOOR_Y },
       flagpole: { x: 3160, y: FLOOR_Y, h: 250 },
-      pits: [[620, 180], [1160, 210], [2020, 220], [2620, 170]],
+      pits: [[640, 165], [1180, 185], [2040, 185], [2640, 160]],
       platforms: [
-        { x: 360, y: 455, w: 150, h: 20, style: 'bamboo' },
-        { x: 640, y: 440, w: 130, h: 20, style: 'bamboo' },
-        { x: 920, y: 410, w: 160, h: 20, style: 'bamboo' },
-        { x: 1200, y: 440, w: 130, h: 20, style: 'bamboo' },
-        { x: 1440, y: 380, w: 150, h: 20, style: 'bamboo' },
-        { x: 1840, y: 450, w: 140, h: 20, style: 'bamboo' },
-        { x: 2070, y: 410, w: 130, h: 20, style: 'bamboo' },
-        { x: 2360, y: 380, w: 170, h: 20, style: 'bamboo' },
-        { x: 2840, y: 440, w: 170, h: 20, style: 'bamboo' }
+        { x: 360, y: 455, w: 155, h: 20, style: 'gold' },
+        { x: 660, y: 435, w: 130, h: 20, style: 'gold' },
+        { x: 920, y: 405, w: 160, h: 20, style: 'gold' },
+        { x: 1440, y: 380, w: 155, h: 20, style: 'gold' },
+        { x: 1840, y: 445, w: 145, h: 20, style: 'gold' },
+        { x: 2360, y: 380, w: 170, h: 20, style: 'gold' },
+        { x: 2840, y: 435, w: 175, h: 20, style: 'gold' }
       ],
       blocks: [
         { x: 260, y: 410, kind: 'question', item: 'shield' },
         { x: 420, y: 330, kind: 'brick' },
         { x: 464, y: 330, kind: 'question', item: 'speed' },
-        { x: 980, y: 290, kind: 'question', item: 'coin' },
         { x: 1740, y: 400, kind: 'question', item: 'shield' },
-        { x: 2410, y: 260, kind: 'question', item: 'star_power' },
-        { x: 2454, y: 260, kind: 'brick' }
+        { x: 2410, y: 265, kind: 'question', item: 'star_power' },
+        { x: 2454, y: 265, kind: 'brick' }
       ],
       springs: [
         { x: 850, y: FLOOR_Y - 22, w: 48, h: 22 },
         { x: 2540, y: FLOOR_Y - 22, w: 48, h: 22 }
       ],
       lifts: [
-        { x: 1560, y: 460, top: 320, bottom: 500, w: 80, h: 16, speed: 92 }
+        { x: 1230, y: 465, top: 325, bottom: 500, w: 82, h: 16, speed: 86 },
+        { x: 2090, y: 460, top: 325, bottom: 500, w: 82, h: 16, speed: 90 }
       ],
       spikes: [
         { x: 1020, y: FLOOR_Y - 20, w: 56, h: 20 },
         { x: 2300, y: FLOOR_Y - 20, w: 56, h: 20 }
       ],
       enemies: [
-        { type: 'nien_thu', x: 480, y: FLOOR_Y - 38, minX: 340, maxX: 580, speed: 84 },
-        { type: 'lan_nghich', x: 940, y: FLOOR_Y - 40, minX: 830, maxX: 990, speed: 96 },
-        { type: 'tieu_yeu', x: 1470, y: FLOOR_Y - 42, minX: 1400, maxX: 1650, speed: 102 },
-        { type: 'lan_nghich', x: 2390, y: 380 - 40, minX: 2360, maxX: 2490, speed: 80 },
-        { type: 'tieu_yeu', x: 2920, y: FLOOR_Y - 42, minX: 2810, maxX: 3070, speed: 108 }
+        { type: 'nien_thu', x: 480, y: FLOOR_Y - 38, minX: 340, maxX: 590, speed: 78 },
+        { type: 'lan_nghich', x: 940, y: FLOOR_Y - 40, minX: 830, maxX: 990, speed: 88 },
+        { type: 'tieu_yeu', x: 1470, y: FLOOR_Y - 42, minX: 1400, maxX: 1640, speed: 94 },
+        { type: 'tieu_yeu', x: 2920, y: FLOOR_Y - 42, minX: 2820, maxX: 3080, speed: 98 }
       ],
       stars: [
-        { x: 1000, y: 365 },
+        { x: 1000, y: 360 },
         { x: 1515, y: 330 },
         { x: 2445, y: 335 }
       ]
     },
 
-    // MÀN 4: Đỉnh Dê Vàng (Khó — Núi Dê Đại Náo)
+    // MÀN 5: Đại Náo Cổng Trời Năm Dê — Bằng Màn 4 cũ (độ khó đỉnh cao)
     {
-      name: 'Đỉnh Dê Vàng',
+      name: 'Đại Náo Cổng Trời Năm Dê',
       difficulty: 'Khó',
       width: 3520,
       spawn: { x: 80, y: FLOOR_Y - 48 },
       checkpoint: { x: 1760, y: FLOOR_Y },
-      flagpole: { x: 3320, y: FLOOR_Y, h: 250 },
+      flagpole: { x: 3320, y: FLOOR_Y, h: 265 },
       pits: [[580, 190], [1080, 220], [1920, 220], [2500, 230]],
       platforms: [
-        { x: 340, y: 450, w: 150, h: 20, style: 'gold' },
-        { x: 610, y: 390, w: 140, h: 20, style: 'gold' },
-        { x: 860, y: 330, w: 150, h: 20, style: 'gold' },
-        { x: 1360, y: 440, w: 170, h: 20, style: 'gold' },
-        { x: 1580, y: 350, w: 150, h: 20, style: 'gold' },
-        { x: 2180, y: 430, w: 160, h: 20, style: 'gold' },
-        { x: 2380, y: 340, w: 140, h: 20, style: 'gold' },
-        { x: 2780, y: 430, w: 180, h: 20, style: 'gold' },
-        { x: 3000, y: 350, w: 150, h: 20, style: 'gold' }
+        { x: 340, y: 450, w: 150, h: 20, style: 'palace' },
+        { x: 610, y: 390, w: 140, h: 20, style: 'palace' },
+        { x: 860, y: 330, w: 150, h: 20, style: 'palace' },
+        { x: 1360, y: 440, w: 170, h: 20, style: 'palace' },
+        { x: 1580, y: 350, w: 150, h: 20, style: 'palace' },
+        { x: 2180, y: 430, w: 160, h: 20, style: 'palace' },
+        { x: 2380, y: 340, w: 140, h: 20, style: 'palace' },
+        { x: 2780, y: 430, w: 180, h: 20, style: 'palace' },
+        { x: 3000, y: 350, w: 150, h: 20, style: 'palace' }
       ],
       blocks: [
         { x: 250, y: 410, kind: 'question', item: 'shield' },
@@ -279,75 +307,9 @@
         { x: 1655, y: 305 },
         { x: 3075, y: 305 }
       ]
-    },
-
-    // MÀN 5: Đại Náo Cổng Trời Năm Dê (Rất khó — Cung Điện Xuân Vàng)
-    {
-      name: 'Đại Náo Cổng Trời Năm Dê',
-      difficulty: 'Rất khó',
-      width: 3840,
-      spawn: { x: 80, y: FLOOR_Y - 48 },
-      checkpoint: { x: 1920, y: FLOOR_Y },
-      flagpole: { x: 3620, y: FLOOR_Y, h: 265 },
-      pits: [[560, 200], [1080, 230], [1600, 200], [2200, 230], [2820, 230]],
-      platforms: [
-        { x: 340, y: 450, w: 145, h: 20, style: 'palace' },
-        { x: 600, y: 380, w: 135, h: 20, style: 'palace' },
-        { x: 860, y: 420, w: 160, h: 20, style: 'palace' },
-        { x: 1360, y: 380, w: 160, h: 20, style: 'palace' },
-        { x: 1640, y: 330, w: 140, h: 20, style: 'palace' },
-        { x: 2020, y: 430, w: 140, h: 20, style: 'palace' },
-        { x: 2480, y: 410, w: 170, h: 20, style: 'palace' },
-        { x: 2680, y: 320, w: 140, h: 20, style: 'palace' },
-        { x: 3120, y: 420, w: 180, h: 20, style: 'palace' },
-        { x: 3340, y: 330, w: 150, h: 20, style: 'palace' }
-      ],
-      blocks: [
-        { x: 240, y: 410, kind: 'question', item: 'shield' },
-        { x: 400, y: 330, kind: 'question', item: 'speed' },
-        { x: 910, y: 300, kind: 'brick' },
-        { x: 954, y: 300, kind: 'question', item: 'coin' },
-        { x: 1420, y: 260, kind: 'question', item: 'star_power' },
-        { x: 1960, y: 400, kind: 'question', item: 'shield' },
-        { x: 2530, y: 290, kind: 'question', item: 'speed' },
-        { x: 3170, y: 300, kind: 'brick' },
-        { x: 3214, y: 300, kind: 'question', item: 'star_power' }
-      ],
-      springs: [
-        { x: 490, y: FLOOR_Y - 22, w: 48, h: 22 },
-        { x: 1520, y: FLOOR_Y - 22, w: 48, h: 22 },
-        { x: 2120, y: FLOOR_Y - 22, w: 48, h: 22 },
-        { x: 2740, y: FLOOR_Y - 22, w: 48, h: 22 }
-      ],
-      lifts: [
-        { x: 1150, y: 460, top: 300, bottom: 500, w: 80, h: 16, speed: 110 },
-        { x: 2270, y: 450, top: 295, bottom: 495, w: 80, h: 16, speed: 112 },
-        { x: 2890, y: 450, top: 295, bottom: 495, w: 80, h: 16, speed: 116 }
-      ],
-      spikes: [
-        { x: 900, y: FLOOR_Y - 20, w: 64, h: 20 },
-        { x: 1430, y: FLOOR_Y - 20, w: 64, h: 20 },
-        { x: 2560, y: FLOOR_Y - 20, w: 64, h: 20 },
-        { x: 3220, y: FLOOR_Y - 20, w: 64, h: 20 }
-      ],
-      enemies: [
-        { type: 'lan_nghich', x: 380, y: FLOOR_Y - 40, minX: 290, maxX: 470, speed: 102 },
-        { type: 'tieu_yeu', x: 880, y: 420 - 42, minX: 860, maxX: 980, speed: 82 },
-        { type: 'tieu_yeu', x: 1380, y: FLOOR_Y - 42, minX: 1320, maxX: 1510, speed: 115 },
-        { type: 'lan_nghich', x: 2040, y: FLOOR_Y - 40, minX: 1960, maxX: 2110, speed: 112 },
-        { type: 'tieu_yeu', x: 2500, y: 410 - 42, minX: 2480, maxX: 2610, speed: 92 },
-        { type: 'lan_nghich', x: 3140, y: FLOOR_Y - 40, minX: 3060, maxX: 3210, speed: 118 },
-        { type: 'tieu_yeu', x: 3360, y: FLOOR_Y - 42, minX: 3300, maxX: 3540, speed: 124 }
-      ],
-      stars: [
-        { x: 668, y: 335 },
-        { x: 1710, y: 285 },
-        { x: 3415, y: 285 }
-      ]
     }
   ];
 
-  // Build solid ground segments from level width & pit intervals
   function buildGroundSegments(width, pits) {
     const sorted = [...pits].sort((a, b) => a[0] - b[0]);
     const segs = [];

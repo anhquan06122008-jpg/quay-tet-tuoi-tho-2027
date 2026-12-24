@@ -75,10 +75,11 @@ assert.equal(L.definitions.length, 5, 'Must have 5 Mario levels');
 const widths = new Set();
 for (let i = 0; i < 5; i++) {
   const lv = L.build(i);
-  assert.ok(lv.width >= 2800, `Level ${i + 1} must scroll horizontally`);
+  assert.ok(lv.width >= 2400, `Level ${i + 1} must scroll horizontally`);
   widths.add(lv.width);
   assert.equal(lv.stars.length, 3, `Level ${i + 1} must have 3 stars`);
-  assert.ok(lv.enemies.length >= 3, `Level ${i + 1} must have patrolling enemies`);
+  if (i < 2) assert.equal(lv.enemies.length, 0, `Level ${i + 1} must have NO enemies`);
+  else assert.ok(lv.enemies.length >= 3, `Level ${i + 1} must have patrolling enemies`);
   assert.ok(lv.blocks.some(b => b.kind === 'question'), `Level ${i + 1} must have ? Lì Xì boxes`);
   assert.ok(lv.flagpole && lv.flagpole.x > lv.width - 300, `Level ${i + 1} must have flagpole near end`);
 }
@@ -108,8 +109,8 @@ for (let i = 0; i < 4; i++) g.stepSimulation(1 / 60);
 assert.equal(qBox.used, true, '? box must become used on head-bonk');
 assert.ok(st.level.items.some(it => it.kind === 'shield'), 'Bánh Chưng shield item must spawn');
 
-// 4. Stomping enemy defeats enemy & bounces player
-g.loadLevel(0, true);
+// 4. Stomping enemy defeats enemy & bounces player (enemies start on Level 3)
+g.loadLevel(2, true);
 st = g.getState();
 const en = st.level.enemies[2]; // open sky above enemy
 st.player.x = en.x + 2;
@@ -122,7 +123,7 @@ assert.ok(st.player.vy < 0, 'Player bounces upward after stomp');
 assert.ok(g.getState().score >= 150, 'Stomping awards +150 score');
 
 // 5. Bánh Chưng shield absorbs side hit instead of losing
-g.loadLevel(0, true);
+g.loadLevel(2, true);
 st = g.getState();
 st.player.shield = true;
 const en2 = st.level.enemies[0];
