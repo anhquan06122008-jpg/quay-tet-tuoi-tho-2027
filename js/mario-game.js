@@ -1514,7 +1514,7 @@
     if (typeof location !== 'undefined') {
       const params = new URLSearchParams(location.search);
       if (params.get('resume') === '1' && restoreSession()) {}
-      else if (params.get('start') === '1') loadLevel(Math.min(save.unlocked, MarioLevels.definitions.length - 1), true);
+      else if (params.get('start') === '1') loadLevel(0, true);
       else {
         loadLevel(Math.min(save.unlocked, MarioLevels.definitions.length - 1), false);
         openLobby();

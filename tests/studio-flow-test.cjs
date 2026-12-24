@@ -29,7 +29,9 @@ const context={
 };
 vm.createContext(context);
 vm.runInContext(fs.readFileSync('js/studio-integration.js','utf8'),context);
-const bar=body.children[0];
+assert.equal(body.children[0].className,'studio-top-back');
+const bar=body.children[body.children.length-1];
+assert.equal(bar.className,'studio-toolbar');
 const buttons=bar.children.filter(x=>x.tag==='button');
 const find=label=>buttons.find(x=>x.textContent===label);
 const gender=bar.children.find(x=>x.tag==='div').children.filter(x=>x.tag==='button');

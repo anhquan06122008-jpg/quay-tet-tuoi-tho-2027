@@ -211,13 +211,19 @@
     const tiers = [5, 10, 15].map(t => `${t}★ ${totalStars >= t ? '✓' : '○'}`).join(' · ');
     milestoneBar.textContent = `Tiến trình sao 5 ván: ${totalStars}/15 ★ · Mốc mở khóa phụ kiện: ${tiers}`;
   } catch {}
+  const topNav = document.createElement('div');
+  topNav.className = 'studio-top-back';
+  topNav.style.cssText = 'max-width:72rem;margin:0 auto 12px;display:flex;justify-content:flex-end';
   const homeLink = document.createElement('a');
   homeLink.className = 'studio-home-link';
   homeLink.href = 'index.html';
   homeLink.textContent = '← Trang sự kiện';
-  homeLink.style.cssText = 'color:#991b1b;font-weight:800;text-decoration:underline;margin-left:auto';
-  bar.append(homeLink, milestoneBar, note, status);
-  document.body.prepend(bar);
+  homeLink.style.cssText = 'color:#991b1b;font-weight:800;text-decoration:underline;padding:6px 12px;border-radius:10px;background:#fff8e8;border:1.5px solid #aa6c28';
+  topNav.append(homeLink);
+  document.body.prepend(topNav);
+
+  bar.append(milestoneBar, note, status);
+  document.body.append(bar);
   syncGender();
   window.addEventListener('load', async () => {
     busy = true;
