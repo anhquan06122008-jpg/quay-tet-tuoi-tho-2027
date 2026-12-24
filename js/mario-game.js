@@ -1363,14 +1363,17 @@
       grid.className = 'world-list';
       MarioLevels.definitions.forEach((def, idx) => {
         const info = save.rooms[idx];
-        const unlocked = idx <= save.unlocked || Boolean(info && info.done);
+        const prevDone = idx === 0 || Boolean(save.rooms[idx - 1] && save.rooms[idx - 1].done);
+        const unlocked = idx === 0 || (idx <= save.unlocked && prevDone);
         const btn = document.createElement('button');
         btn.disabled = !unlocked;
         const stars = TetJourney.roomStars(info);
-        btn.textContent = `Màn ${idx + 1}: ${def.name} (${def.difficulty}) ${info?.done ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : ''}`;
+        btn.textContent = unlocked
+          ? `Màn ${idx + 1}: ${def.name} (${def.difficulty}) ${info?.done ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : ''}`
+          : `🔒 Màn ${idx + 1}: ${def.name} (Vượt Màn ${idx} để mở)`;
         btn.onclick = () => {
           $('panelDialog').close();
-          loadLevel(idx, true);
+          startCountdownLevel(idx);
         };
         grid.appendChild(btn);
       });
@@ -1624,9 +1627,34 @@
     });
   }
 
+  function resetAllProgress() {
+    save = {
+      version: 2,
+      unlocked: 0,
+      rooms: {},
+      bestScore: 0,
+      soundEnabled: save.soundEnabled,
+      volume: save.volume,
+      inputPriority: save.inputPriority,
+      inertiaJump: save.inertiaJump,
+      keys: { ...save.keys }
+    };
+    persistSave();
+    try {
+      localStorage.removeItem('tet-mario-personal-history-v1');
+      localStorage.removeItem('tet-tournament-active-run-v1');
+      localStorage.removeItem('tet-tournament-queue-v1');
+      if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem('tet-mario-session-v1');
+    } catch {}
+    if (window.MarioFlow) window.MarioFlow.startNewSession();
+    loadLevel(0, false);
+    openLobby();
+  }
+
   const hook = {
     loadLevel,
     startCountdownLevel,
+    resetAllProgress,
     loadRoom: loadLevel,
     stepSimulation,
     getState: () => ({ levelIndex, level, player, cameraX, mode, time, score, starsTaken, save, countdownRemaining }),

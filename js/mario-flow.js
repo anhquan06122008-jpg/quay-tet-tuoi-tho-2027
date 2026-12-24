@@ -482,6 +482,13 @@
     // Settings modal controls
     if ($('closeSettingsBtn')) $('closeSettingsBtn').onclick = () => closeAllModals();
     if ($('settingsReviewGuideBtn')) $('settingsReviewGuideBtn').onclick = () => api.openIntro();
+    if ($('settingsResetProgressBtn')) $('settingsResetProgressBtn').onclick = () => {
+      if (!confirm('Đặt lại toàn bộ tiến trình game về Màn 1 (0/15 ★, khóa lại Màn 2–5)?')) return;
+      if (window.TetMarioGame && typeof window.TetMarioGame.resetAllProgress === 'function') {
+        window.TetMarioGame.resetAllProgress();
+      }
+      closeAllModals();
+    };
     const applyAudioSettings = () => {
       flowSettings.bgm = $('setBgm').checked;
       flowSettings.sfx = $('setSfx').checked;

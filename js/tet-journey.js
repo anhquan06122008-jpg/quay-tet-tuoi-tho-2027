@@ -2,6 +2,30 @@
 (function (root) {
   'use strict';
 
+  // One-time browser reset epoch: resets all old test progress back to Stage 1 (0/15 ★, sequential 1->2->3->4->5)
+  const RESET_EPOCH = '2027-r1';
+  try {
+    if (
+      typeof window !== 'undefined' &&
+      window.location &&
+      /^https?:/.test(window.location.protocol) &&
+      typeof localStorage !== 'undefined' &&
+      localStorage.getItem('tet-mario-reset-epoch') !== RESET_EPOCH
+    ) {
+      for (const k of [
+        'tet-puzzle-save-v1',
+        'tet-mario-personal-history-v1',
+        'tet-mario-intro-seen-v1',
+        'tet-tournament-active-run-v1',
+        'tet-tournament-queue-v1'
+      ]) {
+        localStorage.removeItem(k);
+      }
+      if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem('tet-mario-session-v1');
+      localStorage.setItem('tet-mario-reset-epoch', RESET_EPOCH);
+    }
+  } catch {}
+
   const worlds = [
     {
       id: 0,
