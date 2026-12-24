@@ -188,7 +188,7 @@
 .tm-bar-row.is-active { color: #f5c542; font-weight: 800; }
 .tm-bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tm-bar-track { height: 8px; border-radius: 999px; background: #101526; overflow: hidden; }
-.tm-bar-fill { height: 100%; background: linear-gradient(90deg, #0f766e, #f5c542); transition: width 0.08s linear; }
+.tm-bar-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #0f766e, #f5c542); transform: scaleX(0); transform-origin: left center; will-change: transform; }
 .tm-bar-pct { text-align: right; }
 .tm-guide {
   border-top: 1px solid #364166; padding-top: 8px; font-size: 0.8rem; color: #cbd5e1;

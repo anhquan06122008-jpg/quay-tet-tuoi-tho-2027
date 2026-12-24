@@ -45,8 +45,8 @@
   // ==================== INTERMEDIATE AI SIGNAL PROCESSOR ====================
   // Combines: EMA smoothing + Hysteresis + Movement hold-grace + Edge-triggered Jump + 1.0s Hold-to-Confirm Transition
   function createSignalProcessor(opts = {}) {
-    const alpha = opts.alpha ?? 0.58;           // Fast 2-tick response (~180ms) while rejecting 1-frame spikes
-    const graceMs = opts.graceMs ?? 240;        // Brief confidence dip tolerance for running
+    const alpha = opts.alpha ?? 0.58;           // Fast 2-tick response while rejecting 1-frame spikes
+    const graceMs = opts.graceMs ?? 420;        // Generous dip tolerance so running never stutters
     const transitionHoldMs = opts.transitionHoldMs ?? 1000;
     const transitionCooldownMs = opts.transitionCooldownMs ?? 2500;
 
@@ -69,7 +69,7 @@
 
     function update(rawProbsByClassId, nowMs, enterThresholdPct = 72) {
       const enterThresh = Math.max(0.5, Math.min(0.95, enterThresholdPct / 100));
-      const exitThresh = Math.max(0.38, enterThresh - 0.14);
+      const exitThresh = Math.max(0.35, enterThresh - 0.20);
 
       // 1. EMA smoothing across all 7 canonical classes
       for (const c of CLASSES) {
@@ -224,27 +224,46 @@
     return Math.abs(lw.position.y - shoulderY) < shoulderW * 1.45 && Math.abs(rw.position.y - shoulderY) < shoulderW * 1.45;
   }
 
+  let barNodes = [];
+  let lastBarVals = [];
+  let lastActiveBarIdx = -1;
+
   function render7ClassBars(smoothed, activeId, transitionProgress) {
     const box = $('tmClassBars');
     if (!box) return;
     if (box.childElementCount !== CLASSES.length) {
       box.replaceChildren();
+      barNodes = [];
+      lastBarVals = [];
+      lastActiveBarIdx = -1;
       for (const c of CLASSES) {
         const row = document.createElement('div');
         row.className = 'tm-bar-row';
         row.innerHTML = `<span class="tm-bar-name">${c.index}. ${c.label}</span><div class="tm-bar-track"><div class="tm-bar-fill"></div></div><strong class="tm-bar-pct">0%</strong>`;
         box.appendChild(row);
+        barNodes.push({ row, fill: row.querySelector('.tm-bar-fill'), pct: row.querySelector('.tm-bar-pct') });
+        lastBarVals.push(-1);
       }
     }
-    CLASSES.forEach((c, idx) => {
-      const row = box.children[idx];
+    for (let idx = 0; idx < CLASSES.length; idx++) {
+      const c = CLASSES[idx];
+      const node = barNodes[idx];
       const val = c.id === 'transition' && transitionProgress > 0
         ? Math.round(transitionProgress * 100)
         : Math.round((smoothed[c.id] || 0) * 100);
-      row.querySelector('.tm-bar-fill').style.width = val + '%';
-      row.querySelector('.tm-bar-pct').textContent = val + '%';
-      row.classList.toggle('is-active', c.id === activeId);
-    });
+      // Dirty-check + compositor-only transform: scaleX() avoids 7 CSS layout reflows per tick!
+      if (lastBarVals[idx] !== val) {
+        lastBarVals[idx] = val;
+        node.fill.style.transform = `scaleX(${(val / 100).toFixed(3)})`;
+        node.pct.textContent = val + '%';
+      }
+      const isAct = c.id === activeId;
+      if (isAct && lastActiveBarIdx !== idx) {
+        if (lastActiveBarIdx >= 0 && barNodes[lastActiveBarIdx]) barNodes[lastActiveBarIdx].row.classList.remove('is-active');
+        node.row.classList.add('is-active');
+        lastActiveBarIdx = idx;
+      }
+    }
   }
 
   function updateStatusReadout(result, inferenceMs) {
@@ -280,7 +299,8 @@
     if (!previewCtx || !webcam || !webcam.canvas) return;
     try {
       previewCtx.drawImage(webcam.canvas, 0, 0, previewCanvas.width, previewCanvas.height);
-      if (activeKind === 'pose' && pose && Array.isArray(pose.keypoints) && typeof tmPose !== 'undefined') {
+      // Only draw heavy skeleton keypoints in Pose Test Mode to save CPU/GPU during gameplay
+      if (poseTestOnly && activeKind === 'pose' && pose && Array.isArray(pose.keypoints) && typeof tmPose !== 'undefined') {
         tmPose.drawKeypoints(pose.keypoints, 0.5, previewCtx);
         tmPose.drawSkeleton(pose.keypoints, 0.5, previewCtx);
       }
@@ -373,8 +393,9 @@
       render7ClassBars(result.smoothed, result.classId, result.transitionProgress);
       updateStatusReadout(result, lastInferenceMs);
 
-      // Adaptive delay: ~90ms on normal PCs, up to 180ms on slower devices so main thread stays responsive
-      const nextDelay = Math.max(85, Math.min(180, Math.round(lastInferenceMs * 1.6 + 45)));
+      // Adaptive delay: ~145ms (~5-6 Hz) during gameplay so WebGL PoseNet never chokes 60 FPS Canvas
+      const baseDelay = poseTestOnly ? 95 : 145;
+      const nextDelay = Math.max(baseDelay, Math.min(260, Math.round(lastInferenceMs * 2.2 + 80)));
       emitMetrics(lastInferenceMs, Math.round(1000 / Math.max(1, nextDelay + lastInferenceMs)));
 
       if (!poseTestOnly) {
@@ -450,8 +471,8 @@
     if (g !== generation) return;
 
     const lib = kind === 'image' ? tmImage : tmPose;
-    // 192x192 webcam resolution cuts PoseNet pixel workload by ~36% without hurting pose accuracy
-    const size = 192;
+    // 160x160 webcam resolution cuts PoseNet pixel workload by ~56% vs 240x240 while keeping pose accuracy solid
+    const size = 160;
     const cam = new lib.Webcam(size, size, true);
     await cam.setup();
     await cam.play();

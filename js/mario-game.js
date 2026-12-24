@@ -39,7 +39,7 @@
 
   const $ = id => document.getElementById(id);
   const canvas = $('puzzleCanvas');
-  const ctx = canvas ? canvas.getContext('2d') : null;
+  const ctx = canvas ? (canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d')) : null;
 
   const Audio = () => (typeof window !== 'undefined' && window.TetAudio) || {
     init() { return false; },
@@ -114,6 +114,21 @@
           for (const [name, src] of Object.entries(data.frames)) {
             if (typeof src !== 'string' || !SAFE_IMG.test(src)) continue;
             const img = new Image();
+            img.onload = () => {
+              // Pre-downscale high-res Studio PNGs once into a 48x60 offscreen canvas for fast 60 FPS drawImage
+              if (typeof document !== 'undefined' && img.naturalWidth > 96) {
+                try {
+                  const off = document.createElement('canvas');
+                  off.width = 48;
+                  off.height = PH + 12;
+                  const octx = off.getContext('2d');
+                  if (octx) {
+                    octx.drawImage(img, 0, 0, off.width, off.height);
+                    frames[name] = off;
+                  }
+                } catch {}
+              }
+            };
             img.src = src;
             frames[name] = img;
             hasAny = true;
@@ -132,6 +147,7 @@
   let level = null;
   let player = null;
   let cameraX = 0;
+  let prevCameraX = 0;
   let mode = 'menu'; // 'menu' | 'playing' | 'paused' | 'won' | 'lost' | 'allclear'
   let time = 0;
   let score = 0;
@@ -179,7 +195,7 @@
 
   function makePlayer(x, y) {
     return {
-      x, y, w: PW, h: PH,
+      x, y, prevX: x, prevY: y, w: PW, h: PH,
       vx: 0, vy: 0,
       grounded: false,
       coyote: 0,
@@ -246,6 +262,7 @@
     level = MarioLevels.build(levelIndex);
     player = makePlayer(level.spawn.x, level.spawn.y);
     cameraX = 0;
+    prevCameraX = 0;
     time = 0;
     score = 0;
     starsTaken = 0;
@@ -688,6 +705,11 @@
   function stepSimulation(dt) {
     if (mode !== 'playing' || !level || !player) return;
 
+    // Snapshot previous positions for butter-smooth sub-frame render interpolation
+    player.prevX = player.x;
+    player.prevY = player.y;
+    prevCameraX = cameraX;
+
     time += dt;
     if (player.speedTimer > 0) player.speedTimer = Math.max(0, player.speedTimer - dt);
     if (player.starTimer > 0) player.starTimer = Math.max(0, player.starTimer - dt);
@@ -700,14 +722,14 @@
 
     // Move vertical lifts
     for (const l of level.lifts) {
-      const prevY = l.y;
+      l.prevY = l.y;
       l.y += l.dir * l.speed * dt;
       if (l.y <= l.top) { l.y = l.top; l.dir = 1; }
       else if (l.y >= l.bottom) { l.y = l.bottom; l.dir = -1; }
-      l.dy = (l.y - prevY) / dt;
+      l.dy = (l.y - l.prevY) / dt;
     }
 
-    // Overhauled horizontal physics: distinct acceleration, snappy turnaround, crisp ground friction
+    // Overhauled horizontal physics: distinct acceleration, snappy turnaround, smooth webcam deceleration
     const input = readInput();
     const baseSpd = input.usingWebcam ? Math.round(BASE_SPEED * 0.84) : BASE_SPEED;
     const maxSpeed = player.speedTimer > 0 ? BOOST_SPEED : baseSpd;
@@ -715,7 +737,7 @@
     const targetVx = dir * maxSpeed;
     const reversing = dir !== 0 && player.vx !== 0 && Math.sign(dir) !== Math.sign(player.vx);
     let rate;
-    if (dir === 0) rate = player.grounded ? 3100 : 900;
+    if (dir === 0) rate = player.grounded ? (webcamActive ? 1750 : 3100) : 900;
     else if (reversing) rate = player.grounded ? 4400 : 2200;
     else rate = player.grounded ? 2600 : 1650;
 
@@ -921,6 +943,7 @@
         if (en.squashTimer > 0) en.squashTimer = Math.max(0, en.squashTimer - dt);
         continue;
       }
+      en.prevX = en.x;
       en.x += en.vx * dt;
       if (en.x <= en.minX) { en.x = en.minX; en.vx = Math.abs(en.speed); }
       else if (en.x + en.w >= en.maxX) { en.x = en.maxX - en.w; en.vx = -Math.abs(en.speed); }
@@ -971,8 +994,8 @@
     }
   }
 
-  // ==================== RENDERING ====================
-  function drawParallaxBackground() {
+  // ==================== RENDERING (VIEWPORT-CULLED + INTERPOLATED) ====================
+  function drawParallaxBackground(camX) {
     const T = level.theme;
     if (!cachedSkyGrad || cachedSkyId !== T.id) {
       const g = ctx.createLinearGradient(0, 0, 0, VIEW_H);
@@ -986,35 +1009,40 @@
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
     // Festive moon / golden sun
+    const sunX = 1040 - camX * 0.04;
     ctx.fillStyle = 'rgba(254, 240, 138, 0.22)';
     ctx.beginPath();
-    ctx.arc(1040 - cameraX * 0.04, 118, 68, 0, Math.PI * 2);
+    ctx.arc(sunX, 118, 68, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#fef08a';
     ctx.beginPath();
-    ctx.arc(1040 - cameraX * 0.04, 118, 42, 0, Math.PI * 2);
+    ctx.arc(sunX, 118, 42, 0, Math.PI * 2);
     ctx.fill();
 
-    // Far hills (0.25x parallax)
+    // Far hills (0.25x parallax) — batched single path
     ctx.fillStyle = T.hillFar;
-    const farOff = -(cameraX * 0.25) % 420;
+    const farOff = -(camX * 0.25) % 420;
+    ctx.beginPath();
     for (let x = farOff - 420; x < VIEW_W + 420; x += 420) {
-      ctx.beginPath();
       ctx.moveTo(x, VIEW_H);
       ctx.quadraticCurveTo(x + 210, 310, x + 420, VIEW_H);
-      ctx.fill();
     }
+    ctx.fill();
 
-    // Mid-ground silhouettes & hanging lanterns (0.55x parallax)
+    // Mid-ground hills (0.55x parallax) — batched single path
     ctx.fillStyle = T.hillNear;
-    const midOff = -(cameraX * 0.55) % 320;
+    const midOff = -(camX * 0.55) % 320;
+    ctx.beginPath();
     for (let x = midOff - 320; x < VIEW_W + 320; x += 320) {
-      ctx.beginPath();
       ctx.moveTo(x, VIEW_H);
       ctx.quadraticCurveTo(x + 160, 405, x + 320, VIEW_H);
-      ctx.fill();
-      // Hanging Tết lantern
+    }
+    ctx.fill();
+
+    // Hanging Tết lanterns (only visible ones)
+    for (let x = midOff; x < VIEW_W + 160; x += 320) {
       const lx = x + 160;
+      if (lx < -30 || lx > VIEW_W + 30) continue;
       const sway = Math.sin(elapsed * 2 + x * 0.01) * 4;
       ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
       ctx.lineWidth = 2;
@@ -1029,67 +1057,84 @@
       ctx.strokeStyle = '#facc15';
       ctx.lineWidth = 1.5;
       ctx.stroke();
-      ctx.fillStyle = T.hillNear;
     }
 
-    // Drifting apricot petals in sky
-    ctx.fillStyle = 'rgba(250, 204, 21, 0.55)';
-    for (let i = 0; i < 14; i++) {
-      const px = ((i * 137 + elapsed * 24 - cameraX * 0.35) % (VIEW_W + 40) + VIEW_W + 40) % (VIEW_W + 40) - 20;
-      const py = (i * 53 + elapsed * 18) % (level.floor - 40);
-      ctx.beginPath();
-      ctx.ellipse(px, py, 4.5, 2.5, elapsed + i, 0, Math.PI * 2);
-      ctx.fill();
+    // Drifting apricot petals in sky (skipped in eco mode for max FPS)
+    if (!fxEcoMode) {
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.55)';
+      for (let i = 0; i < 10; i++) {
+        const px = ((i * 157 + elapsed * 24 - camX * 0.35) % (VIEW_W + 40) + VIEW_W + 40) % (VIEW_W + 40) - 20;
+        const py = (i * 59 + elapsed * 18) % (level.floor - 40);
+        ctx.fillRect(px, py, 6, 3.5);
+      }
     }
   }
 
-  function drawWorld() {
+  function drawWorld(camX, alpha) {
+    const viewLeft = camX - 96;
+    const viewRight = camX + VIEW_W + 96;
+
     ctx.save();
-    ctx.translate(-Math.round(cameraX), 0);
+    ctx.translate(-Math.round(camX), 0);
     const T = level.theme;
 
-    // Ground segments
-    for (const seg of level.ground) {
+    // Ground segments (viewport-culled + batched tile grid lines in 1 stroke!)
+    ctx.strokeStyle = 'rgba(255, 240, 179, 0.14)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < level.ground.length; i++) {
+      const seg = level.ground[i];
+      if (seg.x + seg.w < viewLeft || seg.x > viewRight) continue;
+      const vx0 = Math.max(seg.x, Math.floor(viewLeft));
+      const vx1 = Math.min(seg.x + seg.w, Math.ceil(viewRight));
+      const vw = vx1 - vx0;
+      if (vw <= 0) continue;
       ctx.fillStyle = T.groundBody;
-      ctx.fillRect(seg.x, seg.y, seg.w, seg.h);
+      ctx.fillRect(vx0, seg.y, vw, seg.h);
       ctx.fillStyle = T.groundTop;
-      ctx.fillRect(seg.x, seg.y, seg.w, 14);
-      // Brick tile lines
-      ctx.strokeStyle = 'rgba(255, 240, 179, 0.14)';
-      ctx.lineWidth = 1.5;
-      for (let tx = seg.x; tx < seg.x + seg.w; tx += 44) {
-        ctx.strokeRect(tx, seg.y + 14, 44, 34);
+      ctx.fillRect(vx0, seg.y, vw, 14);
+      // Single batched path for visible brick seams instead of 100+ strokeRect calls
+      const startTx = seg.x + Math.floor(Math.max(0, vx0 - seg.x) / 44) * 44;
+      ctx.beginPath();
+      for (let tx = startTx; tx < vx1; tx += 44) {
+        ctx.rect(tx, seg.y + 14, 44, 34);
       }
+      ctx.stroke();
     }
 
-    // Platforms
-    for (const p of level.platforms) {
+    // Platforms (viewport-culled)
+    for (let i = 0; i < level.platforms.length; i++) {
+      const p = level.platforms[i];
+      if (p.x + p.w < viewLeft || p.x > viewRight) continue;
       ctx.fillStyle = p.style === 'bamboo' ? '#15803d' : p.style === 'stone' ? '#334155' : p.style === 'gold' || p.style === 'palace' ? '#b45309' : '#7c2d12';
-      ctx.beginPath();
-      ctx.roundRect(p.x, p.y, p.w, p.h, 6);
-      ctx.fill();
+      ctx.fillRect(p.x, p.y, p.w, p.h);
       ctx.fillStyle = T.accent;
       ctx.fillRect(p.x + 4, p.y, p.w - 8, 4);
     }
 
-    // Moving lifts
-    for (const l of level.lifts) {
+    // Moving lifts (viewport-culled + interpolated)
+    for (let i = 0; i < level.lifts.length; i++) {
+      const l = level.lifts[i];
+      if (l.x + l.w < viewLeft || l.x > viewRight) continue;
+      const ly = l.prevY !== undefined ? l.prevY + (l.y - l.prevY) * alpha : l.y;
       ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(l.x + l.w / 2, l.top);
-      ctx.lineTo(l.x + l.w / 2, l.y);
+      ctx.lineTo(l.x + l.w / 2, ly);
       ctx.stroke();
       ctx.fillStyle = '#b45309';
-      ctx.fillRect(l.x, l.y, l.w, l.h);
+      ctx.fillRect(l.x, ly, l.w, l.h);
       ctx.strokeStyle = '#facc15';
       ctx.lineWidth = 2;
-      ctx.strokeRect(l.x, l.y, l.w, l.h);
+      ctx.strokeRect(l.x, ly, l.w, l.h);
     }
 
-    // Brick & ? Lì Xì blocks
-    for (const b of level.blocks) {
-      if (b.broken) continue;
+    // Brick & ? Lì Xì blocks (viewport-culled)
+    ctx.font = '900 22px Georgia, serif';
+    ctx.textAlign = 'center';
+    for (let i = 0; i < level.blocks.length; i++) {
+      const b = level.blocks[i];
+      if (b.broken || b.x + b.w < viewLeft || b.x > viewRight) continue;
       const by = b.y - b.bump * 9;
       if (b.kind === 'brick') {
         ctx.fillStyle = '#9a3412';
@@ -1103,93 +1148,96 @@
         ctx.stroke();
       } else {
         ctx.fillStyle = b.used ? '#475569' : '#dc2626';
-        ctx.beginPath();
-        ctx.roundRect(b.x, by, b.w, b.h, 6);
-        ctx.fill();
+        ctx.fillRect(b.x, by, b.w, b.h);
         ctx.strokeStyle = b.used ? '#94a3b8' : '#facc15';
         ctx.lineWidth = 2.5;
-        ctx.stroke();
+        ctx.strokeRect(b.x + 1, by + 1, b.w - 2, b.h - 2);
         ctx.fillStyle = b.used ? '#cbd5e1' : '#fef08a';
-        ctx.font = '900 22px Georgia, serif';
-        ctx.textAlign = 'center';
         ctx.fillText(b.used ? '✓' : '?', b.x + b.w / 2, by + 30);
       }
     }
 
-    // Trống Hội spring pads
-    for (const sp of level.springs) {
+    // Trống Hội spring pads (viewport-culled)
+    for (let i = 0; i < level.springs.length; i++) {
+      const sp = level.springs[i];
+      if (sp.x + sp.w < viewLeft || sp.x > viewRight) continue;
       const sy = sp.y + sp.bounceAnim * 6;
+      const sh = sp.h - sp.bounceAnim * 4;
       ctx.fillStyle = '#dc2626';
-      ctx.beginPath();
-      ctx.roundRect(sp.x, sy, sp.w, sp.h - sp.bounceAnim * 4, 6);
-      ctx.fill();
+      ctx.fillRect(sp.x, sy, sp.w, sh);
       ctx.fillStyle = '#fef08a';
       ctx.fillRect(sp.x + 4, sy, sp.w - 8, 6);
       ctx.strokeStyle = '#f59e0b';
       ctx.lineWidth = 2;
-      ctx.strokeRect(sp.x, sy, sp.w, sp.h - sp.bounceAnim * 4);
+      ctx.strokeRect(sp.x, sy, sp.w, sh);
     }
 
-    // Gai pháo spikes
-    for (const sk of level.spikes) {
+    // Gai pháo spikes (viewport-culled + batched path per cluster)
+    ctx.fillStyle = '#ef4444';
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < level.spikes.length; i++) {
+      const sk = level.spikes[i];
+      if (sk.x + sk.w < viewLeft || sk.x > viewRight) continue;
       const n = Math.max(2, Math.floor(sk.w / 14));
       const sw = sk.w / n;
-      ctx.fillStyle = '#ef4444';
-      ctx.strokeStyle = '#fef08a';
-      ctx.lineWidth = 1.5;
-      for (let i = 0; i < n; i++) {
-        ctx.beginPath();
-        ctx.moveTo(sk.x + i * sw, sk.y + sk.h);
-        ctx.lineTo(sk.x + (i + 0.5) * sw, sk.y);
-        ctx.lineTo(sk.x + (i + 1) * sw, sk.y + sk.h);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+      ctx.beginPath();
+      for (let j = 0; j < n; j++) {
+        ctx.moveTo(sk.x + j * sw, sk.y + sk.h);
+        ctx.lineTo(sk.x + (j + 0.5) * sw, sk.y);
+        ctx.lineTo(sk.x + (j + 1) * sw, sk.y + sk.h);
       }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
     }
 
-    // Checkpoint lantern post
+    // Checkpoint lantern post (viewport-culled)
     const cp = level.checkpoint;
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(cp.x, cp.y);
-    ctx.lineTo(cp.x, cp.y - 72);
-    ctx.stroke();
-    ctx.fillStyle = cp.reached ? '#22c55e' : '#ef4444';
-    ctx.beginPath();
-    ctx.ellipse(cp.x, cp.y - 78, 12, 16, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#fef08a';
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    if (cp.x >= viewLeft && cp.x <= viewRight) {
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cp.x, cp.y);
+      ctx.lineTo(cp.x, cp.y - 72);
+      ctx.stroke();
+      ctx.fillStyle = cp.reached ? '#22c55e' : '#ef4444';
+      ctx.beginPath();
+      ctx.ellipse(cp.x, cp.y - 78, 12, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
 
-    // Flagpole (Cột Cờ Khai Xuân)
+    // Flagpole (Cột Cờ Khai Xuân — viewport-culled)
     const fp = level.flagpole;
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(fp.x - 16, fp.y - 16, 36, 16);
-    ctx.fillStyle = '#facc15';
-    ctx.fillRect(fp.x, fp.y - fp.h, 8, fp.h);
-    ctx.beginPath();
-    ctx.arc(fp.x + 4, fp.y - fp.h, 11, 0, Math.PI * 2);
-    ctx.fill();
-    // Festive red spring flag
-    const fy = fp.pulled ? fp.y - fp.h + 18 : fp.y - 84;
-    ctx.fillStyle = '#dc2626';
-    ctx.beginPath();
-    ctx.moveTo(fp.x + 8, fy);
-    ctx.lineTo(fp.x + 84, fy + 20);
-    ctx.lineTo(fp.x + 8, fy + 42);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#fef08a';
-    ctx.font = 'bold 13px sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('2027', fp.x + 16, fy + 25);
+    if (fp.x + 90 >= viewLeft && fp.x - 20 <= viewRight) {
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(fp.x - 16, fp.y - 16, 36, 16);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(fp.x, fp.y - fp.h, 8, fp.h);
+      ctx.beginPath();
+      ctx.arc(fp.x + 4, fp.y - fp.h, 11, 0, Math.PI * 2);
+      ctx.fill();
+      const fy = fp.pulled ? fp.y - fp.h + 18 : fp.y - 84;
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(fp.x + 8, fy);
+      ctx.lineTo(fp.x + 84, fy + 20);
+      ctx.lineTo(fp.x + 8, fy + 42);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('2027', fp.x + 16, fy + 25);
+    }
 
-    // Stars (3 per stage)
-    for (const st of level.stars) {
-      if (st.taken) continue;
+    // Stars (3 per stage — viewport-culled)
+    for (let i = 0; i < level.stars.length; i++) {
+      const st = level.stars[i];
+      if (st.taken || st.x < viewLeft || st.x > viewRight) continue;
       const by = st.y + Math.sin(elapsed * 4 + st.x * 0.03) * 5;
       ctx.fillStyle = '#facc15';
       ctx.strokeStyle = '#fffbeb';
@@ -1207,13 +1255,13 @@
       ctx.stroke();
     }
 
-    // Power-up items
-    for (const it of level.items) {
-      if (it.collected) continue;
+    // Power-up items (viewport-culled)
+    for (let i = 0; i < level.items.length; i++) {
+      const it = level.items[i];
+      if (it.collected || it.x + it.w < viewLeft || it.x > viewRight) continue;
       ctx.save();
       ctx.translate(it.x + 16, it.y + 16);
       if (it.kind === 'shield') {
-        // Bánh Chưng Tăng Lực
         ctx.fillStyle = '#16a34a';
         ctx.fillRect(-13, -13, 26, 26);
         ctx.strokeStyle = '#fde047';
@@ -1224,15 +1272,11 @@
         ctx.moveTo(0, -13); ctx.lineTo(0, 13);
         ctx.stroke();
       } else if (it.kind === 'speed') {
-        // Pháo Hoa Tăng Tốc
         ctx.fillStyle = '#ea580c';
-        ctx.beginPath();
-        ctx.roundRect(-9, -14, 18, 28, 6);
-        ctx.fill();
+        ctx.fillRect(-9, -14, 18, 28);
         ctx.fillStyle = '#fef08a';
         ctx.fillRect(-9, -4, 18, 6);
       } else {
-        // Sao May Mắn
         ctx.fillStyle = '#fde047';
         ctx.beginPath();
         ctx.arc(0, 0, 13, 0, Math.PI * 2);
@@ -1244,23 +1288,22 @@
       ctx.restore();
     }
 
-    // Patrolling Tết enemies
-    for (const en of level.enemies) {
-      if (!en.alive && en.squashTimer <= 0) continue;
+    // Patrolling Tết enemies (viewport-culled + interpolated)
+    for (let i = 0; i < level.enemies.length; i++) {
+      const en = level.enemies[i];
+      if ((!en.alive && en.squashTimer <= 0) || en.x + en.w < viewLeft || en.x > viewRight) continue;
+      const ex = en.prevX !== undefined ? en.prevX + (en.x - en.prevX) * alpha : en.x;
       ctx.save();
-      ctx.translate(en.x + en.w / 2, en.y + en.h);
+      ctx.translate(ex + en.w / 2, en.y + en.h);
       if (!en.alive) ctx.scale(1.3, 0.3);
       else if (en.vx < 0) ctx.scale(-1, 1);
 
       const bodyCol = en.type === 'nien_thu' ? '#dc2626' : en.type === 'lan_nghich' ? '#f59e0b' : '#7c3aed';
       ctx.fillStyle = bodyCol;
-      ctx.beginPath();
-      ctx.roundRect(-18, -en.h + 4, 36, en.h - 6, 10);
-      ctx.fill();
+      ctx.fillRect(-18, -en.h + 4, 36, en.h - 6);
       ctx.strokeStyle = '#fef08a';
       ctx.lineWidth = 2;
-      ctx.stroke();
-      // Little horns & eyes
+      ctx.strokeRect(-18, -en.h + 4, 36, en.h - 6);
       ctx.fillStyle = '#fef08a';
       ctx.beginPath();
       ctx.moveTo(-12, -en.h + 6); ctx.lineTo(-16, -en.h - 4); ctx.lineTo(-5, -en.h + 4);
@@ -1279,42 +1322,44 @@
       ctx.restore();
     }
 
-    // Player character (synced with studio.html sprites, zero hitbox distortion)
-    drawPlayer();
+    // Player character (interpolated for zero micro-stutter)
+    drawPlayer(alpha);
 
-    // Particles
-    for (const pt of particles) {
-      ctx.save();
+    // Particles (zero save/restore overhead, viewport-culled)
+    for (let i = 0; i < particles.length; i++) {
+      const pt = particles[i];
+      if (pt.x < viewLeft || pt.x > viewRight) continue;
       ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
       ctx.fillStyle = pt.color;
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      ctx.fillRect(pt.x - pt.r, pt.y - pt.r, pt.r * 2, pt.r * 2);
     }
 
-    // Floating score / status popups
-    for (const pop of popups) {
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
+    // Floating score / status popups (zero save/restore overhead)
+    if (popups.length > 0) {
       ctx.font = '900 16px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#111827';
-      ctx.fillText(pop.text, pop.x + 1, pop.y + 1);
-      ctx.fillStyle = pop.color;
-      ctx.fillText(pop.text, pop.x, pop.y);
-      ctx.restore();
+      for (let i = 0; i < popups.length; i++) {
+        const pop = popups[i];
+        ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
+        ctx.fillStyle = '#111827';
+        ctx.fillText(pop.text, pop.x + 1, pop.y + 1);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, pop.x, pop.y);
+      }
     }
+    ctx.globalAlpha = 1;
 
     ctx.restore();
   }
 
-  function drawPlayer() {
+  function drawPlayer(alpha = 1) {
     if (!player) return;
     if (player.invuln > 0 && Math.floor(elapsed * 16) % 2 === 0) return;
 
-    const cx = player.x + PW / 2;
-    const bottom = player.y + PH;
+    const rx = player.prevX !== undefined ? player.prevX + (player.x - player.prevX) * alpha : player.x;
+    const ry = player.prevY !== undefined ? player.prevY + (player.y - player.prevY) * alpha : player.y;
+    const cx = rx + PW / 2;
+    const bottom = ry + PH;
     ctx.save();
     ctx.translate(cx, bottom);
 
@@ -1344,26 +1389,23 @@
 
     const animKey = mode === 'won' || mode === 'allclear' ? 'win' : !player.grounded ? 'jump' : Math.abs(player.vx) > 15 ? 'run' : 'idle';
     const img = charSprites && charSprites[animKey];
-    if (img && img.complete && img.naturalWidth > 0) {
+    const ready = img && ((img.tagName === 'CANVAS') || (img.complete && img.naturalWidth > 0));
+    if (ready) {
       ctx.drawImage(img, -24, -PH - 10, 48, PH + 12);
     } else {
-      // Crisp Tết Du Xuân character fallback
       const bob = player.grounded && Math.abs(player.vx) > 15 ? Math.sin(elapsed * 18) * 2.5 : 0;
       ctx.translate(0, bob);
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(-8, -14, 6, 14);
       ctx.fillRect(2, -14, 6, 14);
       ctx.fillStyle = '#dc2626';
-      ctx.beginPath();
-      ctx.roundRect(-12, -32, 24, 20, 6);
-      ctx.fill();
+      ctx.fillRect(-12, -32, 24, 20);
       ctx.fillStyle = '#facc15';
       ctx.fillRect(-12, -22, 24, 4);
       ctx.fillStyle = '#f7c191';
       ctx.beginPath();
       ctx.arc(0, -39, 12, 0, Math.PI * 2);
       ctx.fill();
-      // Festive red Tết cap
       ctx.fillStyle = '#b91c1c';
       ctx.beginPath();
       ctx.arc(0, -43, 13, Math.PI, 0);
@@ -1381,10 +1423,11 @@
     ctx.restore();
   }
 
-  function render() {
+  function render(alpha = 1) {
     if (!ctx || !level) return;
-    drawParallaxBackground();
-    drawWorld();
+    const camX = mode === 'playing' ? (prevCameraX + (cameraX - prevCameraX) * alpha) : cameraX;
+    drawParallaxBackground(camX);
+    drawWorld(camX, alpha);
     if (mode === 'playing') syncHud();
   }
 
@@ -1438,16 +1481,20 @@
       }
     } else if (mode === 'playing') {
       acc += dt;
-      while (acc >= STEP) {
+      let steps = 0;
+      while (acc >= STEP && steps < 3) {
         stepSimulation(STEP);
         acc -= STEP;
+        steps++;
       }
+      if (steps === 3 && acc > STEP) acc = 0;
     }
     updateFx(dt);
     perf.physicsMs = performance.now() - p0;
 
     const r0 = performance.now();
-    render();
+    const renderAlpha = mode === 'playing' ? Math.max(0, Math.min(1, acc / STEP)) : 1;
+    render(renderAlpha);
     perf.renderMs = performance.now() - r0;
 
     paintPerfOverlay(ts);
