@@ -107,7 +107,7 @@
           <button type="button" id="cameraStart" class="primary">Bật Webcam AI</button>
           <button type="button" id="cameraStop" disabled>Tắt</button>
         </div>
-        <p id="aiStatus" class="tm-status" role="status">Đã nạp sẵn mô hình Pose 6 lớp. Bấm Bật Webcam AI để chơi ngay!</p>
+        <p id="aiStatus" class="tm-status" role="status">Đã nạp sẵn mô hình Pose 6 lớp (2.347 mẫu webcam thật). Bấm Bật Webcam AI để chơi ngay!</p>
         <div class="tm-readout">
           <strong id="prediction">Chưa nhận diện</strong>
           <progress id="confidence" max="100" value="0"></progress>
@@ -131,8 +131,8 @@
               </select>
             </div>
             <div class="tm-field">
-              <label for="modelUrl">URL mô hình (đã cài sẵn mô hình Pose 6 lớp)</label>
-              <input id="modelUrl" type="text" value="https://teachablemachine.withgoogle.com/models/efUmmm5Rj/" placeholder="https://teachablemachine.withgoogle.com/models/…/ hoặc ./my_model/">
+              <label for="modelUrl">URL mô hình (đã cài sẵn mô hình Pose 6 lớp · 2.347 mẫu)</label>
+              <input id="modelUrl" type="text" value="https://teachablemachine.withgoogle.com/models/38L33CO04/" placeholder="https://teachablemachine.withgoogle.com/models/…/ hoặc ./my_model/">
             </div>
             <div class="tm-field">
               <label for="tmLocalFiles">Hoặc chọn 3 tệp tải về (<code>model.json</code>, <code>metadata.json</code>, <code>weights.bin</code>)</label>
@@ -141,8 +141,8 @@
             <ol>
               <li><code>Nen_Trong</code> — Đứng yên.</li>
               <li><code>Trai</code> / <code>Phai</code> — Chạy trái / phải.</li>
-              <li><code>Nhay_Thang</code> — Nhảy thẳng đứng.</li>
-              <li><code>Nhay_Trai</code> / <code>Nhay_Phai</code> — Nhảy chéo trái / phải!</li>
+              <li><code>Nhay</code> — Nhảy thẳng đứng.</li>
+              <li><code>Nhay trai</code> / <code>Nhay phai</code> — Nhảy chéo trái / phải!</li>
             </ol>
           </div>
         </details>
@@ -161,7 +161,7 @@
   <script src="js/tet-journey.js?v=5"></script>
   <script src="js/mario-levels.js?v=5"></script>
   <script src="js/puzzle-audio.js?v=5"></script>
-  <script src="js/mario-game.js?v=6"></script>
-  <script src="js/tm-controller.js?v=6"></script>
+  <script src="js/mario-game.js?v=7"></script>
+  <script src="js/tm-controller.js?v=7"></script>
 </body>
 </html>

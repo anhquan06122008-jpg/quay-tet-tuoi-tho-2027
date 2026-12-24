@@ -35,7 +35,7 @@ Mã nguồn được tách module rõ ràng, không dùng backend:
 - **Giữ nguyên ổn định:** `studio.html`, `js/studio-*.js`, `js/tet-face.js`, `js/tet-journey.js`, `duong-dua-co-dien.html`, `serve.cjs`, `robots.txt`, `sitemap.xml`.
 
 ## 5. Cách hoạt động của hệ thống Webcam AI
-- Mặc định nạp mô hình Pose 6 lớp từ `https://teachablemachine.withgoogle.com/models/efUmmm5Rj/` (có thể gõ `./my_model/` để chạy bản cục bộ hoặc tải lên 3 tệp từ máy tính).
+- Mặc định nạp mô hình Pose 6 lớp (2.347 mẫu webcam thật) từ `https://teachablemachine.withgoogle.com/models/38L33CO04/` (có thể gõ `./my_model/` để chạy bản cục bộ hoặc tải lên 3 tệp từ máy tính).
 - Tự động đọc `metadata.json` phân biệt Pose Project / Image Project.
 - Vẽ khung hình webcam + 17 điểm khớp và khung xương (`tmPose.drawKeypoints`, `tmPose.drawSkeleton(pose.keypoints, ...)`), lọc nhiễu 2 khung liên tiếp, ngưỡng tin cậy chỉnh được từ 50%–95% (mặc định 75%).
 - Chống kích hoạt nhảy lặp (`poseJumpLatched`) và cho phép chọn nguồn điều khiển ưu tiên trong Cài đặt (`Tự động`, `Chỉ Bàn phím`, `Ưu tiên Webcam`).

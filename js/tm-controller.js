@@ -301,15 +301,21 @@
     loop(g);
   }
 
-  const DEFAULT_MODEL_URL = 'https://teachablemachine.withgoogle.com/models/efUmmm5Rj/';
-  // Restore saved URL or default to the pre-trained 6-class Pose model
+  const DEFAULT_MODEL_URL = 'https://teachablemachine.withgoogle.com/models/38L33CO04/';
+  const LEGACY_URLS = new Set(['https://teachablemachine.withgoogle.com/models/efUmmm5Rj/']);
+  // Restore saved URL, auto-upgrading legacy 24-sample default to the new 2347-sample model
   const urlInput = $('modelUrl');
   if (urlInput) {
     try {
       const savedUrl = localStorage.getItem(URL_STORAGE_KEY);
-      urlInput.value = savedUrl || urlInput.value.trim() || DEFAULT_MODEL_URL;
+      if (savedUrl && !LEGACY_URLS.has(savedUrl)) {
+        urlInput.value = savedUrl;
+      } else {
+        urlInput.value = DEFAULT_MODEL_URL;
+        localStorage.setItem(URL_STORAGE_KEY, DEFAULT_MODEL_URL);
+      }
     } catch {
-      if (!urlInput.value.trim()) urlInput.value = DEFAULT_MODEL_URL;
+      urlInput.value = DEFAULT_MODEL_URL;
     }
   }
 
