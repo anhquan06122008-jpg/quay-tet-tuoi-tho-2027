@@ -12,12 +12,12 @@
   const PW = 30;
   const PH = 48;
 
-  const GRAVITY = 1520;
-  const BASE_SPEED = 270;
-  const BOOST_SPEED = 390;
-  const JUMP_VEL = -620;
-  const SPRING_VEL = -820;
-  const STOMP_VEL = -430;
+  const GRAVITY = 1380;
+  const BASE_SPEED = 265;
+  const BOOST_SPEED = 380;
+  const JUMP_VEL = -660;
+  const SPRING_VEL = -840;
+  const STOMP_VEL = -440;
 
   const DEFAULT_KEYS = {
     left: 'KeyA',
@@ -555,7 +555,7 @@
 
     // Read input & horizontal acceleration (with gentle speed assist for Webcam AI)
     const input = readInput();
-    const baseSpd = input.usingWebcam ? Math.round(BASE_SPEED * 0.82) : BASE_SPEED;
+    const baseSpd = input.usingWebcam ? Math.round(BASE_SPEED * 0.78) : BASE_SPEED;
     const maxSpeed = player.speedTimer > 0 ? BOOST_SPEED : baseSpd;
     const accel = player.grounded ? 2200 : 1450;
     const targetVx = (input.right ? 1 : 0) * maxSpeed - (input.left ? 1 : 0) * maxSpeed;
@@ -653,9 +653,10 @@
       }
     }
 
-    // Gai pháo spikes
+    // Gai pháo spikes (forgiving inner hitbox so grazing the edge doesn't unfairly hurt)
     for (const sk of level.spikes) {
-      if (aabb(player, sk)) {
+      const inner = { x: sk.x + 8, y: sk.y + 4, w: Math.max(8, sk.w - 16), h: Math.max(8, sk.h - 4) };
+      if (aabb(player, inner)) {
         hurtPlayer('Chạm phải Gai Pháo!');
         if (mode !== 'playing') return;
       }
@@ -723,7 +724,7 @@
       else if (en.x + en.w >= en.maxX) { en.x = en.maxX - en.w; en.vx = -Math.abs(en.speed); }
 
       if (aabb(player, en)) {
-        const stomped = player.vy > 0 && (player.y + PH - player.vy * dt) <= en.y + en.h * 0.55;
+        const stomped = player.vy > 0 && (player.y + PH - player.vy * dt) <= en.y + en.h * 0.72;
         if (player.starTimer > 0 || stomped) {
           en.alive = false;
           en.squashTimer = 0.45;
