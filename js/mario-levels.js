@@ -103,9 +103,7 @@
         { x: 1120, y: FLOOR_Y - 22, w: 48, h: 22 }
       ],
       lifts: [],
-      spikes: [
-        { x: 860, y: FLOOR_Y - 20, w: 48, h: 20 }
-      ],
+      spikes: [],
       enemies: [],
       stars: [
         { x: 655, y: 420 },
@@ -143,7 +141,8 @@
         { x: 1760, y: 470, top: 360, bottom: 505, w: 84, h: 16, speed: 68 }
       ],
       spikes: [
-        { x: 1180, y: FLOOR_Y - 20, w: 50, h: 20 }
+        { x: 1180, y: FLOOR_Y - 20, w: 50, h: 20 },
+        { x: 2060, y: FLOOR_Y - 20, w: 50, h: 20 }
       ],
       enemies: [],
       stars: [
