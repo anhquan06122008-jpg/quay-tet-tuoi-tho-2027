@@ -32,6 +32,7 @@
       <span class="p-badge">KHU VỰC QUẢN TRỊ · CHỈ DÀNH CHO ADMIN</span>
       <h1 class="p-title">Đăng Nhập Ban Điều Phối</h1>
       <p class="p-subtitle">Tài khoản quản trị được xác thực bằng mật khẩu mã hóa scrypt và phân quyền chặt ở máy chủ.</p>
+      <div id="loginAlert" class="p-alert" role="alert"></div>
       <form id="adminLoginForm" class="p-form">
         <div class="p-field">
           <label for="aEmail">EMAIL ADMIN *</label>
@@ -433,17 +434,40 @@
         es.onopen = () => { $('syncBadge').classList.remove('is-offline'); $('syncBadge').innerHTML = '<span class="sync-dot"></span> Realtime'; };
       }
 
+      const loginAlert = $('loginAlert');
+      function showLoginError(msg, type = 'error') {
+        loginAlert.className = `p-alert is-show is-${type}`;
+        loginAlert.textContent = msg;
+      }
+
       $('adminLoginForm').addEventListener('submit', async e => {
         e.preventDefault();
-        const r = await fetch('/api/auth/login', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ identifier: $('aEmail').value, password: $('aPass').value })
-        });
-        const d = await r.json();
-        if (!r.ok) { showAlert(d.error || 'Đăng nhập thất bại.', 'error'); return; }
-        if (d.user.role !== 'ADMIN') { showAlert('Tài khoản này không có quyền Admin.', 'error'); return; }
-        alertBox.className = 'p-alert';
-        startAdminApp();
+        loginAlert.className = 'p-alert';
+        const btn = $('adminLoginForm').querySelector('button[type="submit"]');
+        const oldText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Đang đăng nhập…';
+        try {
+          const r = await fetch('/api/auth/login', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifier: $('aEmail').value.trim(), password: $('aPass').value })
+          });
+          const ct = r.headers.get('content-type') || '';
+          if (!ct.includes('application/json')) {
+            showLoginError('Không kết nối được máy chủ Backend (/api/auth/login). Hãy chắc chắn bạn đang mở tại http://localhost:8765/admin.html (không phải GitHub Pages tĩnh hay file://) và đã chạy node serve.cjs.');
+            return;
+          }
+          const d = await r.json();
+          if (!r.ok) { showLoginError(d.error || 'Đăng nhập thất bại.'); return; }
+          if (d.user.role !== 'ADMIN') { showLoginError('Tài khoản này không có quyền Admin.'); return; }
+          alertBox.className = 'p-alert';
+          startAdminApp();
+        } catch {
+          showLoginError('Không kết nối được máy chủ. Hãy mở đúng địa chỉ http://localhost:8765/admin.html khi node serve.cjs đang chạy.');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = oldText;
+        }
       });
 
       $('logoutBtn').onclick = async () => {
