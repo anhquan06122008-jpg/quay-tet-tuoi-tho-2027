@@ -592,9 +592,9 @@ main { position: relative; z-index: 2; }
   margin-bottom: 8px;
 }
 .station-loc-dark {
-  color: var(--gold);
-  background: rgba(245, 197, 66, 0.14);
-  border-color: rgba(245, 197, 66, 0.35);
+  color: #92400e;
+  background: #fef3c7;
+  border-color: #f59e0b;
 }
 .duo-badge {
   flex: 0 0 46px;
