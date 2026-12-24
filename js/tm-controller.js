@@ -4,8 +4,11 @@
 
   const $ = id => document.getElementById(id);
   const URL_STORAGE_KEY = 'tet-tm-model-url';
-  const DEFAULT_MODEL_URL = 'https://teachablemachine.withgoogle.com/models/38L33CO04/';
-  const LEGACY_URLS = new Set(['https://teachablemachine.withgoogle.com/models/efUmmm5Rj/']);
+  const DEFAULT_MODEL_URL = 'https://teachablemachine.withgoogle.com/models/cAFHKG5z_/';
+  const LEGACY_URLS = new Set([
+    'https://teachablemachine.withgoogle.com/models/efUmmm5Rj/',
+    'https://teachablemachine.withgoogle.com/models/38L33CO04/'
+  ]);
 
   // Standardized 7 Classes (Exact order & Vietnamese display labels)
   const CLASSES = [
