@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Admin Dashboard · Quẩy Tết Tuổi Thơ 2027</title>
+  <link rel="icon" type="image/svg+xml" href="css/emblem.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/portal.css">
+</head>
+<body class="portal-body">
+  <header class="portal-topbar">
+    <a class="portal-brand" href="index.html">
+      <img src="css/emblem.svg" width="40" height="40" alt="">
+      <span><strong>Dashboard Vận Hành Realtime</strong><small>Ban Điều Phối · Quẩy Tết Tuổi Thơ 2027</small></span>
+    </a>
+    <nav class="portal-nav">
+      <span class="sync-pill" id="syncBadge"><span class="sync-dot"></span> Realtime</span>
+      <a class="p-btn p-btn-sm" href="index.html">Trang sự kiện</a>
+      <a class="p-btn p-btn-sm" id="exportCsvBtn" href="/api/admin/export-csv" style="display:none">Xuất CSV Khách</a>
+      <button type="button" class="p-btn p-btn-sm p-btn-primary" id="logoutBtn" style="display:none">Đăng xuất</button>
+    </nav>
+  </header>
+
+  <main class="portal-wrap">
+    <div id="alertBox" class="p-alert" role="alert"></div>
+
+    <!-- ADMIN LOGIN GATE -->
+    <section class="p-card portal-wrap-narrow" id="adminLoginBox" style="margin:24px auto;display:none">
+      <span class="p-badge">KHU VỰC QUẢN TRỊ · CHỈ DÀNH CHO ADMIN</span>
+      <h1 class="p-title">Đăng Nhập Ban Điều Phối</h1>
+      <p class="p-subtitle">Tài khoản quản trị được xác thực bằng mật khẩu mã hóa scrypt và phân quyền chặt ở máy chủ.</p>
+      <form id="adminLoginForm" class="p-form">
+        <div class="p-field">
+          <label for="aEmail">EMAIL ADMIN *</label>
+          <input id="aEmail" type="email" required placeholder="admin@quaytet2027.local">
+        </div>
+        <div class="p-field">
+          <label for="aPass">MẬT KHẨU *</label>
+          <input id="aPass" type="password" required placeholder="Nhập mật khẩu Admin">
+        </div>
+        <button type="submit" class="p-btn p-btn-primary">ĐĂNG NHẬP ADMIN →</button>
+      </form>
+    </section>
+
+    <!-- ADMIN WORKSPACE -->
+    <div id="adminApp" style="display:none">
+      <section class="kpi-grid" aria-label="Thống kê sự kiện realtime">
+        <div class="kpi-card"><small>Tổng đăng ký</small><strong id="kpiTotal">0</strong></div>
+        <div class="kpi-card"><small>Đang Check-in</small><strong id="kpiIn" style="color:var(--jade)">0</strong></div>
+        <div class="kpi-card"><small>Chưa Check-in</small><strong id="kpiNotIn" style="color:#ea580c">0</strong></div>
+        <div class="kpi-card"><small>Đã Check-out</small><strong id="kpiOut" style="color:#4f46e5">0</strong></div>
+      </section>
+
+      <div class="p-tabs" role="tablist">
+        <button type="button" class="p-tab is-active" data-tab="members">Quản lý Thành viên</button>
+        <button type="button" class="p-tab" data-tab="schedule">Quản lý Lịch trình</button>
+        <button type="button" class="p-tab" data-tab="audit">Nhật ký thao tác (Audit)</button>
+        <button type="button" class="p-tab" data-tab="security">Đổi mật khẩu Admin</button>
+      </div>
+
+      <!-- TAB 1: MEMBERS -->
+      <section class="p-card" id="tab-members">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;flex:1">
+            <input id="searchInput" type="text" placeholder="Tìm theo tên, MSSV, email, mã vé…" style="padding:9px 12px;border-radius:10px;border:1.5px solid var(--ink);min-width:240px;flex:1">
+            <select id="statusFilter" style="padding:9px 12px;border-radius:10px;border:1.5px solid var(--ink)">
+              <option value="ALL">Tất cả trạng thái</option>
+              <option value="REGISTERED">Chưa Check-in</option>
+              <option value="CHECKED_IN">Đã Check-in</option>
+              <option value="CHECKED_OUT">Đã Check-out</option>
+            </select>
+          </div>
+          <button type="button" class="p-btn p-btn-sm" id="refreshMembersBtn">↻ Làm mới</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="p-table">
+            <thead>
+              <tr>
+                <th>Mã vé / MSSV</th>
+                <th>Họ và tên &amp; Email</th>
+                <th>Trạng thái</th>
+                <th>Check-in / Check-out</th>
+                <th>Trải nghiệm</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="membersTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 2: SCHEDULE MANAGER (ẢNH 2) -->
+      <section class="p-card" id="tab-schedule" style="display:none">
+        <h2 style="margin:0 0 12px;font-family:var(--font-display);color:var(--red)">Quản Lý Lịch Trình Sự Kiện</h2>
+        <form id="addSchedForm" class="p-form" style="margin-bottom:18px;padding:14px;background:#fffaf0;border:1.5px solid var(--line);border-radius:14px">
+          <div class="p-row-2">
+            <div class="p-field"><label for="sStart">Giờ bắt đầu *</label><input id="sStart" type="text" required placeholder="08:00"></div>
+            <div class="p-field"><label for="sEnd">Giờ kết thúc *</label><input id="sEnd" type="text" required placeholder="09:30"></div>
+          </div>
+          <div class="p-row-2">
+            <div class="p-field"><label for="sTitle">Tên hoạt động *</label><input id="sTitle" type="text" required placeholder="Khai mạc Hội Xuân"></div>
+            <div class="p-field"><label for="sCat">Nhóm</label><input id="sCat" type="text" value="Hoạt động"></div>
+          </div>
+          <div class="p-field"><label for="sDesc">Mô tả ngắn</label><input id="sDesc" type="text" placeholder="Nội dung hoạt động…"></div>
+          <button type="submit" class="p-btn p-btn-gold">+ Thêm mục lịch trình</button>
+        </form>
+        <div id="adminScheduleList" class="schedule-list"></div>
+      </section>
+
+      <!-- TAB 3: AUDIT LOGS -->
+      <section class="p-card" id="tab-audit" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <h2 style="margin:0;font-family:var(--font-display);color:var(--red)">Nhật Ký Kiểm Tra (Audit Logs)</h2>
+          <button type="button" class="p-btn p-btn-sm" id="refreshAuditBtn">↻ Tải lại</button>
+        </div>
+        <div class="table-wrap">
+          <table class="p-table">
+            <thead><tr><th>Thời gian</th><th>Vai trò</th><th>Hành động</th><th>Đối tượng</th><th>Chi tiết</th></tr></thead>
+            <tbody id="auditTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 4: CHANGE ADMIN PASSWORD -->
+      <section class="p-card portal-wrap-narrow" id="tab-security" style="display:none">
+        <h2 style="margin:0 0 12px;font-family:var(--font-display);color:var(--red)">Đổi Mật Khẩu Quản Trị</h2>
+        <form id="changePassForm" class="p-form">
+          <div class="p-field"><label for="oldPass">Mật khẩu hiện tại *</label><input id="oldPass" type="password" required></div>
+          <div class="p-field"><label for="newPass">Mật khẩu mới (≥ 6 ký tự) *</label><input id="newPass" type="password" required minlength="6"></div>
+          <button type="submit" class="p-btn p-btn-primary">Cập nhật mật khẩu</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <!-- MEMBER EDIT MODAL (Two-way sync + Conflict Detection) -->
+  <dialog id="editDialog" class="p-dialog">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
+      <h2 id="edTitle" style="margin:0;color:var(--red);font-family:var(--font-display)">Chỉnh sửa hồ sơ thành viên</h2>
+      <button type="button" class="p-btn p-btn-sm" id="closeEditBtn">Đóng</button>
+    </div>
+    <div id="edConflict" class="p-alert p-alert-warn">
+      Hồ sơ này vừa được thành viên cập nhật!
+      <button type="button" class="p-btn p-btn-sm p-btn-gold" id="edReloadBtn" style="margin-left:8px">Tải dữ liệu mới nhất</button>
+    </div>
+    <form id="editMemberForm" class="p-form">
+      <input type="hidden" id="edId">
+      <input type="hidden" id="edVer">
+      <div class="p-row-2">
+        <div class="p-field"><label for="edName">Họ và tên</label><input id="edName" type="text" required></div>
+        <div class="p-field"><label for="edPkg">Gói tham dự</label><select id="edPkg"><option value="full">Trọn Gói</option><option value="stations">4 Trạm</option></select></div>
+      </div>
+      <div class="p-row-2">
+        <div class="p-field"><label for="edPhone">Số điện thoại</label><input id="edPhone" type="tel"></div>
+        <div class="p-field"><label for="edRating">Đánh giá trải nghiệm (1–5)</label><select id="edRating"><option value="5">5 ★</option><option value="4">4 ★</option><option value="3">3 ★</option><option value="2">2 ★</option><option value="1">1 ★</option></select></div>
+      </div>
+      <div class="p-field"><label for="edActivities">Hoạt động đã tham gia (phân cách bằng dấu phẩy)</label><input id="edActivities" type="text"></div>
+      <div class="p-field"><label for="edMoments">Khoảnh khắc đáng nhớ</label><textarea id="edMoments"></textarea></div>
+      <div class="p-field"><label for="edNotes">Ghi chú trải nghiệm (đồng bộ 2 chiều)</label><textarea id="edNotes"></textarea></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button type="submit" class="p-btn p-btn-primary">LƯU &amp; ĐỒNG BỘ TỚI THÀNH VIÊN</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    (async () => {
+      const $ = id => document.getElementById(id);
+      const alertBox = $('alertBox');
+      const fmt = iso => iso ? new Date(iso).toLocaleTimeString('vi-VN') : '—';
+      let membersCache = [];
+      let schedulesCache = [];
+
+      function showAlert(msg, type = 'ok') {
+        alertBox.textContent = msg;
+        alertBox.className = 'p-alert is-show ' + (type === 'error' ? 'p-alert-error' : type === 'warn' ? 'p-alert-warn' : 'p-alert-ok');
+      }
+
+      function renderStats(st) {
+        $('kpiTotal').textContent = st.total;
+        $('kpiIn').textContent = st.checkedIn;
+        $('kpiNotIn').textContent = st.notCheckedIn;
+        $('kpiOut').textContent = st.checkedOut;
+      }
+
+      function badgeHtml(status) {
+        if (status === 'CHECKED_IN') return '<span class="p-badge p-badge-ok">Đã Check-in</span>';
+        if (status === 'CHECKED_OUT') return '<span class="p-badge p-badge-done">Đã Check-out</span>';
+        return '<span class="p-badge p-badge-warn">Chưa Check-in</span>';
+      }
+
+      function renderMembers(list) {
+        membersCache = list;
+        const tbody = $('membersTbody');
+        tbody.replaceChildren();
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted)">Chưa có thành viên phù hợp.</td></tr>';
+          return;
+        }
+        for (const m of list) {
+          const tr = document.createElement('tr');
+          const expCount = (m.experience.activities || []).length;
+          tr.innerHTML = `
+            <td><strong>${m.memberCode}</strong><br><small>${m.studentId}</small></td>
+            <td><strong class="c-name"></strong><br><small class="c-email"></small></td>
+            <td>${badgeHtml(m.attendance.status)}</td>
+            <td><small>In: ${fmt(m.attendance.checkInAt)}<br>Out: ${fmt(m.attendance.checkOutAt)}</small></td>
+            <td><small>${expCount} hoạt động · ${m.experience.rating}★<br>v#${m.experience.version}</small></td>
+            <td style="white-space:nowrap"></td>
+          `;
+          tr.querySelector('.c-name').textContent = m.fullName;
+          tr.querySelector('.c-email').textContent = m.email;
+          const actTd = tr.lastElementChild;
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button'; editBtn.className = 'p-btn p-btn-sm'; editBtn.textContent = 'Sửa';
+          editBtn.onclick = () => openEdit(m);
+          actTd.append(editBtn, ' ');
+          if (m.attendance.status === 'REGISTERED') {
+            const inBtn = document.createElement('button');
+            inBtn.type = 'button'; inBtn.className = 'p-btn p-btn-sm p-btn-gold'; inBtn.textContent = 'Check-in';
+            inBtn.onclick = () => adminAttendance(m.id, 'checkin');
+            actTd.append(inBtn);
+          } else if (m.attendance.status === 'CHECKED_IN') {
+            const outBtn = document.createElement('button');
+            outBtn.type = 'button'; outBtn.className = 'p-btn p-btn-sm p-btn-jade'; outBtn.textContent = 'Check-out';
+            outBtn.onclick = () => adminAttendance(m.id, 'checkout');
+            actTd.append(outBtn);
+          }
+          tbody.appendChild(tr);
+        }
+      }
+
+      async function loadMembers() {
+        const q = encodeURIComponent($('searchInput').value.trim());
+        const st = encodeURIComponent($('statusFilter').value);
+        const res = await fetch(`/api/admin/members?q=${q}&status=${st}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        renderStats(data.stats);
+        renderMembers(data.members);
+      }
+
+      async function adminAttendance(id, action) {
+        const res = await fetch(`/api/admin/members/${id}/attendance`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action })
+        });
+        const data = await res.json();
+        if (!res.ok) { showAlert(data.error || 'Thao tác thất bại.', 'error'); return; }
+        showAlert(`Đã hỗ trợ ${action === 'checkin' ? 'Check-in' : 'Check-out'} và ghi Audit Log!`, 'ok');
+        await loadMembers();
+      }
+
+      function openEdit(m) {
+        $('edConflict').classList.remove('is-show');
+        $('edId').value = m.id;
+        $('edVer').value = m.experience.version;
+        $('edTitle').textContent = `${m.fullName} (${m.memberCode}) · v#${m.experience.version}`;
+        $('edName').value = m.fullName;
+        $('edPkg').value = m.packageType;
+        $('edPhone').value = m.profile.phone || '';
+        $('edRating').value = String(m.experience.rating || 5);
+        $('edActivities').value = (m.experience.activities || []).join(', ');
+        $('edMoments').value = m.experience.memorableMoments || '';
+        $('edNotes').value = m.experience.personalNotes || '';
+        $('editDialog').showModal();
+      }
+
+      $('closeEditBtn').onclick = () => $('editDialog').close();
+      $('edReloadBtn').onclick = async () => {
+        const id = $('edId').value;
+        const res = await fetch(`/api/admin/members/${id}`);
+        if (res.ok) { const { member } = await res.json(); openEdit(member); }
+      };
+
+      $('editMemberForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const id = $('edId').value;
+        const payload = {
+          expectedVersion: Number($('edVer').value),
+          fullName: $('edName').value,
+          packageType: $('edPkg').value,
+          phone: $('edPhone').value,
+          experience: {
+            activities: $('edActivities').value.split(',').map(s => s.trim()).filter(Boolean),
+            memorableMoments: $('edMoments').value,
+            personalNotes: $('edNotes').value,
+            rating: Number($('edRating').value)
+          }
+        };
+        const res = await fetch(`/api/admin/members/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.status === 409 && data.conflict) {
+          $('edConflict').classList.add('is-show');
+          return;
+        }
+        if (!res.ok) { showAlert(data.error || 'Lưu thất bại.', 'error'); return; }
+        $('editDialog').close();
+        showAlert('Đã cập nhật hồ sơ thành viên & đồng bộ realtime!', 'ok');
+        await loadMembers();
+      });
+
+      // Schedule Management
+      function renderSchedules(list) {
+        schedulesCache = list;
+        const box = $('adminScheduleList');
+        box.replaceChildren();
+        list.forEach((s, idx) => {
+          const item = document.createElement('div');
+          item.className = 'sched-item';
+          item.innerHTML = `<div class="sched-time">${s.start_time} – ${s.end_time}</div><div><h4></h4><p></p></div><div style="display:flex;gap:6px;flex-wrap:wrap"></div>`;
+          item.querySelector('h4').textContent = `${s.title} (${s.category})`;
+          item.querySelector('p').textContent = s.description;
+          const btns = item.lastElementChild;
+          const up = document.createElement('button'); up.type = 'button'; up.className = 'p-btn p-btn-sm'; up.textContent = '↑'; up.disabled = idx === 0;
+          up.onclick = () => moveSchedule(idx, -1);
+          const dn = document.createElement('button'); dn.type = 'button'; dn.className = 'p-btn p-btn-sm'; dn.textContent = '↓'; dn.disabled = idx === list.length - 1;
+          dn.onclick = () => moveSchedule(idx, 1);
+          const del = document.createElement('button'); del.type = 'button'; del.className = 'p-btn p-btn-sm p-btn-primary'; del.textContent = 'Xóa';
+          del.onclick = async () => {
+            if (!confirm(`Xóa "${s.title}"?`)) return;
+            const r = await fetch(`/api/admin/schedule/${s.id}`, { method: 'DELETE' });
+            if (r.ok) { const d = await r.json(); renderSchedules(d.schedules); showAlert('Đã xóa & đồng bộ lịch trình!', 'ok'); }
+          };
+          btns.append(up, dn, del);
+          box.appendChild(item);
+        });
+      }
+
+      async function moveSchedule(idx, delta) {
+        const ids = schedulesCache.map(s => s.id);
+        const swap = idx + delta;
+        [ids[idx], ids[swap]] = [ids[swap], ids[idx]];
+        const r = await fetch('/api/admin/schedule/reorder', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderedIds: ids })
+        });
+        if (r.ok) { const d = await r.json(); renderSchedules(d.schedules); showAlert('Đã sắp xếp lại lịch trình!', 'ok'); }
+      }
+
+      async function loadSchedules() {
+        const r = await fetch('/api/schedule');
+        if (r.ok) { const d = await r.json(); renderSchedules(d.schedules); }
+      }
+
+      $('addSchedForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const r = await fetch('/api/admin/schedule', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ start_time: $('sStart').value, end_time: $('sEnd').value, title: $('sTitle').value, category: $('sCat').value, description: $('sDesc').value })
+        });
+        const d = await r.json();
+        if (!r.ok) { showAlert(d.error || 'Thêm thất bại.', 'error'); return; }
+        $('addSchedForm').reset(); $('sCat').value = 'Hoạt động';
+        renderSchedules(d.schedules);
+        showAlert('Đã thêm hoạt động mới & đồng bộ sang trang Thành viên!', 'ok');
+      });
+
+      async function loadAudit() {
+        const r = await fetch('/api/admin/audit-logs');
+        if (!r.ok) return;
+        const { logs } = await r.json();
+        const tbody = $('auditTbody');
+        tbody.replaceChildren();
+        for (const l of logs) {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td><small>${new Date(l.created_at).toLocaleString('vi-VN')}</small></td><td><strong>${l.actor_role}</strong></td><td>${l.action}</td><td>${l.target_type} #${l.target_id}</td><td><small></small></td>`;
+          tr.lastElementChild.firstElementChild.textContent = JSON.stringify(l.details);
+          tbody.appendChild(tr);
+        }
+      }
+
+      $('changePassForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const r = await fetch('/api/auth/change-password', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ currentPassword: $('oldPass').value, newPassword: $('newPass').value })
+        });
+        const d = await r.json();
+        if (!r.ok) { showAlert(d.error || 'Đổi mật khẩu thất bại.', 'error'); return; }
+        $('changePassForm').reset();
+        showAlert('Đã cập nhật mật khẩu Admin an toàn!', 'ok');
+      });
+
+      document.querySelectorAll('.p-tab[data-tab]').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('.p-tab[data-tab]').forEach(b => b.classList.remove('is-active'));
+          btn.classList.add('is-active');
+          for (const id of ['members', 'schedule', 'audit', 'security']) {
+            $('tab-' + id).style.display = id === btn.dataset.tab ? 'block' : 'none';
+          }
+          if (btn.dataset.tab === 'audit') loadAudit();
+          if (btn.dataset.tab === 'schedule') loadSchedules();
+        };
+      });
+
+      $('searchInput').addEventListener('input', loadMembers);
+      $('statusFilter').addEventListener('change', loadMembers);
+      $('refreshMembersBtn').onclick = loadMembers;
+      $('refreshAuditBtn').onclick = loadAudit;
+
+      function startAdminApp() {
+        $('adminLoginBox').style.display = 'none';
+        $('adminApp').style.display = 'block';
+        $('exportCsvBtn').style.display = 'inline-flex';
+        $('logoutBtn').style.display = 'inline-flex';
+        loadMembers();
+        loadSchedules();
+
+        const es = new EventSource('/api/events');
+        for (const ev of ['member_registered', 'member_updated', 'attendance_updated']) {
+          es.addEventListener(ev, e => {
+            const payload = JSON.parse(e.data);
+            loadMembers();
+            if (ev === 'member_updated' && $('editDialog').open && payload.member && String(payload.member.id) === $('edId').value && payload.member.experience.version !== Number($('edVer').value)) {
+              $('edConflict').classList.add('is-show');
+            }
+          });
+        }
+        es.addEventListener('schedule_updated', e => {
+          const { schedules } = JSON.parse(e.data);
+          renderSchedules(schedules);
+        });
+        es.onerror = () => { $('syncBadge').classList.add('is-offline'); $('syncBadge').innerHTML = '<span class="sync-dot"></span> Offline'; };
+        es.onopen = () => { $('syncBadge').classList.remove('is-offline'); $('syncBadge').innerHTML = '<span class="sync-dot"></span> Realtime'; };
+      }
+
+      $('adminLoginForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const r = await fetch('/api/auth/login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier: $('aEmail').value, password: $('aPass').value })
+        });
+        const d = await r.json();
+        if (!r.ok) { showAlert(d.error || 'Đăng nhập thất bại.', 'error'); return; }
+        if (d.user.role !== 'ADMIN') { showAlert('Tài khoản này không có quyền Admin.', 'error'); return; }
+        alertBox.className = 'p-alert';
+        startAdminApp();
+      });
+
+      $('logoutBtn').onclick = async () => {
+        await fetch('/api/auth/logout', { method: 'POST' });
+        location.reload();
+      };
+
+      // Boot auth check
+      try {
+        const me = await fetch('/api/auth/me');
+        if (me.ok) {
+          const { user } = await me.json();
+          if (user && user.role === 'ADMIN') { startAdminApp(); return; }
+          if (user && user.role === 'MEMBER') {
+            showAlert('Bạn đang đăng nhập bằng tài khoản Thành viên. Vui lòng đăng xuất hoặc đăng nhập bằng tài khoản Admin.', 'warn');
+          }
+        }
+      } catch {}
+      $('adminLoginBox').style.display = 'block';
+    })();
+  </script>
+</body>
+</html>

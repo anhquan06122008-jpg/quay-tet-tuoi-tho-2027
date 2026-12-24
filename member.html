@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Hành Trình Thành Viên · Quẩy Tết Tuổi Thơ 2027</title>
+  <link rel="icon" type="image/svg+xml" href="css/emblem.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/portal.css">
+</head>
+<body class="portal-body">
+  <header class="portal-topbar">
+    <a class="portal-brand" href="index.html">
+      <img src="css/emblem.svg" width="40" height="40" alt="">
+      <span><strong>Sổ Thông Hành · Quẩy Tết 2027</strong><small id="topUserMeta">Đang tải…</small></span>
+    </a>
+    <nav class="portal-nav">
+      <span class="sync-pill" id="syncBadge"><span class="sync-dot"></span> Đồng bộ 2 chiều</span>
+      <a class="p-btn p-btn-sm p-btn-gold" href="lua-nuoc-ai.html">Chơi Mario AI</a>
+      <a class="p-btn p-btn-sm" href="studio.html">Xưởng nhân vật</a>
+      <a class="p-btn p-btn-sm" href="checkin.html">Check-in / Out</a>
+      <button type="button" class="p-btn p-btn-sm" id="logoutBtn">Đăng xuất</button>
+    </nav>
+  </header>
+
+  <main class="portal-wrap">
+    <div id="alertBox" class="p-alert" role="alert"></div>
+    <div id="conflictBanner" class="p-alert p-alert-warn" role="alert">
+      Hồ sơ của bạn vừa được Ban Điều Phối (Admin) cập nhật!
+      <button type="button" class="p-btn p-btn-sm p-btn-gold" id="reloadLatestBtn" style="margin-left:10px">Tải dữ liệu mới nhất</button>
+    </div>
+
+    <div class="member-grid">
+      <!-- CỘT TRÁI: THÔNG TIN THÀNH VIÊN & NHẬT KÝ TRẢI NGHIỆM (ẢNH 5) -->
+      <div>
+        <section class="p-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <div>
+              <span class="p-badge p-badge-ok" id="attBadge">ĐÃ CHECK-IN</span>
+              <h1 class="p-title" id="mName" style="margin-bottom:2px">Thành viên</h1>
+              <p class="p-subtitle" style="margin-bottom:0" id="mSub">—</p>
+            </div>
+            <button type="button" class="p-btn p-btn-jade p-btn-sm" id="quickCheckoutBtn">Check-out kết thúc</button>
+          </div>
+        </section>
+
+        <section class="p-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+            <div>
+              <span class="p-badge">ĐỒNG BỘ HAI CHIỀU VỚI ADMIN</span>
+              <h2 class="p-title" style="font-size:1.5rem;margin-top:6px">Nhật Ký Trải Nghiệm Sự Kiện</h2>
+            </div>
+            <small id="versionMeta" style="font-weight:700;color:var(--muted)">Phiên bản #1</small>
+          </div>
+
+          <form id="expForm" class="p-form">
+            <div class="p-field">
+              <label>Những hoạt động &amp; trạm đã tham gia</label>
+              <div class="check-grid" id="actGroup">
+                <label class="check-chip"><input type="checkbox" value="Bếp Lửa & Tiệm Tạp Hóa"> Bếp Lửa &amp; Tiệm Tạp Hóa</label>
+                <label class="check-chip"><input type="checkbox" value="Sân Đình Dân Gian"> Sân Đình Dân Gian</label>
+                <label class="check-chip"><input type="checkbox" value="Phố Ông Đồ & Thiệp 90s"> Phố Ông Đồ &amp; Thiệp 90s</label>
+                <label class="check-chip"><input type="checkbox" value="Đấu Trường AI"> Đấu Trường AI</label>
+                <label class="check-chip"><input type="checkbox" value="Múa Lân & Đêm Nhạc"> Múa Lân &amp; Đêm Nhạc</label>
+                <label class="check-chip"><input type="checkbox" value="Check-in Photobooth"> Check-in Photobooth</label>
+              </div>
+            </div>
+
+            <div class="p-field">
+              <label>Những trò chơi đã trải nghiệm</label>
+              <div class="check-grid" id="gameGroup">
+                <label class="check-chip"><input type="checkbox" value="Mario Đại Náo Năm Dê (AI)"> Mario Đại Náo Năm Dê (AI)</label>
+                <label class="check-chip"><input type="checkbox" value="Xưởng Tạo Hình Nhân Vật"> Xưởng Tạo Hình Nhân Vật</label>
+                <label class="check-chip"><input type="checkbox" value="Ô ăn quan / Ném lon"> Ô ăn quan / Ném lon</label>
+                <label class="check-chip"><input type="checkbox" value="Nhảy dây / Kéo co"> Nhảy dây / Kéo co</label>
+              </div>
+            </div>
+
+            <div class="p-field">
+              <label for="areasInput">Những khu vực đã ghé thăm (cách nhau bằng dấu phẩy)</label>
+              <input id="areasInput" type="text" placeholder="Ví dụ: Cổng làng, Sân đình, Gian hàng Tạp hóa, Sân khấu chính">
+            </div>
+
+            <div class="p-field">
+              <label for="momentsInput">Khoảnh khắc đáng nhớ nhất trong ngày</label>
+              <textarea id="momentsInput" placeholder="Chia sẻ kỷ niệm vui nhất cùng bạn bè tại Quẩy Tết Tuổi Thơ 2027…"></textarea>
+            </div>
+
+            <div class="p-field">
+              <label for="notesInput">Ghi chú cá nhân</label>
+              <textarea id="notesInput" placeholder="Ghi chú quà đã đổi, số sao game đạt được, lời nhắn cho BTC…"></textarea>
+            </div>
+
+            <div class="p-field">
+              <label for="ratingInput">Đánh giá trải nghiệm sự kiện</label>
+              <select id="ratingInput">
+                <option value="5">★★★★★ (5/5 — Rất tuyệt vời!)</option>
+                <option value="4">★★★★☆ (4/5 — Rất vui)</option>
+                <option value="3">★★★☆☆ (3/5 — Khá tốt)</option>
+                <option value="2">★★☆☆☆ (2/5 — Cần cải thiện)</option>
+                <option value="1">★☆☆☆☆ (1/5 — Chưa hài lòng)</option>
+              </select>
+            </div>
+
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <button type="submit" class="p-btn p-btn-primary" id="saveExpBtn">LƯU NHẬT KÝ TRẢI NGHIỆM</button>
+              <small id="saveStatus" style="font-weight:700;color:var(--jade)"></small>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <!-- CỘT PHẢI: POSTER CHÍNH (ẢNH 3) + LỊCH TRÌNH ĐỒNG BỘ REALTIME (ẢNH 2) -->
+      <div>
+        <section class="p-card p-card-dark poster-box">
+          <span class="p-badge" style="margin-bottom:10px">POSTER CHÍNH THỨC 2027</span>
+          <img src="assets/poster/quay-tet-tuoi-tho-2027-poster.webp" alt="Poster chính thức sự kiện Quẩy Tết Tuổi Thơ 2027 — 08:00 - 21:00 | 01.01.2027 | Đại Học FPT HCM">
+        </section>
+
+        <section class="p-card p-card-soft">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
+            <h2 style="margin:0;font-family:var(--font-display);color:var(--red);font-size:1.35rem">Lịch Trình Sự Kiện</h2>
+            <span class="p-badge">Cập nhật trực tiếp</span>
+          </div>
+          <div id="scheduleList" class="schedule-list"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (async () => {
+      const $ = id => document.getElementById(id);
+      const alertBox = $('alertBox');
+      let currentUser = null;
+      let loadedVersion = 1;
+      let dirty = false;
+
+      function showAlert(msg, type = 'ok') {
+        alertBox.textContent = msg;
+        alertBox.className = 'p-alert is-show ' + (type === 'error' ? 'p-alert-error' : type === 'warn' ? 'p-alert-warn' : 'p-alert-ok');
+      }
+
+      function setChecks(groupId, values) {
+        const set = new Set(Array.isArray(values) ? values : []);
+        document.querySelectorAll(`#${groupId} input[type="checkbox"]`).forEach(cb => { cb.checked = set.has(cb.value); });
+      }
+      function getChecks(groupId) {
+        return Array.from(document.querySelectorAll(`#${groupId} input[type="checkbox"]:checked`)).map(cb => cb.value);
+      }
+
+      function renderUser(u) {
+        currentUser = u;
+        loadedVersion = u.experience.version;
+        dirty = false;
+        $('conflictBanner').classList.remove('is-show');
+        $('topUserMeta').textContent = `${u.fullName} · ${u.studentId} · ${u.memberCode}`;
+        $('mName').textContent = u.fullName;
+        $('mSub').textContent = `Mã vé: ${u.memberCode} · MSSV: ${u.studentId} · Gói: ${u.packageType === 'full' ? 'Trọn Gói' : '4 Trạm'}`;
+
+        const st = u.attendance.status;
+        if (st === 'CHECKED_OUT') {
+          $('attBadge').textContent = 'ĐÃ CHECK-OUT';
+          $('attBadge').className = 'p-badge p-badge-done';
+          $('quickCheckoutBtn').style.display = 'none';
+        } else {
+          $('attBadge').textContent = '✓ ĐÃ CHECK-IN';
+          $('attBadge').className = 'p-badge p-badge-ok';
+          $('quickCheckoutBtn').style.display = 'inline-flex';
+        }
+
+        setChecks('actGroup', u.experience.activities);
+        setChecks('gameGroup', u.experience.gamesPlayed);
+        $('areasInput').value = (u.experience.areasVisited || []).join(', ');
+        $('momentsInput').value = u.experience.memorableMoments || '';
+        $('notesInput').value = u.experience.personalNotes || '';
+        $('ratingInput').value = String(u.experience.rating || 5);
+        $('versionMeta').textContent = `Phiên bản #${loadedVersion} · Cập nhật: ${new Date(u.experience.updatedAt).toLocaleTimeString('vi-VN')}`;
+      }
+
+      function renderSchedules(list) {
+        const box = $('scheduleList');
+        box.replaceChildren();
+        if (!list || !list.length) {
+          box.innerHTML = '<p style="color:var(--muted)">Chưa có lịch trình.</p>';
+          return;
+        }
+        for (const s of list) {
+          const item = document.createElement('div');
+          item.className = 'sched-item';
+          item.innerHTML = `<div class="sched-time">${s.start_time} – ${s.end_time}</div><div><h4></h4><p></p></div><span class="p-badge"></span>`;
+          item.querySelector('h4').textContent = s.title;
+          item.querySelector('p').textContent = s.description;
+          item.querySelector('.p-badge').textContent = s.category;
+          box.appendChild(item);
+        }
+      }
+
+      async function loadData() {
+        const res = await fetch('/api/member/me');
+        if (res.status === 401) { location.href = 'register.html'; return; }
+        const data = await res.json();
+        if (res.status === 403 && data.code === 'CHECKIN_REQUIRED') { location.href = 'checkin.html'; return; }
+        if (!res.ok) { showAlert(data.error || 'Không tải được dữ liệu.', 'error'); return; }
+        renderUser(data.user);
+        renderSchedules(data.schedules);
+      }
+      await loadData();
+
+      $('expForm').addEventListener('input', () => { dirty = true; });
+      $('expForm').addEventListener('change', () => { dirty = true; });
+
+      $('expForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const btn = $('saveExpBtn');
+        btn.disabled = true; btn.textContent = 'Đang lưu…';
+        try {
+          const payload = {
+            expectedVersion: loadedVersion,
+            activities: getChecks('actGroup'),
+            gamesPlayed: getChecks('gameGroup'),
+            areasVisited: $('areasInput').value.split(',').map(s => s.trim()).filter(Boolean),
+            memorableMoments: $('momentsInput').value,
+            personalNotes: $('notesInput').value,
+            rating: Number($('ratingInput').value)
+          };
+          const res = await fetch('/api/member/experience', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (res.status === 409 && data.conflict) {
+            $('conflictBanner').classList.add('is-show');
+            showAlert(data.error, 'warn');
+            return;
+          }
+          if (!res.ok) { showAlert(data.error || 'Lưu thất bại.', 'error'); return; }
+          renderUser(data.user);
+          $('saveStatus').textContent = 'Đã lưu & đồng bộ với Admin!';
+          showAlert('Lưu Nhật Ký Trải Nghiệm thành công!', 'ok');
+        } catch {
+          showAlert('Mất kết nối — chưa lưu được dữ liệu.', 'error');
+        } finally {
+          btn.disabled = false; btn.textContent = 'LƯU NHẬT KÝ TRẢI NGHIỆM';
+        }
+      });
+
+      $('reloadLatestBtn').onclick = () => loadData();
+
+      $('quickCheckoutBtn').onclick = async () => {
+        if (!confirm('Xác nhận Check-out kết thúc sự kiện?')) return;
+        const res = await fetch('/api/attendance/checkout', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) { showAlert(data.error || 'Không thể Check-out.', 'error'); return; }
+        renderUser(data.user);
+        showAlert('Check-out thành công!', 'ok');
+      };
+
+      $('logoutBtn').onclick = async () => {
+        await fetch('/api/auth/logout', { method: 'POST' });
+        location.href = 'register.html';
+      };
+
+      // Realtime SSE Two-Way Sync
+      const es = new EventSource('/api/events');
+      es.addEventListener('member_updated', e => {
+        const { member } = JSON.parse(e.data);
+        if (!member || !currentUser || member.id !== currentUser.id) return;
+        if (member.experience.version === loadedVersion) return;
+        if (dirty) {
+          $('conflictBanner').classList.add('is-show');
+        } else {
+          renderUser(member);
+          showAlert('Hồ sơ của bạn vừa được đồng bộ tự động từ Ban Điều Phối!', 'ok');
+        }
+      });
+      es.addEventListener('attendance_updated', e => {
+        const { member } = JSON.parse(e.data);
+        if (member && currentUser && member.id === currentUser.id) renderUser(member);
+      });
+      es.addEventListener('schedule_updated', e => {
+        const { schedules } = JSON.parse(e.data);
+        renderSchedules(schedules);
+        showAlert('Lịch trình sự kiện vừa được Ban Tổ Chức cập nhật!', 'ok');
+      });
+      es.onerror = () => {
+        $('syncBadge').classList.add('is-offline');
+        $('syncBadge').innerHTML = '<span class="sync-dot"></span> Offline';
+      };
+      es.onopen = () => {
+        $('syncBadge').classList.remove('is-offline');
+        $('syncBadge').innerHTML = '<span class="sync-dot"></span> Đồng bộ 2 chiều';
+      };
+    })();
+  </script>
+</body>
+</html>

@@ -6,4 +6,7 @@ node_modules/
 *___*.html
 build-docs.py
 build-slides.mjs
+data/
+.env
+.env.*
 

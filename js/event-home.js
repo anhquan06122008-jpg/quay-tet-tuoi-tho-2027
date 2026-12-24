@@ -172,7 +172,44 @@
     });
   }
 
+  function renderLiveSchedule(list) {
+    const ol = document.getElementById('liveScheduleTimeline');
+    if (!ol || !Array.isArray(list) || !list.length) return;
+    ol.replaceChildren();
+    for (const s of list) {
+      const li = document.createElement('li');
+      const t = document.createElement('time');
+      t.textContent = s.end_time && s.end_time !== s.start_time ? `${s.start_time} – ${s.end_time}` : s.start_time;
+      const box = document.createElement('div');
+      const strong = document.createElement('strong');
+      strong.textContent = s.title;
+      const p = document.createElement('p');
+      p.textContent = s.description || '';
+      box.append(strong, p);
+      li.append(t, box);
+      ol.appendChild(li);
+    }
+  }
+
+  function wireLiveSchedule() {
+    if (!document.getElementById('liveScheduleTimeline')) return;
+    fetch('/api/schedule')
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { if (d && d.schedules) renderLiveSchedule(d.schedules); })
+      .catch(() => {});
+    if (typeof EventSource !== 'undefined') {
+      try {
+        const es = new EventSource('/api/events');
+        es.addEventListener('schedule_updated', e => {
+          const d = JSON.parse(e.data);
+          if (d && d.schedules) renderLiveSchedule(d.schedules);
+        });
+      } catch {}
+    }
+  }
+
   renderJourneyAndProgress();
   wireNavigation();
   wireShare();
+  wireLiveSchedule();
 })();

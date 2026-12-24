@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Check-in / Check-out Sự Kiện · Quẩy Tết Tuổi Thơ 2027</title>
+  <link rel="icon" type="image/svg+xml" href="css/emblem.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/portal.css">
+</head>
+<body class="portal-body">
+  <header class="portal-topbar">
+    <a class="portal-brand" href="index.html">
+      <img src="css/emblem.svg" width="40" height="40" alt="">
+      <span><strong>Quẩy Tết Tuổi Thơ 2027</strong><small>Cổng Check-in / Check-out</small></span>
+    </a>
+    <nav class="portal-nav">
+      <span class="sync-pill" id="syncBadge"><span class="sync-dot"></span> Realtime</span>
+      <button type="button" class="p-btn p-btn-sm" id="logoutBtn">Đăng xuất</button>
+    </nav>
+  </header>
+
+  <main class="portal-wrap portal-wrap-narrow">
+    <div id="alertBox" class="p-alert" role="alert"></div>
+
+    <section class="p-card" id="checkinCard">
+      <span class="p-badge" id="statusBadge">ĐANG TẢI HỒ SƠ…</span>
+      <h1 class="p-title">Xác Nhận Tham Dự Sự Kiện</h1>
+      <p class="p-subtitle" id="checkinGuide">Hoàn tất Check-in cổng sự kiện để mở khóa Trang Thành Viên và Nhật Ký Trải Nghiệm.</p>
+
+      <div class="p-card p-card-soft" style="margin-bottom:16px">
+        <p style="margin:0 0 6px"><strong>Mã vé:</strong> <span id="uCode">—</span></p>
+        <p style="margin:0 0 6px"><strong>Họ và tên:</strong> <span id="uName">—</span></p>
+        <p style="margin:0 0 6px"><strong>MSSV:</strong> <span id="uSid">—</span> · <strong>Email:</strong> <span id="uEmail">—</span></p>
+        <p style="margin:0 0 6px"><strong>Giờ Check-in:</strong> <span id="uIn">Chưa Check-in</span></p>
+        <p style="margin:0"><strong>Giờ Check-out:</strong> <span id="uOut">Chưa Check-out</span></p>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button type="button" class="p-btn p-btn-gold" id="btnCheckIn">✓ XÁC NHẬN CHECK-IN NGAY</button>
+        <a class="p-btn p-btn-primary" id="btnEnterMember" href="member.html" style="display:none">Vào Trang Thành Viên →</a>
+        <button type="button" class="p-btn p-btn-jade" id="btnCheckOut" style="display:none">Check-out kết thúc sự kiện</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (async () => {
+      const $ = id => document.getElementById(id);
+      const fmt = iso => iso ? new Date(iso).toLocaleString('vi-VN') : 'Chưa ghi nhận';
+      const alertBox = $('alertBox');
+      let currentUser = null;
+
+      function showAlert(msg, type = 'ok') {
+        alertBox.textContent = msg;
+        alertBox.className = 'p-alert is-show ' + (type === 'error' ? 'p-alert-error' : type === 'warn' ? 'p-alert-warn' : 'p-alert-ok');
+      }
+
+      function render(u) {
+        currentUser = u;
+        $('uCode').textContent = u.memberCode;
+        $('uName').textContent = u.fullName;
+        $('uSid').textContent = u.studentId;
+        $('uEmail').textContent = u.email;
+        $('uIn').textContent = fmt(u.attendance.checkInAt);
+        $('uOut').textContent = fmt(u.attendance.checkOutAt);
+
+        const st = u.attendance.status;
+        if (st === 'REGISTERED') {
+          $('statusBadge').textContent = 'CHƯA CHECK-IN · BẮT BUỘC';
+          $('statusBadge').className = 'p-badge p-badge-warn';
+          $('btnCheckIn').style.display = 'inline-flex';
+          $('btnEnterMember').style.display = 'none';
+          $('btnCheckOut').style.display = 'none';
+        } else if (st === 'CHECKED_IN') {
+          $('statusBadge').textContent = '✓ ĐÃ CHECK-IN THÀNH CÔNG';
+          $('statusBadge').className = 'p-badge p-badge-ok';
+          $('checkinGuide').textContent = 'Bạn đã Check-in thành công! Hãy vào Trang Thành Viên để theo dõi lịch trình và lưu Nhật Ký Trải Nghiệm.';
+          $('btnCheckIn').style.display = 'none';
+          $('btnEnterMember').style.display = 'inline-flex';
+          $('btnCheckOut').style.display = 'inline-flex';
+        } else {
+          $('statusBadge').textContent = 'ĐÃ CHECK-OUT HOÀN TẤT';
+          $('statusBadge').className = 'p-badge p-badge-done';
+          $('checkinGuide').textContent = 'Cảm ơn bạn đã tham dự Quẩy Tết Tuổi Thơ 2027! Bạn vẫn có thể xem lại hồ sơ thành viên.';
+          $('btnCheckIn').style.display = 'none';
+          $('btnEnterMember').style.display = 'inline-flex';
+          $('btnCheckOut').style.display = 'none';
+        }
+      }
+
+      async function loadMe() {
+        const res = await fetch('/api/auth/me');
+        if (!res.ok) { location.href = 'register.html'; return; }
+        const { user } = await res.json();
+        if (user.role === 'ADMIN') { location.href = 'admin.html'; return; }
+        render(user);
+      }
+      await loadMe();
+
+      $('btnCheckIn').onclick = async () => {
+        $('btnCheckIn').disabled = true;
+        try {
+          const res = await fetch('/api/attendance/checkin', { method: 'POST' });
+          const data = await res.json();
+          if (!res.ok) { showAlert(data.error || 'Check-in thất bại.', 'error'); return; }
+          render(data.user);
+          showAlert('Check-in thành công! Đang mở Trang Thành Viên…', 'ok');
+          setTimeout(() => { location.href = 'member.html'; }, 700);
+        } catch {
+          showAlert('Mất kết nối máy chủ.', 'error');
+        } finally { $('btnCheckIn').disabled = false; }
+      };
+
+      $('btnCheckOut').onclick = async () => {
+        if (!confirm('Xác nhận Check-out kết thúc sự kiện? Bạn chỉ có thể Check-out một lần.')) return;
+        $('btnCheckOut').disabled = true;
+        try {
+          const res = await fetch('/api/attendance/checkout', { method: 'POST' });
+          const data = await res.json();
+          if (!res.ok) { showAlert(data.error || 'Check-out thất bại.', 'error'); return; }
+          render(data.user);
+          showAlert('Check-out thành công và đã đồng bộ với Ban Điều Phối!', 'ok');
+        } catch {
+          showAlert('Mất kết nối máy chủ.', 'error');
+        } finally { $('btnCheckOut').disabled = false; }
+      };
+
+      $('logoutBtn').onclick = async () => {
+        await fetch('/api/auth/logout', { method: 'POST' });
+        location.href = 'register.html';
+      };
+
+      // Live SSE sync if Admin manually checks-in or checks-out this member
+      const es = new EventSource('/api/events');
+      es.addEventListener('attendance_updated', e => {
+        const data = JSON.parse(e.data);
+        if (data.member && currentUser && data.member.id === currentUser.id) {
+          render(data.member);
+          showAlert('Trạng thái điểm danh vừa được Ban Điều Phối cập nhật realtime!', 'warn');
+        }
+      });
+      es.onerror = () => {
+        $('syncBadge').classList.add('is-offline');
+        $('syncBadge').innerHTML = '<span class="sync-dot"></span> Mất kết nối';
+      };
+      es.onopen = () => {
+        $('syncBadge').classList.remove('is-offline');
+        $('syncBadge').innerHTML = '<span class="sync-dot"></span> Realtime';
+      };
+    })();
+  </script>
+</body>
+</html>

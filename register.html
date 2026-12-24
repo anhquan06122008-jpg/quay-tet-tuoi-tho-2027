@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Đăng Ký Tấm Vé Tuổi Thơ · Quẩy Tết Tuổi Thơ 2027</title>
+  <link rel="icon" type="image/svg+xml" href="css/emblem.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/portal.css">
+</head>
+<body class="portal-body">
+  <header class="portal-topbar">
+    <a class="portal-brand" href="index.html">
+      <img src="css/emblem.svg" width="40" height="40" alt="">
+      <span><strong>Quẩy Tết Tuổi Thơ 2027</strong><small>FPT University TP.HCM · 01.01.2027</small></span>
+    </a>
+    <nav class="portal-nav">
+      <a class="p-btn p-btn-sm" href="index.html">← Trang giới thiệu</a>
+      <a class="p-btn p-btn-sm" href="admin.html">Cổng Admin</a>
+    </nav>
+  </header>
+
+  <main class="portal-wrap portal-wrap-narrow">
+    <div class="p-card">
+      <span class="p-badge">VÉ THAM DỰ SỰ KIỆN · 01/01/2027</span>
+      <h1 class="p-title">Đăng Ký Tấm Vé Tuổi Thơ</h1>
+      <p class="p-subtitle">Hoàn tất đăng ký để nhận mã thành viên cá nhân, thực hiện Check-in và mở khóa Trang Thành Viên cùng Nhật Ký Trải Nghiệm.</p>
+
+      <div class="p-tabs" role="tablist">
+        <button type="button" class="p-tab is-active" id="tabReg" role="tab" aria-selected="true">Đăng ký mới</button>
+        <button type="button" class="p-tab" id="tabLogin" role="tab" aria-selected="false">Đã có tài khoản · Đăng nhập</button>
+      </div>
+
+      <div id="alertBox" class="p-alert" role="alert"></div>
+
+      <!-- FORM ĐĂNG KÝ (giữ chuẩn các trường theo Ảnh 1) -->
+      <form id="registerForm" class="p-form" novalidate>
+        <div class="p-field">
+          <label for="regName">HỌ VÀ TÊN SINH VIÊN *</label>
+          <input id="regName" type="text" required placeholder="Nguyễn Văn Cóc" autocomplete="name">
+        </div>
+
+        <div class="p-row-2">
+          <div class="p-field">
+            <label for="regSid">MÃ SỐ SINH VIÊN (MSSV) *</label>
+            <input id="regSid" type="text" required placeholder="SE180123">
+            <small>Ví dụ: SE180123, SS170456</small>
+          </div>
+          <div class="p-field">
+            <label for="regEmail">EMAIL FPT / CÁ NHÂN *</label>
+            <input id="regEmail" type="email" required placeholder="cocsg@fpt.edu.vn" autocomplete="email">
+            <small>Dùng để đăng nhập &amp; tra cứu vé</small>
+          </div>
+        </div>
+
+        <div class="p-field">
+          <label for="regPass">MẬT KHẨU TÀI KHOẢN *</label>
+          <input id="regPass" type="password" required minlength="6" placeholder="Ít nhất 6 ký tự" autocomplete="new-password">
+        </div>
+
+        <div class="p-field">
+          <label>CHỌN GÓI THAM DỰ *</label>
+          <div class="pkg-options">
+            <label class="pkg-opt">
+              <input type="radio" name="packageType" value="full" checked>
+              <div>
+                <strong>Trọn Gói: Cả 4 Trạm &amp; Đêm Nhạc Tuổi Thơ</strong>
+                <span>Trọn vẹn 4 trạm hội xuân, Đấu Trường AI Mario và chỗ ngồi đêm nhạc 18:00.</span>
+              </div>
+            </label>
+            <label class="pkg-opt">
+              <input type="radio" name="packageType" value="stations">
+              <div>
+                <strong>Trải Nghiệm 4 Trạm Tuổi Thơ</strong>
+                <span>Khám phá 4 trạm hoạt náo, tích dấu mốc và nhận quà kỷ niệm theo mốc.</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="p-btn p-btn-gold" id="regSubmit">XÁC NHẬN &amp; LẤY VÉ NGAY →</button>
+      </form>
+
+      <!-- FORM ĐĂNG NHẬP -->
+      <form id="loginForm" class="p-form" style="display:none" novalidate>
+        <div class="p-field">
+          <label for="loginId">EMAIL HOẶC MÃ SỐ SINH VIÊN (MSSV) *</label>
+          <input id="loginId" type="text" required placeholder="cocsg@fpt.edu.vn hoặc SE180123">
+        </div>
+        <div class="p-field">
+          <label for="loginPass">MẬT KHẨU *</label>
+          <input id="loginPass" type="password" required placeholder="Nhập mật khẩu" autocomplete="current-password">
+        </div>
+        <button type="submit" class="p-btn p-btn-primary" id="loginSubmit">ĐĂNG NHẬP →</button>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    (async () => {
+      const $ = id => document.getElementById(id);
+      const alertBox = $('alertBox');
+      function showAlert(msg, ok = false) {
+        alertBox.textContent = msg;
+        alertBox.className = 'p-alert is-show ' + (ok ? 'p-alert-ok' : 'p-alert-error');
+      }
+      function routeUser(u) {
+        if (u.role === 'ADMIN') location.href = 'admin.html';
+        else if (u.attendance && u.attendance.status === 'REGISTERED') location.href = 'checkin.html';
+        else location.href = 'member.html';
+      }
+
+      // If already authenticated, route directly to appropriate stage
+      try {
+        const me = await fetch('/api/auth/me');
+        if (me.ok) {
+          const { user } = await me.json();
+          if (user) { routeUser(user); return; }
+        }
+      } catch {}
+
+      $('tabReg').onclick = () => {
+        $('tabReg').classList.add('is-active'); $('tabLogin').classList.remove('is-active');
+        $('registerForm').style.display = 'grid'; $('loginForm').style.display = 'none';
+        alertBox.className = 'p-alert';
+      };
+      $('tabLogin').onclick = () => {
+        $('tabLogin').classList.add('is-active'); $('tabReg').classList.remove('is-active');
+        $('loginForm').style.display = 'grid'; $('registerForm').style.display = 'none';
+        alertBox.className = 'p-alert';
+      };
+
+      $('registerForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const btn = $('regSubmit');
+        btn.disabled = true; btn.textContent = 'Đang xử lý đăng ký…';
+        try {
+          const pkg = document.querySelector('input[name="packageType"]:checked')?.value || 'full';
+          const res = await fetch('/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              fullName: $('regName').value,
+              studentId: $('regSid').value,
+              email: $('regEmail').value,
+              password: $('regPass').value,
+              packageType: pkg
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) { showAlert(data.error || 'Đăng ký thất bại.'); return; }
+          showAlert('Đăng ký thành công! Đang chuyển sang bước Check-in…', true);
+          setTimeout(() => { location.href = 'checkin.html'; }, 500);
+        } catch {
+          showAlert('Không kết nối được máy chủ. Hãy chắc chắn bạn đang chạy node serve.cjs.');
+        } finally {
+          btn.disabled = false; btn.textContent = 'XÁC NHẬN & LẤY VÉ NGAY →';
+        }
+      });
+
+      $('loginForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const btn = $('loginSubmit');
+        btn.disabled = true; btn.textContent = 'Đang đăng nhập…';
+        try {
+          const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifier: $('loginId').value, password: $('loginPass').value })
+          });
+          const data = await res.json();
+          if (!res.ok) { showAlert(data.error || 'Đăng nhập thất bại.'); return; }
+          routeUser(data.user);
+        } catch {
+          showAlert('Không kết nối được máy chủ.');
+        } finally {
+          btn.disabled = false; btn.textContent = 'ĐĂNG NHẬP →';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

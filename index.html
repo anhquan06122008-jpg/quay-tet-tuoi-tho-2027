@@ -114,9 +114,10 @@
       <a href="#gioi-thieu">Giới thiệu</a>
       <a href="#hoat-dong">Hoạt động</a>
       <a href="#game">Game Mario Tết</a>
-      <a href="#khong-khi-tet">Không khí Tết</a>
-      <a href="#thong-tin">Thông tin</a>
-      <a class="nav-cta" href="lua-nuoc-ai.html">Chơi Game Ngay</a>
+      <a href="#thong-tin">Lịch trình</a>
+      <a href="member.html">Thành viên</a>
+      <a href="admin.html">Admin</a>
+      <a class="nav-cta" href="register.html">Đăng ký vé ngay</a>
     </nav>
   </header>
 
@@ -135,11 +136,11 @@
             <strong>Quẩy Tết Tuổi Thơ 2027</strong> là lễ hội Tết Việt Nam gợi lại ký ức tuổi thơ thập niên 90–2000 qua 4 trạm trò chơi dân gian và game đi cảnh 2D <em>Mario Đại Náo Năm Dê</em> điều khiển bằng webcam Google Teachable Machine ngay trên trình duyệt.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="lua-nuoc-ai.html">
-              <span>Chơi Mario Đại Náo Năm Dê</span>
+            <a class="btn btn-primary" href="register.html">
+              <span>Đăng ký &amp; Check-in Sự kiện</span>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
             </a>
-            <a class="btn btn-secondary" href="#hoat-dong">Khám phá 4 trạm hội</a>
+            <a class="btn btn-secondary" href="lua-nuoc-ai.html">Chơi Mario Đại Náo Năm Dê</a>
             <a class="btn btn-ghost" href="studio.html">Mở Xưởng Nhân Vật</a>
           </div>
           <p class="hero-microcopy">Miễn phí · Chơi ngay trên trình duyệt · Không cần cài đặt hay đăng ký</p>
@@ -155,18 +156,18 @@
         <div class="hero-stage">
           <div class="hero-pass-card">
             <div class="pass-top">
-              <span class="pass-tag">Thẻ Du Xuân · Đinh Mùi</span>
-              <span class="pass-serial">2027 · VN</span>
+              <span class="pass-tag">Poster Chính Thức · 01.01.2027</span>
+              <span class="pass-serial">08:00 – 21:00 · FPT HCM</span>
             </div>
             <figure class="pass-visual">
-              <img src="css/journey-landscape.svg" alt="Minh họa cổng làng Tết, đèn lồng đỏ, hoa mai vàng và hai nhân vật Lửa - Nước du xuân 2027" width="760" height="475">
+              <img src="assets/poster/quay-tet-tuoi-tho-2027-poster.webp" alt="Poster chính thức sự kiện Quẩy Tết Tuổi Thơ 2027 — 08:00 - 21:00 | 01.01.2027 | Đại Học FPT HCM" style="object-fit:contain;width:100%;height:auto">
             </figure>
             <div class="pass-footer">
               <div class="mascot-pill">
                 <img src="playground/assets/images/goat_medallion.webp" alt="Linh vật Dê Vàng 2027" width="52" height="52" loading="eager">
                 <div>
                   <strong>Linh vật Dê Vàng 2027</strong>
-                  <span>Chinh phục 5 ván · Mở trọn 5 Ấn Khai Xuân</span>
+                  <span>Chinh phục 5 màn · Mở trọn 5 Ấn Khai Xuân</span>
                 </div>
               </div>
               <a class="saved-progress-pill" id="heroProgressPill" href="lua-nuoc-ai.html" aria-live="polite">
@@ -387,24 +388,28 @@
       <div class="section-shell">
         <div class="info-grid">
           <div class="schedule-block">
-            <p class="section-kicker">Lịch trình dự kiến</p>
+            <p class="section-kicker">Lịch trình chi tiết sự kiện</p>
             <h2>Một ngày hội trở về tuổi thơ</h2>
-            <ol class="timeline-list">
+            <ol class="timeline-list" id="liveScheduleTimeline">
               <li>
-                <time>08:00</time>
-                <div><strong>Mở cửa các trạm &amp; nhận phiếu chơi</strong><p>Check-in đầu xuân, nhận phiếu tích điểm khám phá 4 trạm hội.</p></div>
+                <time>08:00 – 09:30</time>
+                <div><strong>Mở cửa Check-in &amp; Nhận Sổ Thông Hành</strong><p>Đón khách tại Đại Học FPT HCM, xác nhận Check-in và mở cửa 4 trạm trải nghiệm Tết Tuổi Thơ.</p></div>
               </li>
               <li>
-                <time>10:00</time>
-                <div><strong>Giao lưu trò chơi dân gian</strong><p>Thi đấu ô ăn quan, ném lon, nhảy dây và kéo co tại Sân Đình.</p></div>
+                <time>09:30 – 12:00</time>
+                <div><strong>Hoạt động 4 Trạm Hội Xuân &amp; Trò chơi dân gian</strong><p>Bếp Lửa &amp; Tiệm Tạp Hóa, Sân Đình Dân Gian (ô ăn quan, ném lon, kéo co), Phố Ông Đồ &amp; Thiệp 90s.</p></div>
               </li>
               <li>
-                <time>15:00</time>
-                <div><strong>Thi đấu Lửa Nước Đại Náo AI</strong><p>Tạo hình nhân vật tại Xưởng và tranh tài vượt ải tại Đấu Trường AI.</p></div>
+                <time>12:00 – 13:30</time>
+                <div><strong>Nghỉ trưa &amp; Giao lưu tự do</strong><p>Khung giờ chuyển tiếp, chụp ảnh check-in tại góc Tết xưa và chuẩn bị cho khung giờ chiều.</p></div>
               </li>
               <li>
-                <time>18:00</time>
-                <div><strong>Múa Lân &amp; sân khấu âm nhạc</strong><p>Khuấy động không khí đêm hội với phần acoustic tuổi thơ và khách mời dự kiến.</p></div>
+                <time>13:30 – 17:30</time>
+                <div><strong>Đấu Trường AI — Thi đấu Mario Đại Náo Năm Dê</strong><p>Tạo nhân vật tại Xưởng và thi đấu điều khiển game bằng Webcam Google Teachable Machine.</p></div>
+              </li>
+              <li>
+                <time>18:00 – 21:00</time>
+                <div><strong>Múa Lân Khai Xuân &amp; Đêm Nhạc Tuổi Thơ</strong><p>Múa Lân mở màn, sân khấu acoustic tuổi thơ, trao giải Đấu Trường AI và Check-out kết thúc sự kiện.</p></div>
               </li>
             </ol>
           </div>
@@ -414,10 +419,10 @@
               <h3>Thông tin tổ chức</h3>
               <dl class="event-meta-list">
                 <div><dt>Tên sự kiện</dt><dd>Quẩy Tết Tuổi Thơ 2027</dd></div>
-                <div><dt>Chủ đề</dt><dd>Tết Việt Nam · Năm Đinh Mùi 2027</dd></div>
-                <div><dt>Trò chơi đi kèm</dt><dd>Lửa Nước Đại Náo Năm Dê (Web HTML5)</dd></div>
-                <div><dt>Ngày &amp; Địa điểm</dt><dd class="tbd-note">Đang cập nhật chính thức từ Ban Tổ Chức</dd></div>
-                <div><dt>Ban Tổ Chức &amp; Khách mời</dt><dd class="tbd-note">Sẽ công bố trong thông báo tiếp theo</dd></div>
+                <div><dt>Thời gian</dt><dd>08:00 – 21:00 · Ngày 01.01.2027</dd></div>
+                <div><dt>Địa điểm</dt><dd>Đại Học FPT TP.HCM</dd></div>
+                <div><dt>Trò chơi đi kèm</dt><dd>Mario Đại Náo Năm Dê (Web HTML5 + AI)</dd></div>
+                <div><dt>Hệ thống Thành viên</dt><dd><a href="register.html" style="color:var(--red);font-weight:800">Đăng ký vé</a> · <a href="member.html" style="color:var(--jade);font-weight:800">Trang Thành viên</a> · <a href="admin.html" style="color:var(--ink);font-weight:800">Admin</a></dd></div>
               </dl>
               <div class="share-box">
                 <button type="button" class="btn btn-primary" id="shareEventBtn">Chia sẻ sự kiện với bạn bè</button>
