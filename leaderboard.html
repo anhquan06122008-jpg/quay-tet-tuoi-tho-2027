@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bảng Xếp Hạng Chiến Thần Khai Xuân 2027 · Mario Đại Náo Năm Dê</title>
+  <meta name="description" content="Bảng xếp hạng thi đấu cá nhân Mario Đại Náo Năm Dê — Chiến Thần Khai Xuân 2027 tại Đại học FPT TP.HCM. Tính điểm minh bạch phía máy chủ theo thang 10.000 điểm.">
+  <link rel="icon" type="image/svg+xml" href="css/emblem.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/portal.css">
+  <link rel="stylesheet" href="css/leaderboard.css">
+</head>
+<body class="portal-body">
+  <header class="portal-topbar">
+    <a class="portal-brand" href="index.html">
+      <img src="css/emblem.svg" width="40" height="40" alt="">
+      <span><strong>Chiến Thần Khai Xuân 2027</strong><small>Bảng Xếp Hạng · Mario Đại Náo Năm Dê</small></span>
+    </a>
+    <nav class="portal-nav">
+      <span class="sync-pill" id="syncBadge"><span class="sync-dot"></span> Realtime</span>
+      <a class="p-btn p-btn-sm p-btn-gold" href="studio.html">Chơi Mario ngay</a>
+      <a class="p-btn p-btn-sm" href="member.html">Trang Thành viên</a>
+      <a class="p-btn p-btn-sm" href="index.html">Trang sự kiện</a>
+    </nav>
+  </header>
+
+  <main class="portal-wrap">
+    <div id="alertBox" class="p-alert" role="alert"></div>
+
+    <!-- RETRO ARCADE HERO -->
+    <section class="lb-hero">
+      <div class="lb-hero-top">
+        <div>
+          <span class="lb-kicker">Giải Đấu Speedrun Đinh Mùi · FPTU TP.HCM</span>
+          <h1 class="lb-title">CHIẾN THẦN KHAI XUÂN</h1>
+          <p class="lb-subtitle">Bảng xếp hạng chính thức cho người chơi hoàn thành trọn bộ <strong>5/5 ván</strong> <em>Mario Đại Náo Năm Dê</em>. Mọi điểm số được xác thực và tính toán trực tiếp trên máy chủ Cloud theo thang <strong>10.000 điểm</strong>.</p>
+        </div>
+        <div style="text-align:right">
+          <small style="display:block;color:#94a3b8;font-weight:700">Cập nhật gần nhất</small>
+          <strong id="lastUpdated" style="color:var(--arc-gold);font-size:.95rem">—</strong>
+        </div>
+      </div>
+
+      <div class="lb-stats-row">
+        <div class="lb-stat"><small>Người tham gia hợp lệ</small><strong id="statParticipants">0</strong></div>
+        <div class="lb-stat"><small>Lượt hoàn thành 5/5 ván</small><strong id="statCompleted">0</strong></div>
+        <div class="lb-stat"><small>Thang điểm tối đa</small><strong>10.000</strong></div>
+        <div class="lb-stat"><small>Mức chuẩn (S_chuẩn · T)</small><strong>8.000 · 900s</strong></div>
+      </div>
+    </section>
+
+    <!-- 4 INDEPENDENT SPECIAL TITLES -->
+    <section class="titles-grid" aria-label="4 Danh hiệu đặc biệt">
+      <article class="title-card">
+        <div class="title-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="34" height="34"><path d="M5 4h14v2h2v5h-3v2h-3v3h-2v2h4v2H7v-2h4v-2H9v-3H6v-2H3V6h2V4z" fill="#f5c542"/><path d="M9 8h6v4H9z" fill="#0f766e"/></svg>
+        </div>
+        <div>
+          <h3>Đại Cát Vương</h3>
+          <div class="title-winner" id="titleKingName">Chưa có</div>
+          <div class="title-metric" id="titleKingVal">Top 1 tổng điểm</div>
+        </div>
+      </article>
+
+      <article class="title-card">
+        <div class="title-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="34" height="34"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/></svg>
+        </div>
+        <div>
+          <h3>Chiến Thần Tốc Độ</h3>
+          <div class="title-winner" id="titleSpeedName">Chưa có</div>
+          <div class="title-metric" id="titleSpeedVal">Thời gian nhanh nhất</div>
+        </div>
+      </article>
+
+      <article class="title-card">
+        <div class="title-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="34" height="34"><path d="M12 2l3 6 6 1-4.5 4.2L18 20l-6-3.2L6 20l1.5-6.8L3 9l6-1 3-6z" fill="#facc15" stroke="#b45309" stroke-width="1.2"/></svg>
+        </div>
+        <div>
+          <h3>Thợ Săn Sao Xuân</h3>
+          <div class="title-winner" id="titleStarName">Chưa có</div>
+          <div class="title-metric" id="titleStarVal">Số sao cao nhất (/15★)</div>
+        </div>
+      </article>
+
+      <article class="title-card">
+        <div class="title-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="34" height="34"><rect x="7" y="2" width="10" height="5" fill="#dc2626"/><circle cx="12" cy="14" r="7" fill="#f5c542" stroke="#b45309" stroke-width="1.5"/><text x="12" y="17.5" text-anchor="middle" font-size="9" font-weight="900" fill="#7f1d1d">1</text></svg>
+        </div>
+        <div>
+          <h3>Vua Điểm Số</h3>
+          <div class="title-winner" id="titleScoreName">Chưa có</div>
+          <div class="title-metric" id="titleScoreVal">Điểm game gốc cao nhất</div>
+        </div>
+      </article>
+    </section>
+
+    <!-- MY RANK & TOP 10 COMPARISON -->
+    <section class="my-rank-banner" id="myRankBanner" style="display:none">
+      <div>
+        <strong id="myRankTitle" style="font-size:1.05rem;color:#0f766e">Thành tích của bạn</strong>
+        <div id="myRankSub" style="font-size:.88rem;color:var(--arc-muted);margin-top:2px"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="p-btn p-btn-sm p-btn-jade" id="btnMyDetail">Xem chi tiết 5 ván của tôi</button>
+      </div>
+    </section>
+
+    <!-- TOP 3 PODIUM -->
+    <section class="podium-grid" id="podiumGrid" aria-label="Top 3 nổi bật"></section>
+
+    <!-- MAIN LEADERBOARD TABLE -->
+    <section class="p-card">
+      <div class="lb-toolbar">
+        <div class="lb-filters" role="tablist" aria-label="Bộ lọc bảng xếp hạng">
+          <button type="button" class="p-tab is-active" data-limit="100">Toàn bộ</button>
+          <button type="button" class="p-tab" data-limit="10">Top 10</button>
+          <button type="button" class="p-tab" data-limit="20">Top 20</button>
+          <button type="button" class="p-tab" data-limit="50">Top 50</button>
+          <button type="button" class="p-tab" data-limit="mine">Thành tích của tôi</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input id="searchPlayer" type="text" placeholder="Tìm theo tên hoặc MSSV…" style="padding:8px 12px;border-radius:10px;border:1.5px solid var(--ink);min-width:210px">
+          <button type="button" class="p-btn p-btn-sm" id="refreshBtn">↻ Làm mới</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="p-table">
+          <thead>
+            <tr>
+              <th>Hạng</th>
+              <th>Người chơi &amp; Nhân vật</th>
+              <th>Tổng điểm</th>
+              <th>Điểm game (P)</th>
+              <th>Sao (T)</th>
+              <th>Thời gian (V)</th>
+              <th>Hoàn thành</th>
+              <th>Chi tiết</th>
+            </tr>
+          </thead>
+          <tbody id="lbTbody">
+            <tr><td colspan="8" style="text-align:center;color:var(--muted)">Đang tải bảng xếp hạng…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="formula-box">
+        <strong>Công thức tính điểm minh bạch (tính phía máy chủ):</strong>
+        Tổng điểm tối đa <strong>10.000</strong> = Điểm game <code>P = min(7000, S / 8000 × 7000)</code> + Điểm sao <code>T = (số sao / 15) × 1500</code> + Điểm thời gian <code>V = min(1500, 900 / t × 1500)</code>.
+        Khi bằng điểm, ưu tiên lần lượt: <strong>Nhiều sao hơn → Thời gian thấp hơn → Điểm game gốc cao hơn → Đồng hạng</strong>.
+      </div>
+    </section>
+  </main>
+
+  <!-- RUN DETAIL MODAL (5 STAGES BREAKDOWN) -->
+  <dialog id="detailDialog" class="p-dialog">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <img id="dtAvatar" class="lb-avatar-sm" src="playground/assets/images/goat_medallion.webp" alt="Nhân vật Du Xuân">
+        <div>
+          <h3 id="dtTitle" style="margin:0;font-family:var(--font-display);color:var(--red)">Chi tiết thành tích</h3>
+          <small id="dtMeta" style="color:var(--muted);font-weight:700"></small>
+        </div>
+      </div>
+      <button type="button" class="p-btn p-btn-sm" id="closeDetailBtn">Đóng</button>
+    </div>
+
+    <div class="kpi-grid" style="margin-bottom:14px">
+      <div class="kpi-card"><small>Tổng điểm</small><strong id="dtTotal" style="color:var(--red)">0</strong></div>
+      <div class="kpi-card"><small>Điểm game (P)</small><strong id="dtGamePts">0</strong></div>
+      <div class="kpi-card"><small>Sao xuân (T)</small><strong id="dtStars">0/15★</strong></div>
+      <div class="kpi-card"><small>Thời gian (V)</small><strong id="dtTime">00:00</strong></div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="p-table">
+        <thead>
+          <tr><th>Ván đấu</th><th>Điểm gốc</th><th>Sao</th><th>Thời gian</th><th>Hoàn thành lúc</th></tr>
+        </thead>
+        <tbody id="dtStagesTbody"></tbody>
+      </table>
+    </div>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-portal.js?v=202704"></script>
+  <script>
+    (async () => {
+      const $ = id => document.getElementById(id);
+      const STAGE_NAMES = [
+        'Ván 1 · Làng Tết Khởi Đầu',
+        'Ván 2 · Hang Động Ngọc Xuân',
+        'Ván 3 · Rừng Mai Bí Ẩn',
+        'Ván 4 · Núi Dê Đại Náo',
+        'Ván 5 · Cung Điện Xuân Vàng'
+      ];
+      const DEFAULT_AVATAR = 'playground/assets/images/goat_medallion.webp';
+
+      let currentUser = null;
+      let activeFilter = '100';
+      let lastData = null;
+
+      function fmtTime(sec) {
+        const s = Math.max(0, Math.round(Number(sec) || 0));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+      }
+      function fmtNum(n) { return (Number(n) || 0).toLocaleString('vi-VN'); }
+      function safeAvatar(url) {
+        return typeof url === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(url) ? url : DEFAULT_AVATAR;
+      }
+      function showAlert(msg, type = 'error') {
+        const box = $('alertBox');
+        box.textContent = msg;
+        box.className = `p-alert is-show p-alert-${type}`;
+      }
+
+      // Auth gate
+      currentUser = await window.PortalAPI.getMe();
+      if (!currentUser) { location.replace('register.html'); return; }
+      if (currentUser.role === 'MEMBER' && currentUser.attendance.status === 'REGISTERED') {
+        location.replace('checkin.html'); return;
+      }
+
+      // Flush any offline-queued stage completions when visiting leaderboard
+      window.PortalAPI.tournamentFlushQueue().catch(() => {});
+
+      async function openRunDetail(runId) {
+        const res = await window.PortalAPI.tournamentGetRunDetail(runId);
+        if (res.error || !res.run) { showAlert(res.error || 'Không tải được chi tiết lượt chơi.'); return; }
+        const r = res.run;
+        $('dtAvatar').src = safeAvatar(r.avatarUrl);
+        $('dtTitle').textContent = `${r.fullName} (${r.studentId})`;
+        $('dtMeta').textContent = `Mã lượt: ${r.runCode} · Trạng thái: ${r.status} (${r.completedStages}/5 ván)`;
+        $('dtTotal').textContent = `${fmtNum(r.totalScore)} / 10.000`;
+        $('dtGamePts').textContent = `${fmtNum(r.gamePoints)} (${fmtNum(r.rawGameScore)} gốc)`;
+        $('dtStars').textContent = `${r.totalStars}/15 ★ (${fmtNum(r.starPoints)}đ)`;
+        $('dtTime').textContent = `${fmtTime(r.totalTimeSec)} (${fmtNum(r.timePoints)}đ)`;
+
+        const tbody = $('dtStagesTbody');
+        tbody.replaceChildren();
+        for (let i = 0; i < 5; i++) {
+          const st = (res.stages || []).find(x => x.stageIndex === i);
+          const tr = document.createElement('tr');
+          tr.innerHTML = st
+            ? `<td><strong>${STAGE_NAMES[i]}</strong></td><td>${fmtNum(st.rawScore)}</td><td>${st.stars}/3 ★</td><td>${fmtTime(st.durationSec)} (${Number(st.durationSec).toFixed(1)}s)</td><td><small>${new Date(st.completedAt).toLocaleString('vi-VN')}</small></td>`
+            : `<td>${STAGE_NAMES[i]}</td><td colspan="4" style="color:var(--muted)">Chưa hoàn thành</td>`;
+          tbody.appendChild(tr);
+        }
+        $('detailDialog').showModal();
+      }
+      $('closeDetailBtn').onclick = () => $('detailDialog').close();
+
+      function renderTitles(t = {}) {
+        const setTitle = (nameId, valId, obj, fmt) => {
+          if (obj && obj.fullName) {
+            $(nameId).textContent = `${obj.fullName} (${obj.studentId})`;
+            $(valId).textContent = fmt(obj.value);
+          } else {
+            $(nameId).textContent = 'Chưa có người đạt';
+          }
+        };
+        setTitle('titleKingName', 'titleKingVal', t.daiCatVuong, v => `${fmtNum(v)} / 10.000 điểm`);
+        setTitle('titleSpeedName', 'titleSpeedVal', t.chienThanTocDo, v => `Hoàn thành trong ${fmtTime(v)} (${Number(v).toFixed(1)}s)`);
+        setTitle('titleStarName', 'titleStarVal', t.thoSanSaoXuan, v => `${v} / 15 ★ sao xuân`);
+        setTitle('titleScoreName', 'titleScoreVal', t.vuaDiemSo, v => `${fmtNum(v)} điểm game gốc`);
+      }
+
+      function renderPodium(entries) {
+        const box = $('podiumGrid');
+        box.replaceChildren();
+        const top3 = entries.slice(0, 3);
+        if (!top3.length) {
+          box.innerHTML = '<div class="p-card" style="grid-column:1/-1;text-align:center;color:var(--muted)">Chưa có người chơi nào hoàn thành trọn bộ 5/5 ván. Hãy là Chiến Thần Khai Xuân đầu tiên!</div>';
+          return;
+        }
+        const medals = ['🏆 TOP 1 · ĐẠI CÁT VƯƠNG', '🥈 TOP 2', '🥉 TOP 3'];
+        top3.forEach((e, idx) => {
+          const card = document.createElement('article');
+          card.className = `podium-card podium-rank-${idx + 1}`;
+          card.innerHTML = `
+            <span class="podium-medal">${medals[idx]}</span>
+            <img class="lb-avatar" alt="Nhân vật Du Xuân">
+            <h3 style="margin:0;font-size:1.05rem;font-weight:900"></h3>
+            <small style="color:var(--muted);font-weight:700"></small>
+            <div class="podium-score">${fmtNum(e.totalScore)}</div>
+            <div class="podium-meta">Game: ${fmtNum(e.rawGameScore)} · ${e.totalStars}/15 ★ · ${fmtTime(e.totalTimeSec)}</div>
+          `;
+          card.querySelector('img').src = safeAvatar(e.avatarUrl);
+          card.querySelector('h3').textContent = e.fullName;
+          card.querySelector('small').textContent = `${e.studentId} · Hạng #${e.rank}`;
+          card.onclick = () => openRunDetail(e.runId);
+          box.appendChild(card);
+        });
+      }
+
+      function renderMyBest(myBest) {
+        const banner = $('myRankBanner');
+        if (!myBest) {
+          banner.style.display = 'flex';
+          $('myRankTitle').textContent = `Chào ${currentUser.fullName} — Bạn chưa có lượt hoàn thành 5/5 ván`;
+          $('myRankSub').textContent = 'Hãy hoàn thành đủ 5 màn Mario Đại Náo Năm Dê để tự động lên bảng xếp hạng chính thức!';
+          $('btnMyDetail').style.display = 'none';
+          return;
+        }
+        banner.style.display = 'flex';
+        $('btnMyDetail').style.display = 'inline-flex';
+        $('myRankTitle').textContent = `Hạng của bạn: #${myBest.rank} · ${fmtNum(myBest.totalScore)} / 10.000 điểm`;
+        const diff = myBest.top10Cutoff != null ? myBest.totalScore - myBest.top10Cutoff : 0;
+        const cmp = myBest.rank <= 10
+          ? 'Bạn đang nằm trong Top 10 Chiến Thần Khai Xuân!'
+          : `Cần thêm ${fmtNum(Math.max(1, -diff))} điểm để vào Top 10 (mốc hiện tại: ${fmtNum(myBest.top10Cutoff)}).`;
+        $('myRankSub').textContent = `Game: ${fmtNum(myBest.rawGameScore)} · ${myBest.totalStars}/15 ★ · ${fmtTime(myBest.totalTimeSec)} · ${cmp}`;
+        $('btnMyDetail').onclick = () => openRunDetail(myBest.runId);
+      }
+
+      function renderTable(entries) {
+        const tbody = $('lbTbody');
+        tbody.replaceChildren();
+        let rows = entries || [];
+        if (activeFilter === 'mine') {
+          rows = rows.filter(e => e.userId === currentUser.id);
+        }
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted)">Không có kết quả phù hợp.</td></tr>';
+          return;
+        }
+        for (const e of rows) {
+          const tr = document.createElement('tr');
+          if (e.userId === currentUser.id) tr.style.background = '#ecfdf5';
+          const pillCls = e.rank === 1 ? 'is-top1' : (e.rank === 2 ? 'is-top2' : (e.rank === 3 ? 'is-top3' : ''));
+          tr.innerHTML = `
+            <td><span class="lb-rank-pill ${pillCls}">#${e.rank}</span></td>
+            <td>
+              <div style="display:flex;align-items:center;gap:10px">
+                <img class="lb-avatar-sm" alt="">
+                <div><strong class="c-name"></strong><br><small class="c-sid" style="color:var(--muted)"></small></div>
+              </div>
+            </td>
+            <td><strong style="color:var(--red);font-size:1.05rem">${fmtNum(e.totalScore)}</strong></td>
+            <td><strong>${fmtNum(e.gamePoints)}</strong><br><small style="color:var(--muted)">${fmtNum(e.rawGameScore)} gốc</small></td>
+            <td><strong>${e.totalStars}/15 ★</strong><br><small style="color:var(--muted)">${fmtNum(e.starPoints)}đ</small></td>
+            <td><strong>${fmtTime(e.totalTimeSec)}</strong><br><small style="color:var(--muted)">${fmtNum(e.timePoints)}đ</small></td>
+            <td><small>${e.completedAt ? new Date(e.completedAt).toLocaleString('vi-VN') : '—'}</small></td>
+            <td><button type="button" class="p-btn p-btn-sm">Xem 5 ván</button></td>
+          `;
+          tr.querySelector('img').src = safeAvatar(e.avatarUrl);
+          tr.querySelector('.c-name').textContent = e.fullName + (e.userId === currentUser.id ? ' (Bạn)' : '');
+          tr.querySelector('.c-sid').textContent = `${e.studentId} · ${e.runCode}`;
+          tr.querySelector('button').onclick = () => openRunDetail(e.runId);
+          tbody.appendChild(tr);
+        }
+      }
+
+      async function loadLeaderboard() {
+        const limit = activeFilter === 'mine' ? 100 : Number(activeFilter) || 100;
+        const search = $('searchPlayer').value.trim();
+        const data = await window.PortalAPI.tournamentGetLeaderboard({ limit, search });
+        if (data.error) { showAlert(data.error); return; }
+        lastData = data;
+        $('statParticipants').textContent = fmtNum(data.summary.totalParticipants);
+        $('statCompleted').textContent = fmtNum(data.summary.totalCompletedRuns);
+        $('lastUpdated').textContent = data.summary.updatedAt ? new Date(data.summary.updatedAt).toLocaleString('vi-VN') : '—';
+        renderTitles(data.titles || {});
+        renderMyBest(data.myBest);
+        if (!search && activeFilter !== 'mine') renderPodium(data.entries || []);
+        renderTable(data.entries || []);
+      }
+
+      document.querySelectorAll('.lb-filters .p-tab').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('.lb-filters .p-tab').forEach(b => b.classList.remove('is-active'));
+          btn.classList.add('is-active');
+          activeFilter = btn.dataset.limit;
+          loadLeaderboard();
+        };
+      });
+
+      $('searchPlayer').addEventListener('input', loadLeaderboard);
+      $('refreshBtn').onclick = loadLeaderboard;
+
+      await loadLeaderboard();
+
+      window.PortalAPI.subscribeRealtime({
+        onLeaderboardChange: () => loadLeaderboard(),
+        onStatus: st => {
+          if (st === 'SUBSCRIBED') {
+            $('syncBadge').classList.remove('is-offline');
+            $('syncBadge').innerHTML = '<span class="sync-dot"></span> Realtime';
+          } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') {
+            $('syncBadge').classList.add('is-offline');
+            $('syncBadge').innerHTML = '<span class="sync-dot"></span> Offline';
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

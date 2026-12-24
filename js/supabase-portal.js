@@ -239,8 +239,136 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function subscribeRealtime({ onMemberChange, onScheduleChange, onStatus } = {}) {
-    const channel = client.channel('qttt-2027-live');
+  // ==================== MARIO TOURNAMENT LEADERBOARD (CHIẾN THẦN KHAI XUÂN 2027) ====================
+  const TOURNAMENT_RUN_KEY = 'tet-tournament-active-run-v1';
+  const TOURNAMENT_QUEUE_KEY = 'tet-tournament-queue-v1';
+
+  function loadQueue() {
+    try { return JSON.parse(localStorage.getItem(TOURNAMENT_QUEUE_KEY) || '[]'); } catch { return []; }
+  }
+  function saveQueue(q) {
+    try { localStorage.setItem(TOURNAMENT_QUEUE_KEY, JSON.stringify(q.slice(-20))); } catch {}
+  }
+
+  async function tournamentStartRun(avatarUrl = '') {
+    try {
+      const { data: { session } } = await client.auth.getSession();
+      if (!session) return { error: 'Chưa đăng nhập' };
+      const { data, error } = await client.rpc('start_tournament_run', { p_avatar_url: avatarUrl || '' });
+      if (error) return { error: mapAuthError(error.message) };
+      if (data && data.runId) {
+        try { localStorage.setItem(TOURNAMENT_RUN_KEY, JSON.stringify({ runId: data.runId, runCode: data.runCode, startedAt: Date.now() })); } catch {}
+      }
+      return data || { error: 'Không khởi tạo được lượt thi đấu.' };
+    } catch {
+      return { error: 'Offline', offline: true };
+    }
+  }
+
+  async function tournamentSubmitStage({ runId, stageIndex, rawScore, stars, durationSec, submissionToken, avatarUrl = null }) {
+    const item = { runId, stageIndex, rawScore, stars, durationSec, submissionToken, avatarUrl };
+    try {
+      const { data: { session } } = await client.auth.getSession();
+      if (!session) return { error: 'Chưa đăng nhập' };
+      let targetRunId = runId;
+      if (!targetRunId) {
+        const started = await tournamentStartRun(avatarUrl || '');
+        if (started.runId) targetRunId = started.runId;
+        else throw new Error('offline');
+      }
+      const { data, error } = await client.rpc('submit_stage_result', {
+        p_run_id: targetRunId,
+        p_stage_index: stageIndex,
+        p_raw_score: Math.max(0, Math.floor(Number(rawScore) || 0)),
+        p_stars: Math.max(0, Math.min(3, Math.floor(Number(stars) || 0))),
+        p_duration_sec: Math.max(0.5, Number(durationSec) || 1),
+        p_submission_token: submissionToken,
+        p_avatar_url: avatarUrl
+      });
+      if (error) return { error: mapAuthError(error.message) };
+      if (data && data.completedStages >= 5) {
+        try { localStorage.removeItem(TOURNAMENT_RUN_KEY); } catch {}
+      }
+      return data || { error: 'Không ghi nhận được kết quả.' };
+    } catch {
+      // Queue for automatic retry when connection returns (zero double-counting via submissionToken)
+      const q = loadQueue();
+      if (!q.some(x => x.submissionToken === submissionToken)) {
+        q.push(item);
+        saveQueue(q);
+      }
+      return { queued: true, offline: true };
+    }
+  }
+
+  async function tournamentFlushQueue() {
+    const q = loadQueue();
+    if (!q.length) return { flushed: 0 };
+    const { data: { session } } = await client.auth.getSession();
+    if (!session) return { flushed: 0 };
+    let flushed = 0;
+    const remaining = [];
+    for (const item of q) {
+      let runId = item.runId;
+      if (!runId) {
+        try {
+          const saved = JSON.parse(localStorage.getItem(TOURNAMENT_RUN_KEY) || 'null');
+          runId = saved && saved.runId;
+        } catch {}
+        if (!runId) {
+          const started = await tournamentStartRun(item.avatarUrl || '');
+          runId = started && started.runId;
+        }
+      }
+      if (!runId) { remaining.push(item); continue; }
+      const { error } = await client.rpc('submit_stage_result', {
+        p_run_id: runId,
+        p_stage_index: item.stageIndex,
+        p_raw_score: item.rawScore,
+        p_stars: item.stars,
+        p_duration_sec: item.durationSec,
+        p_submission_token: item.submissionToken,
+        p_avatar_url: item.avatarUrl || null
+      });
+      if (error) remaining.push(item);
+      else flushed++;
+    }
+    saveQueue(remaining);
+    return { flushed, remaining: remaining.length };
+  }
+
+  async function tournamentGetLeaderboard({ limit = 100, search = '', includeAll = false } = {}) {
+    const { data, error } = await client.rpc('get_tournament_leaderboard', {
+      p_limit: limit,
+      p_search: search,
+      p_include_all: includeAll
+    });
+    if (error) return { error: mapAuthError(error.message) };
+    return data || { summary: {}, entries: [], titles: {}, myBest: null };
+  }
+
+  async function tournamentGetRunDetail(runId) {
+    const { data, error } = await client.rpc('get_tournament_run_detail', { p_run_id: runId });
+    if (error) return { error: mapAuthError(error.message) };
+    return data || { error: 'Không tìm thấy chi tiết lượt chơi.' };
+  }
+
+  async function tournamentAdminModerate(runId, action, reason = '') {
+    const { data, error } = await client.rpc('admin_moderate_run', {
+      p_run_id: runId,
+      p_action: action,
+      p_reason: reason
+    });
+    if (error) return { error: mapAuthError(error.message) };
+    return data || { error: 'Thao tác kiểm duyệt thất bại.' };
+  }
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('online', () => { tournamentFlushQueue().catch(() => {}); });
+  }
+
+  function subscribeRealtime({ onMemberChange, onScheduleChange, onLeaderboardChange, onStatus } = {}) {
+    const channel = client.channel('qttt-2027-live-' + Math.random().toString(36).slice(2, 7));
     if (onMemberChange) {
       channel
         .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, payload => onMemberChange('users', payload))
@@ -249,6 +377,9 @@
     }
     if (onScheduleChange) {
       channel.on('postgres_changes', { event: '*', schema: 'public', table: 'event_schedules' }, payload => onScheduleChange(payload));
+    }
+    if (onLeaderboardChange) {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table: 'tournament_runs' }, payload => onLeaderboardChange(payload));
     }
     channel.subscribe(status => {
       if (onStatus) onStatus(status);
@@ -275,6 +406,12 @@
     adminListAuditLogs,
     adminExportCsv,
     changePassword,
-    subscribeRealtime
+    subscribeRealtime,
+    tournamentStartRun,
+    tournamentSubmitStage,
+    tournamentFlushQueue,
+    tournamentGetLeaderboard,
+    tournamentGetRunDetail,
+    tournamentAdminModerate
   };
 })();

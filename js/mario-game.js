@@ -498,6 +498,45 @@
     }
     persistSave();
 
+    // Non-blocking server-verified Tournament Leaderboard sync (CHIẾN THẦN KHAI XUÂN 2027)
+    if (typeof window !== 'undefined' && window.PortalAPI && typeof window.PortalAPI.tournamentSubmitStage === 'function') {
+      (async () => {
+        try {
+          let runState = null;
+          try { runState = JSON.parse(localStorage.getItem('tet-tournament-active-run-v1') || 'null'); } catch {}
+          let avatarUrl = '';
+          try {
+            const activeEl = localStorage.getItem(ACTIVE_ELEMENT_KEY) === 'water' ? 'water' : 'fire';
+            const rawChar = localStorage.getItem('tet-puzzle-' + activeEl);
+            if (rawChar) {
+              const parsedChar = JSON.parse(rawChar);
+              if (parsedChar && parsedChar.frames && typeof parsedChar.frames.idle === 'string') avatarUrl = parsedChar.frames.idle;
+            }
+          } catch {}
+          if (levelIndex === 0 || !runState || !runState.runId) {
+            const started = await window.PortalAPI.tournamentStartRun(avatarUrl);
+            if (started && started.runId) runState = { runId: started.runId, runCode: started.runCode };
+          }
+          const token = `${(runState && runState.runId) || 'offline'}-s${levelIndex}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+          const res = await window.PortalAPI.tournamentSubmitStage({
+            runId: runState && runState.runId,
+            stageIndex: levelIndex,
+            rawScore: score,
+            stars: TetJourney.starRating(starsTaken),
+            durationSec: Number(Math.max(1, time).toFixed(2)),
+            submissionToken: token,
+            avatarUrl
+          });
+          if (res && res.completedStages >= 5 && typeof res.totalScore === 'number') {
+            const ovDesc = $('overlayDesc');
+            if (ovDesc && mode === 'allclear') {
+              ovDesc.textContent += ` · Điểm BXH Chiến Thần Khai Xuân: ${res.totalScore.toLocaleString('vi-VN')}/10.000`;
+            }
+          }
+        } catch {}
+      })();
+    }
+
     // Golden fireworks burst
     const fx = level.flagpole.x;
     spawnParticles(fx, level.floor - 220, '#facc15', 32, 240);

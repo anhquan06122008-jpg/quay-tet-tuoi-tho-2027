@@ -57,6 +57,7 @@
 
       <div class="p-tabs" role="tablist">
         <button type="button" class="p-tab is-active" data-tab="members">Quản lý Thành viên</button>
+        <button type="button" class="p-tab" data-tab="leaderboard">Bảng Xếp Hạng Mario</button>
         <button type="button" class="p-tab" data-tab="schedule">Quản lý Lịch trình</button>
         <button type="button" class="p-tab" data-tab="audit">Nhật ký thao tác (Audit)</button>
         <button type="button" class="p-tab" data-tab="security">Đổi mật khẩu Admin</button>
@@ -110,6 +111,36 @@
           <button type="submit" class="p-btn p-btn-gold">+ Thêm mục lịch trình</button>
         </form>
         <div id="adminScheduleList" class="schedule-list"></div>
+      </section>
+
+      <!-- TAB 2B: TOURNAMENT LEADERBOARD MODERATION -->
+      <section class="p-card" id="tab-leaderboard" style="display:none">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <div>
+            <h2 style="margin:0;font-family:var(--font-display);color:var(--red)">Kiểm Duyệt Bảng Xếp Hạng · Chiến Thần Khai Xuân</h2>
+            <small style="color:var(--muted)">Theo dõi toàn bộ lượt chơi (hoàn thành, bỏ dở, cần xác minh, ẩn). Mọi thao tác đều ghi Audit Log.</small>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a class="p-btn p-btn-sm p-btn-gold" href="leaderboard.html" target="_blank">Mở BXH công khai ↗</a>
+            <button type="button" class="p-btn p-btn-sm" id="refreshLbBtn">↻ Tải lại</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="p-table">
+            <thead>
+              <tr>
+                <th>Mã lượt</th>
+                <th>Thành viên</th>
+                <th>Tiến độ</th>
+                <th>Tổng điểm</th>
+                <th>Chi tiết (S · ★ · t)</th>
+                <th>Trạng thái</th>
+                <th>Kiểm duyệt</th>
+              </tr>
+            </thead>
+            <tbody id="adminLbTbody"></tbody>
+          </table>
+        </div>
       </section>
 
       <!-- TAB 3: AUDIT LOGS -->
@@ -169,7 +200,7 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/supabase-portal.js"></script>
+  <script src="js/supabase-portal.js?v=202704"></script>
   <script>
     (async () => {
       const $ = id => document.getElementById(id);
@@ -374,17 +405,73 @@
 
       $('exportCsvBtn').onclick = () => window.PortalAPI.adminExportCsv();
 
+      async function loadAdminLeaderboard() {
+        const res = await window.PortalAPI.tournamentGetLeaderboard({ limit: 150, includeAll: true });
+        if (res.error) { showAlert(res.error, 'error'); return; }
+        const tbody = $('adminLbTbody');
+        tbody.replaceChildren();
+        const list = res.entries || [];
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted)">Chưa có lượt chơi giải đấu nào.</td></tr>';
+          return;
+        }
+        for (const r of list) {
+          const tr = document.createElement('tr');
+          const stBadge = r.status === 'COMPLETED' && r.isPublished
+            ? '<span class="p-badge p-badge-ok">Công bố</span>'
+            : (r.status === 'FLAGGED' ? '<span class="p-badge p-badge-warn">Cần xác minh</span>'
+              : (r.status === 'HIDDEN' ? '<span class="p-badge p-badge-done">Đã ẩn</span>'
+                : `<span class="p-badge">${r.status}</span>`));
+          tr.innerHTML = `
+            <td><strong>${r.runCode}</strong></td>
+            <td><strong class="c-name"></strong><br><small>${r.studentId}</small></td>
+            <td>${r.completedStages}/5 ván</td>
+            <td><strong style="color:var(--red)">${(r.totalScore || 0).toLocaleString('vi-VN')}</strong></td>
+            <td><small>S: ${r.rawGameScore} · ${r.totalStars}/15★ · ${Number(r.totalTimeSec || 0).toFixed(1)}s</small>${r.flagReason ? '<br><small style="color:#b91c1c" class="c-flag"></small>' : ''}</td>
+            <td>${stBadge}</td>
+            <td style="white-space:nowrap"></td>
+          `;
+          tr.querySelector('.c-name').textContent = r.fullName;
+          if (r.flagReason) tr.querySelector('.c-flag').textContent = r.flagReason;
+          const actTd = tr.lastElementChild;
+          const mkBtn = (label, cls, action) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = `p-btn p-btn-sm ${cls}`; b.textContent = label;
+            b.onclick = async () => {
+              let reason = '';
+              if (action === 'flag' || action === 'hide') {
+                reason = prompt(`Nhập lý do ${action === 'flag' ? 'đánh dấu cần xác minh' : 'ẩn kết quả'} (tùy chọn):`, r.flagReason || '') || '';
+              }
+              const mod = await window.PortalAPI.tournamentAdminModerate(r.runId, action, reason);
+              if (mod.error) { showAlert(mod.error, 'error'); return; }
+              showAlert(`Đã thực hiện "${label}" cho lượt ${r.runCode} & ghi Audit Log!`, 'ok');
+              await loadAdminLeaderboard();
+            };
+            return b;
+          };
+          if (r.completedStages >= 5 && (r.status !== 'COMPLETED' || !r.isPublished)) {
+            actTd.append(mkBtn('Xác nhận & Công bố', 'p-btn-jade', 'verify'), ' ');
+          }
+          if (r.status !== 'FLAGGED') actTd.append(mkBtn('Cần xác minh', 'p-btn-gold', 'flag'), ' ');
+          if (r.status !== 'HIDDEN') actTd.append(mkBtn('Ẩn', 'p-btn-primary', 'hide'));
+          tbody.appendChild(tr);
+        }
+      }
+
       document.querySelectorAll('.p-tab[data-tab]').forEach(btn => {
         btn.onclick = () => {
           document.querySelectorAll('.p-tab[data-tab]').forEach(b => b.classList.remove('is-active'));
           btn.classList.add('is-active');
-          for (const id of ['members', 'schedule', 'audit', 'security']) {
+          for (const id of ['members', 'leaderboard', 'schedule', 'audit', 'security']) {
             $('tab-' + id).style.display = id === btn.dataset.tab ? 'block' : 'none';
           }
+          if (btn.dataset.tab === 'leaderboard') loadAdminLeaderboard();
           if (btn.dataset.tab === 'audit') loadAudit();
           if (btn.dataset.tab === 'schedule') loadSchedules();
         };
       });
+
+      $('refreshLbBtn').onclick = loadAdminLeaderboard;
 
       $('searchInput').addEventListener('input', loadMembers);
       $('statusFilter').addEventListener('change', loadMembers);
@@ -407,6 +494,7 @@
             }
           },
           onScheduleChange: () => loadSchedules(),
+          onLeaderboardChange: () => { if ($('tab-leaderboard').style.display === 'block') loadAdminLeaderboard(); },
           onStatus: st => {
             if (st === 'SUBSCRIBED') {
               $('syncBadge').classList.remove('is-offline');

@@ -1,0 +1,297 @@
+/* Retro Arcade × Mario Pixel Art × Tết Đinh Mùi 2027 Leaderboard Stylesheet */
+:root {
+  --arc-bg: #11162a;
+  --arc-panel: #1b2240;
+  --arc-border: #384475;
+  --arc-gold: #f5c542;
+  --arc-gold-deep: #b45309;
+  --arc-red: #dc2626;
+  --arc-jade: #14b8a6;
+  --arc-paper: #fbf5e6;
+  --arc-card: #fffdf7;
+  --arc-ink: #231915;
+  --arc-muted: #5c4b42;
+  --arc-line: #e4d1ad;
+}
+
+.lb-hero {
+  background:
+    radial-gradient(circle at 18% 15%, rgba(245, 197, 66, 0.22), transparent 42%),
+    radial-gradient(circle at 86% 20%, rgba(220, 38, 38, 0.22), transparent 44%),
+    var(--arc-bg);
+  color: #fff7e6;
+  border: 3px solid var(--arc-gold);
+  border-radius: 22px;
+  padding: clamp(20px, 3vw, 32px);
+  box-shadow: 0 8px 0 #090c18;
+  margin-bottom: 22px;
+}
+
+.lb-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.lb-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(245, 197, 66, 0.16);
+  color: var(--arc-gold);
+  border: 1.5px solid rgba(245, 197, 66, 0.5);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.lb-title {
+  margin: 10px 0 6px;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(1.85rem, 4vw, 2.9rem);
+  line-height: 1.1;
+  color: var(--arc-gold);
+  text-shadow: 0 3px 0 #7f1d1d;
+}
+
+.lb-subtitle {
+  margin: 0;
+  color: #cbd5e1;
+  max-width: 62ch;
+  font-size: 0.95rem;
+}
+
+.lb-stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.lb-stat {
+  background: var(--arc-panel);
+  border: 2px solid var(--arc-border);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+.lb-stat small {
+  display: block;
+  color: #94a3b8;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.lb-stat strong {
+  display: block;
+  font-size: 1.45rem;
+  color: #fff;
+  margin-top: 2px;
+}
+
+/* 4 Independent Special Titles */
+.titles-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.title-card {
+  background: var(--arc-card);
+  border: 2px solid var(--arc-ink);
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: 0 4px 0 var(--arc-ink);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.title-icon {
+  flex: 0 0 54px;
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  background: var(--arc-bg);
+  border: 2px solid var(--arc-gold);
+  display: grid;
+  place-items: center;
+  image-rendering: pixelated;
+}
+
+.title-card h3 {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 900;
+  color: var(--arc-red);
+}
+
+.title-winner {
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: var(--arc-ink);
+  margin: 2px 0;
+}
+
+.title-metric {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #0f766e;
+}
+
+/* Top 3 Podium */
+.podium-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+  align-items: end;
+}
+
+.podium-card {
+  background: var(--arc-card);
+  border: 2.5px solid var(--arc-ink);
+  border-radius: 20px;
+  padding: 18px 16px;
+  box-shadow: 0 6px 0 var(--arc-ink);
+  text-align: center;
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+
+.podium-card:hover { transform: translateY(-2px); }
+
+.podium-rank-1 {
+  background: linear-gradient(180deg, #fff8d6 0%, #fffdf7 70%);
+  border-color: #b45309;
+  box-shadow: 0 6px 0 #b45309;
+  order: 2;
+}
+
+.podium-rank-2 { order: 1; }
+.podium-rank-3 { order: 3; }
+
+.podium-medal {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: 0.8rem;
+  margin-bottom: 10px;
+}
+
+.podium-rank-1 .podium-medal { background: #f5c542; color: #231915; }
+.podium-rank-2 .podium-medal { background: #cbd5e1; color: #1e293b; }
+.podium-rank-3 .podium-medal { background: #fdba74; color: #7c2d12; }
+
+.lb-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  object-fit: contain;
+  background: #14192d;
+  border: 2px solid var(--arc-gold);
+  margin: 0 auto 8px;
+  display: block;
+}
+
+.lb-avatar-sm {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  object-fit: contain;
+  background: #14192d;
+  border: 1.5px solid var(--arc-gold);
+  vertical-align: middle;
+}
+
+.podium-score {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.8rem;
+  font-weight: 900;
+  color: var(--arc-red);
+  margin: 4px 0;
+}
+
+.podium-meta {
+  font-size: 0.8rem;
+  color: var(--arc-muted);
+  font-weight: 600;
+}
+
+/* My Rank Banner */
+.my-rank-banner {
+  background: #ecfdf5;
+  border: 2px solid #0f766e;
+  border-radius: 16px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+/* Filter Toolbar */
+.lb-toolbar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.lb-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lb-rank-pill {
+  display: inline-grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 10px;
+  font-weight: 900;
+  background: #f5ebd4;
+  color: var(--arc-ink);
+  border: 1.5px solid var(--arc-line);
+}
+
+.lb-rank-pill.is-top1 { background: #f5c542; border-color: #b45309; }
+.lb-rank-pill.is-top2 { background: #e2e8f0; border-color: #64748b; }
+.lb-rank-pill.is-top3 { background: #fed7aa; border-color: #c2410c; }
+
+.formula-box {
+  background: #fffaf0;
+  border: 1.5px solid var(--arc-line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-top: 18px;
+  font-size: 0.88rem;
+  color: var(--arc-muted);
+}
+
+.formula-box strong { color: var(--arc-ink); }
+
+@media (max-width: 960px) {
+  .lb-stats-row, .titles-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .podium-grid { grid-template-columns: 1fr; }
+  .podium-rank-1, .podium-rank-2, .podium-rank-3 { order: initial; }
+}
+
+@media (max-width: 600px) {
+  .lb-stats-row, .titles-grid { grid-template-columns: 1fr; }
+}
