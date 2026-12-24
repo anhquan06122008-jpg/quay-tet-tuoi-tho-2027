@@ -150,6 +150,7 @@
   let lastPoseDir = 0;
   let lastPoseDirTime = -10;
   let poseJumpLatched = false;
+  let poseRestartCooldown = 0;
   let webcamActive = false;
 
   // Visual effects
@@ -1443,15 +1444,27 @@
       document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
     }
 
-    // Google Teachable Machine 4-class & 6-class pose input with Webcam Assist
+    // Google Teachable Machine 7-class pose input (includes dấu X 'restart')
     window.addEventListener('tet-pose-state', e => {
       webcamActive = Boolean(e.detail && e.detail.active);
       if (!webcamActive) { poseCommand = ''; poseJumpLatched = false; }
     });
     window.addEventListener('tet-pose', e => {
       webcamActive = true;
-      if (mode !== 'playing' || save.inputPriority === 'keyboard') return;
+      if (save.inputPriority === 'keyboard') return;
       const cmd = e.detail || '';
+      // Dấu X (Choi_Lai) restarts the current level from playing, lost, paused, or won states (2.5s cooldown)
+      if (cmd === 'restart') {
+        const now = Date.now();
+        if (now - poseRestartCooldown >= 2500 && mode !== 'menu') {
+          poseRestartCooldown = now;
+          loadLevel(levelIndex, true);
+          addPopup(player.x, player.y - 18, '↺ Chơi lại (Dấu X)!', '#fde047');
+        }
+        poseCommand = '';
+        return;
+      }
+      if (mode !== 'playing') return;
       if (cmd === 'a' || cmd === 'wa') { lastPoseDir = -1; lastPoseDirTime = elapsed; }
       else if (cmd === 'd' || cmd === 'wd') { lastPoseDir = 1; lastPoseDirTime = elapsed; }
       const isJump = cmd === 'w' || cmd === 'wa' || cmd === 'wd';

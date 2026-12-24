@@ -142,6 +142,15 @@ for (let i = 0; i < 8; i++) g.stepSimulation(1 / 60);
 windowObj.dispatchEvent({ type: 'tet-pose', detail: '' });
 assert.ok(g.getState().player.y < py0 && g.getState().player.x > px0, 'Pose "wd" jumps right');
 
+// 6b. Dấu X ('restart') restarts stage even from lost state
+g.loadLevel(0, true);
+st = g.getState();
+st.player.y = 800; // fall into pit -> lost
+g.stepSimulation(1 / 60);
+assert.equal(g.getState().mode, 'lost');
+windowObj.dispatchEvent({ type: 'tet-pose', detail: 'restart' });
+assert.equal(g.getState().mode, 'playing', 'Pose "restart" (dấu X) restarts stage from lost state');
+
 // 7. Collect stars + reach Flagpole -> Win + Save + No star double-counting on replay
 g.loadLevel(0, true);
 st = g.getState();

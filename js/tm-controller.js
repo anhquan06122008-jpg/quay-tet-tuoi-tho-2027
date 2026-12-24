@@ -30,6 +30,7 @@
     nhay_phai: 'wd', nhay_qua_phai: 'wd', jump_right: 'wd',
     nhay_thang: 'w', nhay_thang_dung: 'w', nhay: 'w', nhay_len: 'w', len: 'w', jump: 'w', up: 'w',
     cui: 's', xuong: 's', down: 's',
+    choi_lai: 'restart', dau_x: 'restart', x: 'restart', replay: 'restart', restart: 'restart',
     doi_nguoi: 'tab'
   };
 
@@ -52,6 +53,7 @@
     if (key.includes('trai') || key.includes('left')) return 'a';
     if (key.includes('phai') || key.includes('right')) return 'd';
     if (key.includes('cui') || key.includes('down')) return 's';
+    if (key.includes('choi_lai') || key.includes('dau_x') || key.includes('restart') || key.includes('replay') || key === 'x') return 'restart';
     if (key.includes('doi')) return 'tab';
     return '';
   }
@@ -116,7 +118,8 @@
     w: '↑ NHẢY',
     wa: '↖ NHẢY TRÁI',
     wd: '↗ NHẢY PHẢI',
-    s: '↓ CÚI'
+    s: '↓ CÚI',
+    restart: '↺ CHƠI LẠI (X)'
   };
 
   function emitState(active) {
