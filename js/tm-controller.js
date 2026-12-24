@@ -126,10 +126,32 @@
     window.dispatchEvent(new CustomEvent('tet-pose-state', { detail: { active } }));
   }
 
+  // Detect crossed-arms "X" gesture directly from PoseNet 17 keypoints (no retraining needed!)
+  let xHoldFrames = 0;
+  function isCrossedArmsX(pose) {
+    if (!pose || !Array.isArray(pose.keypoints) || pose.keypoints.length < 11) return false;
+    const ls = pose.keypoints[5], rs = pose.keypoints[6];
+    const lw = pose.keypoints[9], rw = pose.keypoints[10];
+    if (!ls || !rs || !lw || !rw) return false;
+    if (ls.score < 0.4 || rs.score < 0.4 || lw.score < 0.4 || rw.score < 0.4) return false;
+    const shoulderDx = ls.position.x - rs.position.x;
+    const shoulderW = Math.abs(shoulderDx);
+    if (shoulderW < 25) return false;
+    const wristDx = lw.position.x - rw.position.x;
+    // Arms crossed: left & right wrists swap sides relative to shoulders
+    const crossed = (wristDx * shoulderDx) < -(shoulderW * shoulderW * 0.08);
+    if (!crossed) return false;
+    // Wrists must be in chest/shoulder vertical zone (not high overhead jump or down at sides)
+    const shoulderY = (ls.position.y + rs.position.y) / 2;
+    const leftInChest = Math.abs(lw.position.y - shoulderY) < shoulderW * 1.1;
+    const rightInChest = Math.abs(rw.position.y - shoulderY) < shoulderW * 1.1;
+    return leftInChest && rightInChest;
+  }
+
   function stop() {
     running = false;
     generation++;
-    activeCmd = ''; lastRawCmd = ''; stableCount = 0;
+    activeCmd = ''; lastRawCmd = ''; stableCount = 0; xHoldFrames = 0;
     if (webcam) {
       try { webcam.stop(); } catch {}
       webcam = null;
@@ -202,13 +224,26 @@
       const best = predictions.reduce((a, b) => a.probability > b.probability ? a : b);
       const pct = Math.round(best.probability * 100);
       const thresh = getThreshold();
-      if ($('confidence')) $('confidence').value = pct;
-      if ($('prediction')) {
-        $('prediction').textContent = pct >= thresh
-          ? `${best.className} · ${pct}%`
-          : `Đang chờ (${best.className} · ${pct}%)`;
+      if (activeKind === 'pose' && isCrossedArmsX(pose)) {
+        xHoldFrames++;
+      } else {
+        xHoldFrames = 0;
       }
-      emitStable(pct >= thresh ? mapCommand(best.className) : '');
+      if (xHoldFrames >= 6) {
+        if ($('confidence')) $('confidence').value = 100;
+        if ($('prediction')) $('prediction').textContent = 'Dấu X (Chơi lại) · 100%';
+        activeCmd = 'restart';
+        emit('restart');
+        xHoldFrames = 0;
+      } else {
+        if ($('confidence')) $('confidence').value = pct;
+        if ($('prediction')) {
+          $('prediction').textContent = pct >= thresh
+            ? `${best.className} · ${pct}%`
+            : `Đang chờ (${best.className} · ${pct}%)`;
+        }
+        emitStable(pct >= thresh ? mapCommand(best.className) : '');
+      }
       requestAnimationFrame(() => loop(g));
     } catch (e) {
       stop();
