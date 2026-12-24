@@ -339,7 +339,7 @@
         box.replaceChildren();
         list.forEach((s, idx) => {
           const item = document.createElement('div');
-          item.className = 'sched-item sched-item-admin';
+          item.className = 'sched-item';
           item.innerHTML = `<div class="sched-time">${s.start_time} – ${s.end_time}</div><div><h4></h4><p></p></div><div style="display:flex;gap:6px;flex-wrap:wrap"></div>`;
           item.querySelector('h4').textContent = `${s.title} (${s.category})`;
           item.querySelector('p').textContent = s.description;

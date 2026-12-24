@@ -192,10 +192,10 @@
         for (const s of list) {
           const item = document.createElement('div');
           item.className = 'sched-item';
-          item.innerHTML = `<div class="sched-head"><div class="sched-time">${s.start_time} – ${s.end_time}</div><span class="p-badge"></span></div><div><h4></h4><p></p></div>`;
-          item.querySelector('.p-badge').textContent = s.category;
+          item.innerHTML = `<div class="sched-time">${s.start_time} – ${s.end_time}</div><div><h4></h4><p></p></div><span class="p-badge"></span>`;
           item.querySelector('h4').textContent = s.title;
           item.querySelector('p').textContent = s.description;
+          item.querySelector('.p-badge').textContent = s.category;
           box.appendChild(item);
         }
       }

@@ -29,9 +29,50 @@ body .toy-btn.active-fire {background:#9d343b;border-color:#f27c69}
 body .toy-btn.active-water {background:#126d77;border-color:#62dce0}
 body .toy-btn.active-ink {background:#51412a;border-color:var(--studio-gold);color:#ffe29a}
 body .toy-card [class*="text-[#6E5649]"],
-body .toy-card [class*="text-[#2A1D17]"] {color:#ddd3be}
+body .toy-card [class*="text-[#2A1D17]"],
+body .toy-card [class*="text-[#4E3B31]"] {color:#e5dcc8}
 body .toy-card [class*="bg-[#FFFDF8]"],
-body .toy-card [class*="bg-[#F"] {background:#25324e}
+body .toy-card [class*="bg-[#F"],
+body .toy-card .bg-white,
+body .toy-card details,
+body #offsetPanel {
+  background:#22304f!important;
+  color:#fff7e6!important;
+  border-color:#52638a!important;
+}
+body .toy-card .bg-white span,
+body .toy-card .bg-white label,
+body .toy-card .bg-white strong,
+body #offsetPanel span,
+body #offsetPanel label,
+body #offsetPanel p {
+  color:#fff7e6!important;
+}
+body .toy-card input[type="number"],
+body .toy-card input[type="text"],
+body .toy-card select,
+body .toy-card textarea {
+  background:#151f38!important;
+  color:#fff7e6!important;
+  border:1.5px solid #6b7da8!important;
+  border-radius:8px;
+}
+body .toy-btn.bg-white {
+  background:#25324e!important;
+  color:#fff7e6!important;
+}
+body .toy-btn.bg-white:hover {
+  background:#314266!important;
+  border-color:var(--studio-gold)!important;
+}
+body header .toy-btn {
+  color:#fff7e6!important;
+}
+body header #btnExport {
+  background:#f5c542!important;
+  color:#1a1410!important;
+  border-color:#b45309!important;
+}
 body .toy-card .stage-bg-fire {
   background:radial-gradient(ellipse at 50% 36%,#613434 0%,#34213a 48%,#171c32 100%);
 }
