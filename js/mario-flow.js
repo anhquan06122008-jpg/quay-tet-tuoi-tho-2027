@@ -449,22 +449,18 @@
     const params = new URLSearchParams(location.search);
     const startingDirectly = params.get('start') === '1' || params.get('resume') === '1';
 
-    // 2. First-time 4-section Intro Modal -> then 7-Class AI Webcam Guide Modal before entering game
-    let aiGuideSeen = false;
-    try { aiGuideSeen = Boolean(sessionStorage.getItem(AI_GUIDE_SEEN_KEY)); } catch {}
+    // 2. Always show 7-Class AI Guide Modal before entering the game (or after first-time Intro)
     if (!startingDirectly && !localStorage.getItem(INTRO_SEEN_KEY)) {
       openModal('introModal');
-    } else if (!startingDirectly && !aiGuideSeen) {
+    } else if (!startingDirectly) {
       openModal('aiGuideModal');
     }
 
-    // Intro close button -> opens 7-Class AI Guide if not seen this session, else reveals Lobby
+    // Intro close button -> transitions straight to 7-Class AI Guide before entering Lobby
     if ($('introConfirmBtn')) {
       $('introConfirmBtn').onclick = () => {
         try { localStorage.setItem(INTRO_SEEN_KEY, '1'); } catch {}
-        let seen = false;
-        try { seen = Boolean(sessionStorage.getItem(AI_GUIDE_SEEN_KEY)); } catch {}
-        if (!seen && $('aiGuideModal')) {
+        if ($('aiGuideModal')) {
           openModal('aiGuideModal');
         } else {
           closeAllModals();
