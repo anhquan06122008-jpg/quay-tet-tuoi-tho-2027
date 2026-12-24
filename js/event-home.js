@@ -150,8 +150,8 @@
     if (!btn || !status) return;
     btn.addEventListener('click', async () => {
       const shareData = {
-        title: 'Quẩy Tết Tuổi Thơ 2027 · Lửa Nước Đại Náo Năm Dê',
-        text: 'Cùng khám phá sự kiện Quẩy Tết Tuổi Thơ 2027 và chơi game hợp tác Lửa Nước Đại Náo Năm Dê!',
+        title: 'Quẩy Tết Tuổi Thơ 2027 | Mario Đại Náo Năm Dê – FPTU HCM',
+        text: 'Cùng khám phá sự kiện Quẩy Tết Tuổi Thơ 2027 tại ĐH FPT TP.HCM và thi đấu Đấu Trường AI Mario Đại Náo Năm Dê!',
         url: location.href
       };
       try {
@@ -183,9 +183,16 @@
       const box = document.createElement('div');
       const strong = document.createElement('strong');
       strong.textContent = s.title;
+      box.append(strong);
+      if (s.category) {
+        const loc = document.createElement('span');
+        loc.className = 'timeline-loc';
+        loc.textContent = s.category;
+        box.append(loc);
+      }
       const p = document.createElement('p');
       p.textContent = s.description || '';
-      box.append(strong, p);
+      box.append(p);
       li.append(t, box);
       ol.appendChild(li);
     }

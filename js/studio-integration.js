@@ -11,7 +11,7 @@
   status.setAttribute('role', 'status');
   status.style.cssText = 'width:100%;margin:4px 0';
   const heading = document.createElement('strong');
-  heading.textContent = 'Xưởng nhân vật · Chọn Lửa hoặc Nước (1 người chơi)';
+  heading.textContent = 'Xưởng Nhân Vật Du Xuân · Mario Đại Náo Năm Dê (1 người chơi)';
   heading.style.width = '100%';
   bar.append(heading);
   function button(label, fn) {
@@ -90,7 +90,7 @@
       data.config.anim = anim;
       localStorage.setItem('tet-puzzle-' + state.element, JSON.stringify(data));
       localStorage.setItem('tet-puzzle-active-element', state.element);
-      if (!silent) status.textContent = 'Đã lưu ' + (state.element === 'fire' ? 'Bé Lửa' : 'Bé Nước') + ' (vào game sẽ chỉ chơi nhân vật này).';
+      if (!silent) status.textContent = 'Đã lưu Nhân vật Du Xuân (' + (state.element === 'fire' ? 'Phong cách Đỏ Xuân' : 'Phong cách Ngọc Xuân') + ') cho Mario Đại Náo Năm Dê.';
       return true;
     } catch {
       status.textContent = 'Không thể lưu. Bộ nhớ trình duyệt có thể đã đầy.'; return false;
@@ -195,7 +195,7 @@
   });
   const note = document.createElement('p');
   note.style.cssText = 'width:100%;margin:4px 0';
-  note.textContent = 'Chọn hệ Lửa hoặc Nước bạn muốn dùng: chọn Lửa vào game chỉ có Bé Lửa, chọn Nước vào game chỉ có Bé Nước. Ảnh mặt được xử lý trên thiết bị và lưu trong trình duyệt.';
+  note.textContent = 'Tùy chỉnh Nhân vật Du Xuân của bạn (ghép mặt thật bằng MediaPipe cục bộ, chỉnh phụ kiện 4 hướng) rồi bấm Lưu & bắt đầu chơi để vào ngay Màn 1 Mario Đại Náo Năm Dê.';
   const milestoneBar = document.createElement('p');
   milestoneBar.className = 'studio-milestone-bar';
   milestoneBar.style.cssText = 'width:100%;margin:2px 0;font-size:.86rem;font-weight:700;color:#7c2d12';

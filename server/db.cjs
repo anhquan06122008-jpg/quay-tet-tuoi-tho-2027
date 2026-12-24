@@ -8,12 +8,12 @@ const { DatabaseSync } = require('node:sqlite');
 const { hashPassword, verifyPassword } = require('./auth.cjs');
 
 const DEFAULT_SCHEDULES = [
-  { start_time: '08:00', end_time: '09:30', title: 'Mở cửa Check-in & Nhận Sổ Thông Hành', description: 'Đón khách tại Đại Học FPT HCM, xác nhận Check-in và mở cửa 4 trạm trải nghiệm Tết Tuổi Thơ.', category: 'Check-in', sort_order: 1 },
-  { start_time: '09:30', end_time: '12:00', title: 'Hoạt động 4 Trạm Hội Xuân & Trò chơi dân gian', description: 'Bếp Lửa & Tiệm Tạp Hóa, Sân Đình Dân Gian (ô ăn quan, ném lon, kéo co), Phố Ông Đồ & Thiệp 90s.', category: 'Trải nghiệm', sort_order: 2 },
-  { start_time: '12:00', end_time: '13:30', title: 'Nghỉ trưa & Giao lưu tự do', description: 'Khung giờ chuyển tiếp, chụp ảnh check-in tại góc Tết xưa và chuẩn bị cho khung giờ chiều.', category: 'Chuyển tiếp', sort_order: 3 },
-  { start_time: '13:30', end_time: '17:30', title: 'Đấu Trường AI — Thi đấu Mario Đại Náo Năm Dê', description: 'Tạo nhân vật tại Xưởng và thi đấu điều khiển game bằng Webcam Google Teachable Machine.', category: 'Đấu Trường AI', sort_order: 4 },
-  { start_time: '17:30', end_time: '18:00', title: 'Chuyển tiếp & Ổn định sân khấu Đêm Hội', description: 'Đóng các trạm trải nghiệm, tổng kết dấu mốc đổi quà và ổn định khu vực sân khấu.', category: 'Chuyển tiếp', sort_order: 5 },
-  { start_time: '18:00', end_time: '21:00', title: 'Múa Lân Khai Xuân & Đêm Nhạc Tuổi Thơ', description: 'Múa Lân mở màn, sân khấu acoustic tuổi thơ, trao giải Đấu Trường AI và Check-out kết thúc sự kiện.', category: 'Sân khấu', sort_order: 6 }
+  { start_time: '08:00', end_time: '09:30', title: 'Mở cửa Check-in & Nhận Sổ Thông Hành', description: 'Đón sinh viên và khách tham dự tại ĐH FPT TP.HCM, quét QR Check-in và nhận Sổ Thông Hành săn Ấn.', category: 'Sảnh tầng trệt', sort_order: 1 },
+  { start_time: '09:30', end_time: '12:00', title: 'Khai hội 4 Trạm Xuân toàn Campus', description: 'Mở cửa đồng loạt Tiệm Tạp Hóa & Workshop, Sân Đình Dân Gian, Phố Ông Đồ Gen Z và trải nghiệm tự do Đấu Trường AI.', category: 'Sân trường, Sảnh trệt & Các lầu', sort_order: 2 },
+  { start_time: '12:00', end_time: '13:30', title: 'Nghỉ trưa, Ăn vặt & Check-in Photobooth', description: 'Khung giờ nghỉ ngơi, giao lưu tự do, chụp ảnh Tết 90s cùng hội bạn và nạp năng lượng cho phiên chiều.', category: 'Sảnh trệt & Hành lang các lầu', sort_order: 3 },
+  { start_time: '13:30', end_time: '17:30', title: 'Đấu Trường AI: Giải Speedrun Mario Đại Náo Năm Dê', description: 'Thi đấu cá nhân và tính giờ qua màn bằng Webcam Google Teachable Machine, tìm ra Top 3 "Chiến Thần Khai Xuân" nhanh nhất.', category: 'Phòng Lab / Hội trường tầng trên', sort_order: 4 },
+  { start_time: '17:30', end_time: '18:00', title: 'Tổng kết Sổ Thông Hành & Đổi quà', description: 'Đóng các trạm trên lầu, quy đổi dấu ấn lấy quà Tết và tập trung ra khu vực sân khấu chính ngoài sân trường.', category: 'Sảnh trệt & Sân trường', sort_order: 5 },
+  { start_time: '18:00', end_time: '21:00', title: 'Múa Lân Khai Xuân & Đêm Nhạc Sinh Viên', description: 'Múa Lân khai màn, biểu diễn Acoustic / Live Band sinh viên, trao giải Đấu Trường AI và Check-out kết thúc sự kiện.', category: 'Sân khấu chính – Sân trường', sort_order: 6 }
 ];
 
 function nowIso() {

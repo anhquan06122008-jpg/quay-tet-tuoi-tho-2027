@@ -1,4 +1,4 @@
-// Shared 5-stage single-player journey data for Quẩy Tết Tuổi Thơ 2027 & Lửa Nước Đại Náo Năm Dê.
+// Shared 5-stage single-player journey data for Quẩy Tết Tuổi Thơ 2027 & Mario Đại Náo Năm Dê.
 (function (root) {
   'use strict';
 
@@ -11,7 +11,7 @@
       sealDesc: 'Hoàn thành Ván 1 — Làng Tết Khởi Đầu',
       landmark: 'Cổng làng & chợ xuân',
       accent: '#dc2626',
-      story: 'Khởi hành từ cổng làng ngày cuối năm, làm quen nhịp di chuyển, nhảy qua hồ bẫy và gạt cần mở cổng.'
+      story: 'Khởi hành từ cổng làng ngày cuối năm, làm quen nhịp chạy nhảy, húc hộp Lì Xì (?) nhận Bánh Chưng Tăng Lực và kéo Cột Cờ Khai Xuân.'
     },
     {
       id: 1,
@@ -21,7 +21,7 @@
       sealDesc: 'Hoàn thành Ván 2 — Hang Động Ngọc Xuân',
       landmark: 'Hang đèn lồng cổ',
       accent: '#ea580c',
-      story: 'Băng qua hang đèn lồng rực sáng, tận dụng thang nâng và bệ đá để gom trọn 3 sao xuân.'
+      story: 'Băng qua hang đèn lồng rực sáng, tận dụng thang nâng di động và bệ Trống Hội bật nhảy để gom trọn 3 sao xuân.'
     },
     {
       id: 2,
@@ -31,7 +31,7 @@
       sealDesc: 'Hoàn thành Ván 3 — Rừng Mai Bí Ẩn',
       landmark: 'Rừng hoa mai vàng',
       accent: '#d97706',
-      story: 'Vượt qua lối đi đan xen giữa rừng mai, căn nhịp nhảy chéo qua hồ khắc hệ và kích hoạt 2 công tắc.'
+      story: 'Vượt qua lối đi nhiều tầng giữa rừng mai, căn nhịp nhảy chéo qua hố sâu và đạp hạ các tiểu yêu tuần tra trên đường.'
     },
     {
       id: 3,
@@ -41,7 +41,7 @@
       sealDesc: 'Hoàn thành Ván 4 — Núi Dê Đại Náo',
       landmark: 'Đỉnh núi Dê Vàng',
       accent: '#0f766e',
-      story: 'Leo lên đỉnh núi Đinh Mùi với nhiều tầng bệ cao, tránh hố bùn và gom sao giữa làn gió xuân.'
+      story: 'Leo lên đỉnh núi Đinh Mùi với chuỗi bệ đá di động, né gai pháo và tận dụng Pháo Hoa Tăng Tốc để bứt phá về đích.'
     },
     {
       id: 4,
@@ -51,7 +51,7 @@
       sealDesc: 'Hoàn thành Ván 5 — Cung Điện Xuân Vàng',
       landmark: 'Cung điện xuân vàng',
       accent: '#b91c1c',
-      story: 'Chặng cuối của hành trình 2027! Vượt qua toàn bộ thử thách để mở cổng trời năm Dê và nhận trọn lời chúc.'
+      story: 'Chặng cuối hành trình 2027! Vượt toàn bộ thử thách tổng hợp để kéo lá cờ cuối cùng mở Cổng Trời Năm Dê và ghép trọn lời chúc.'
     }
   ];
 
