@@ -193,18 +193,17 @@
 
   function wireLiveSchedule() {
     if (!document.getElementById('liveScheduleTimeline')) return;
-    fetch('/api/schedule')
-      .then(r => r.ok ? r.json() : null)
-      .then(d => { if (d && d.schedules) renderLiveSchedule(d.schedules); })
-      .catch(() => {});
-    if (typeof EventSource !== 'undefined') {
-      try {
-        const es = new EventSource('/api/events');
-        es.addEventListener('schedule_updated', e => {
-          const d = JSON.parse(e.data);
-          if (d && d.schedules) renderLiveSchedule(d.schedules);
-        });
-      } catch {}
+    if (window.PortalAPI) {
+      window.PortalAPI.getSchedules()
+        .then(list => { if (list && list.length) renderLiveSchedule(list); })
+        .catch(() => {});
+      window.PortalAPI.subscribeRealtime({
+        onScheduleChange: () => {
+          window.PortalAPI.getSchedules()
+            .then(list => { if (list && list.length) renderLiveSchedule(list); })
+            .catch(() => {});
+        }
+      });
     }
   }
 

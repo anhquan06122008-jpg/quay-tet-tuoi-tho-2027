@@ -19,7 +19,7 @@
     <nav class="portal-nav">
       <span class="sync-pill" id="syncBadge"><span class="sync-dot"></span> Realtime</span>
       <a class="p-btn p-btn-sm" href="index.html">Trang sự kiện</a>
-      <a class="p-btn p-btn-sm" id="exportCsvBtn" href="/api/admin/export-csv" style="display:none">Xuất CSV Khách</a>
+      <button type="button" class="p-btn p-btn-sm" id="exportCsvBtn" style="display:none">Xuất CSV Khách</button>
       <button type="button" class="p-btn p-btn-sm p-btn-primary" id="logoutBtn" style="display:none">Đăng xuất</button>
     </nav>
   </header>
@@ -168,6 +168,8 @@
     </form>
   </dialog>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-portal.js"></script>
   <script>
     (async () => {
       const $ = id => document.getElementById(id);
@@ -236,23 +238,17 @@
       }
 
       async function loadMembers() {
-        const q = encodeURIComponent($('searchInput').value.trim());
-        const st = encodeURIComponent($('statusFilter').value);
-        const res = await fetch(`/api/admin/members?q=${q}&status=${st}`);
-        if (!res.ok) return;
-        const data = await res.json();
+        const q = $('searchInput').value.trim();
+        const st = $('statusFilter').value;
+        const data = await window.PortalAPI.adminListMembers({ q, status: st });
+        if (data.error) { showAlert(data.error, 'error'); return; }
         renderStats(data.stats);
         renderMembers(data.members);
       }
 
       async function adminAttendance(id, action) {
-        const res = await fetch(`/api/admin/members/${id}/attendance`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action })
-        });
-        const data = await res.json();
-        if (!res.ok) { showAlert(data.error || 'Thao tác thất bại.', 'error'); return; }
+        const data = action === 'checkout' ? await window.PortalAPI.checkOut(id) : await window.PortalAPI.checkIn(id);
+        if (data.error) { showAlert(data.error, 'error'); return; }
         showAlert(`Đã hỗ trợ ${action === 'checkin' ? 'Check-in' : 'Check-out'} và ghi Audit Log!`, 'ok');
         await loadMembers();
       }
@@ -275,8 +271,8 @@
       $('closeEditBtn').onclick = () => $('editDialog').close();
       $('edReloadBtn').onclick = async () => {
         const id = $('edId').value;
-        const res = await fetch(`/api/admin/members/${id}`);
-        if (res.ok) { const { member } = await res.json(); openEdit(member); }
+        const res = await window.PortalAPI.adminGetMember(id);
+        if (res.member) openEdit(res.member);
       };
 
       $('editMemberForm').addEventListener('submit', async e => {
@@ -294,17 +290,12 @@
             rating: Number($('edRating').value)
           }
         };
-        const res = await fetch(`/api/admin/members/${id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-        if (res.status === 409 && data.conflict) {
+        const data = await window.PortalAPI.adminUpdateMember(id, payload);
+        if (data.conflict) {
           $('edConflict').classList.add('is-show');
           return;
         }
-        if (!res.ok) { showAlert(data.error || 'Lưu thất bại.', 'error'); return; }
+        if (data.error) { showAlert(data.error, 'error'); return; }
         $('editDialog').close();
         showAlert('Đã cập nhật hồ sơ thành viên & đồng bộ realtime!', 'ok');
         await loadMembers();
@@ -329,8 +320,8 @@
           const del = document.createElement('button'); del.type = 'button'; del.className = 'p-btn p-btn-sm p-btn-primary'; del.textContent = 'Xóa';
           del.onclick = async () => {
             if (!confirm(`Xóa "${s.title}"?`)) return;
-            const r = await fetch(`/api/admin/schedule/${s.id}`, { method: 'DELETE' });
-            if (r.ok) { const d = await r.json(); renderSchedules(d.schedules); showAlert('Đã xóa & đồng bộ lịch trình!', 'ok'); }
+            const d = await window.PortalAPI.adminDeleteSchedule(s.id);
+            if (!d.error) { renderSchedules(d.schedules); showAlert('Đã xóa & đồng bộ lịch trình!', 'ok'); }
           };
           btns.append(up, dn, del);
           box.appendChild(item);
@@ -341,34 +332,28 @@
         const ids = schedulesCache.map(s => s.id);
         const swap = idx + delta;
         [ids[idx], ids[swap]] = [ids[swap], ids[idx]];
-        const r = await fetch('/api/admin/schedule/reorder', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderedIds: ids })
-        });
-        if (r.ok) { const d = await r.json(); renderSchedules(d.schedules); showAlert('Đã sắp xếp lại lịch trình!', 'ok'); }
+        const d = await window.PortalAPI.adminReorderSchedules(ids);
+        if (!d.error) { renderSchedules(d.schedules); showAlert('Đã sắp xếp lại lịch trình!', 'ok'); }
       }
 
       async function loadSchedules() {
-        const r = await fetch('/api/schedule');
-        if (r.ok) { const d = await r.json(); renderSchedules(d.schedules); }
+        renderSchedules(await window.PortalAPI.getSchedules());
       }
 
       $('addSchedForm').addEventListener('submit', async e => {
         e.preventDefault();
-        const r = await fetch('/api/admin/schedule', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ start_time: $('sStart').value, end_time: $('sEnd').value, title: $('sTitle').value, category: $('sCat').value, description: $('sDesc').value })
+        const d = await window.PortalAPI.adminCreateSchedule({
+          start_time: $('sStart').value, end_time: $('sEnd').value,
+          title: $('sTitle').value, category: $('sCat').value, description: $('sDesc').value
         });
-        const d = await r.json();
-        if (!r.ok) { showAlert(d.error || 'Thêm thất bại.', 'error'); return; }
+        if (d.error) { showAlert(d.error, 'error'); return; }
         $('addSchedForm').reset(); $('sCat').value = 'Hoạt động';
         renderSchedules(d.schedules);
         showAlert('Đã thêm hoạt động mới & đồng bộ sang trang Thành viên!', 'ok');
       });
 
       async function loadAudit() {
-        const r = await fetch('/api/admin/audit-logs');
-        if (!r.ok) return;
-        const { logs } = await r.json();
+        const logs = await window.PortalAPI.adminListAuditLogs(100);
         const tbody = $('auditTbody');
         tbody.replaceChildren();
         for (const l of logs) {
@@ -381,15 +366,13 @@
 
       $('changePassForm').addEventListener('submit', async e => {
         e.preventDefault();
-        const r = await fetch('/api/auth/change-password', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ currentPassword: $('oldPass').value, newPassword: $('newPass').value })
-        });
-        const d = await r.json();
-        if (!r.ok) { showAlert(d.error || 'Đổi mật khẩu thất bại.', 'error'); return; }
+        const d = await window.PortalAPI.changePassword($('oldPass').value, $('newPass').value);
+        if (d.error) { showAlert(d.error, 'error'); return; }
         $('changePassForm').reset();
         showAlert('Đã cập nhật mật khẩu Admin an toàn!', 'ok');
       });
+
+      $('exportCsvBtn').onclick = () => window.PortalAPI.adminExportCsv();
 
       document.querySelectorAll('.p-tab[data-tab]').forEach(btn => {
         btn.onclick = () => {
@@ -416,27 +399,29 @@
         loadMembers();
         loadSchedules();
 
-        const es = new EventSource('/api/events');
-        for (const ev of ['member_registered', 'member_updated', 'attendance_updated']) {
-          es.addEventListener(ev, e => {
-            const payload = JSON.parse(e.data);
-            loadMembers();
-            if (ev === 'member_updated' && $('editDialog').open && payload.member && String(payload.member.id) === $('edId').value && payload.member.experience.version !== Number($('edVer').value)) {
+        window.PortalAPI.subscribeRealtime({
+          onMemberChange: async (table, payload) => {
+            await loadMembers();
+            if (table === 'experience_logs' && $('editDialog').open && payload.new && String(payload.new.user_id) === $('edId').value && payload.new.version !== Number($('edVer').value)) {
               $('edConflict').classList.add('is-show');
             }
-          });
-        }
-        es.addEventListener('schedule_updated', e => {
-          const { schedules } = JSON.parse(e.data);
-          renderSchedules(schedules);
+          },
+          onScheduleChange: () => loadSchedules(),
+          onStatus: st => {
+            if (st === 'SUBSCRIBED') {
+              $('syncBadge').classList.remove('is-offline');
+              $('syncBadge').innerHTML = '<span class="sync-dot"></span> Realtime';
+            } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') {
+              $('syncBadge').classList.add('is-offline');
+              $('syncBadge').innerHTML = '<span class="sync-dot"></span> Offline';
+            }
+          }
         });
-        es.onerror = () => { $('syncBadge').classList.add('is-offline'); $('syncBadge').innerHTML = '<span class="sync-dot"></span> Offline'; };
-        es.onopen = () => { $('syncBadge').classList.remove('is-offline'); $('syncBadge').innerHTML = '<span class="sync-dot"></span> Realtime'; };
       }
 
       const loginAlert = $('loginAlert');
       function showLoginError(msg, type = 'error') {
-        loginAlert.className = `p-alert is-show is-${type}`;
+        loginAlert.className = `p-alert is-show p-alert-${type}`;
         loginAlert.textContent = msg;
       }
 
@@ -448,22 +433,17 @@
         btn.disabled = true;
         btn.textContent = 'Đang đăng nhập…';
         try {
-          const r = await fetch('/api/auth/login', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ identifier: $('aEmail').value.trim(), password: $('aPass').value })
-          });
-          const ct = r.headers.get('content-type') || '';
-          if (!ct.includes('application/json')) {
-            showLoginError('Không kết nối được máy chủ Backend (/api/auth/login). Hãy chắc chắn bạn đang mở tại http://localhost:8765/admin.html (không phải GitHub Pages tĩnh hay file://) và đã chạy node serve.cjs.');
+          const d = await window.PortalAPI.login($('aEmail').value.trim(), $('aPass').value);
+          if (d.error) { showLoginError(d.error); return; }
+          if (d.user.role !== 'ADMIN') {
+            await window.PortalAPI.logout();
+            showLoginError('Tài khoản này không có quyền Admin.');
             return;
           }
-          const d = await r.json();
-          if (!r.ok) { showLoginError(d.error || 'Đăng nhập thất bại.'); return; }
-          if (d.user.role !== 'ADMIN') { showLoginError('Tài khoản này không có quyền Admin.'); return; }
           alertBox.className = 'p-alert';
           startAdminApp();
         } catch {
-          showLoginError('Không kết nối được máy chủ. Hãy mở đúng địa chỉ http://localhost:8765/admin.html khi node serve.cjs đang chạy.');
+          showLoginError('Không kết nối được máy chủ Cloud. Vui lòng kiểm tra kết nối mạng.');
         } finally {
           btn.disabled = false;
           btn.textContent = oldText;
@@ -471,19 +451,16 @@
       });
 
       $('logoutBtn').onclick = async () => {
-        await fetch('/api/auth/logout', { method: 'POST' });
+        await window.PortalAPI.logout();
         location.reload();
       };
 
-      // Boot auth check
+      // Boot auth check on Supabase Cloud
       try {
-        const me = await fetch('/api/auth/me');
-        if (me.ok) {
-          const { user } = await me.json();
-          if (user && user.role === 'ADMIN') { startAdminApp(); return; }
-          if (user && user.role === 'MEMBER') {
-            showAlert('Bạn đang đăng nhập bằng tài khoản Thành viên. Vui lòng đăng xuất hoặc đăng nhập bằng tài khoản Admin.', 'warn');
-          }
+        const user = await window.PortalAPI.getMe();
+        if (user && user.role === 'ADMIN') { startAdminApp(); return; }
+        if (user && user.role === 'MEMBER') {
+          showAlert('Bạn đang đăng nhập bằng tài khoản Thành viên. Vui lòng đăng xuất hoặc đăng nhập bằng tài khoản Admin.', 'warn');
         }
       } catch {}
       $('adminLoginBox').style.display = 'block';

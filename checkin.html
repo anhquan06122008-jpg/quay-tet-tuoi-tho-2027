@@ -46,6 +46,8 @@
     </section>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-portal.js"></script>
   <script>
     (async () => {
       const $ = id => document.getElementById(id);
@@ -92,9 +94,8 @@
       }
 
       async function loadMe() {
-        const res = await fetch('/api/auth/me');
-        if (!res.ok) { location.href = 'register.html'; return; }
-        const { user } = await res.json();
+        const user = await window.PortalAPI.getMe();
+        if (!user) { location.href = 'register.html'; return; }
         if (user.role === 'ADMIN') { location.href = 'admin.html'; return; }
         render(user);
       }
@@ -103,14 +104,13 @@
       $('btnCheckIn').onclick = async () => {
         $('btnCheckIn').disabled = true;
         try {
-          const res = await fetch('/api/attendance/checkin', { method: 'POST' });
-          const data = await res.json();
-          if (!res.ok) { showAlert(data.error || 'Check-in thất bại.', 'error'); return; }
+          const data = await window.PortalAPI.checkIn();
+          if (data.error) { showAlert(data.error, 'error'); return; }
           render(data.user);
           showAlert('Check-in thành công! Đang mở Trang Thành Viên…', 'ok');
           setTimeout(() => { location.href = 'member.html'; }, 700);
         } catch {
-          showAlert('Mất kết nối máy chủ.', 'error');
+          showAlert('Mất kết nối máy chủ Cloud.', 'error');
         } finally { $('btnCheckIn').disabled = false; }
       };
 
@@ -118,38 +118,40 @@
         if (!confirm('Xác nhận Check-out kết thúc sự kiện? Bạn chỉ có thể Check-out một lần.')) return;
         $('btnCheckOut').disabled = true;
         try {
-          const res = await fetch('/api/attendance/checkout', { method: 'POST' });
-          const data = await res.json();
-          if (!res.ok) { showAlert(data.error || 'Check-out thất bại.', 'error'); return; }
+          const data = await window.PortalAPI.checkOut();
+          if (data.error) { showAlert(data.error, 'error'); return; }
           render(data.user);
           showAlert('Check-out thành công và đã đồng bộ với Ban Điều Phối!', 'ok');
         } catch {
-          showAlert('Mất kết nối máy chủ.', 'error');
+          showAlert('Mất kết nối máy chủ Cloud.', 'error');
         } finally { $('btnCheckOut').disabled = false; }
       };
 
       $('logoutBtn').onclick = async () => {
-        await fetch('/api/auth/logout', { method: 'POST' });
+        await window.PortalAPI.logout();
         location.href = 'register.html';
       };
 
-      // Live SSE sync if Admin manually checks-in or checks-out this member
-      const es = new EventSource('/api/events');
-      es.addEventListener('attendance_updated', e => {
-        const data = JSON.parse(e.data);
-        if (data.member && currentUser && data.member.id === currentUser.id) {
-          render(data.member);
-          showAlert('Trạng thái điểm danh vừa được Ban Điều Phối cập nhật realtime!', 'warn');
+      // Live Supabase Realtime sync if Admin manually checks-in or checks-out this member
+      window.PortalAPI.subscribeRealtime({
+        onMemberChange: async (table) => {
+          if (table !== 'attendance_records') return;
+          const fresh = await window.PortalAPI.getMe();
+          if (fresh && currentUser && fresh.attendance.status !== currentUser.attendance.status) {
+            render(fresh);
+            showAlert('Trạng thái điểm danh vừa được Ban Điều Phối cập nhật realtime!', 'warn');
+          }
+        },
+        onStatus: st => {
+          if (st === 'SUBSCRIBED') {
+            $('syncBadge').classList.remove('is-offline');
+            $('syncBadge').innerHTML = '<span class="sync-dot"></span> Realtime';
+          } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') {
+            $('syncBadge').classList.add('is-offline');
+            $('syncBadge').innerHTML = '<span class="sync-dot"></span> Mất kết nối';
+          }
         }
       });
-      es.onerror = () => {
-        $('syncBadge').classList.add('is-offline');
-        $('syncBadge').innerHTML = '<span class="sync-dot"></span> Mất kết nối';
-      };
-      es.onopen = () => {
-        $('syncBadge').classList.remove('is-offline');
-        $('syncBadge').innerHTML = '<span class="sync-dot"></span> Realtime';
-      };
     })();
   </script>
 </body>

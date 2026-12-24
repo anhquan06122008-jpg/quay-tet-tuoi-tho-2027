@@ -98,6 +98,8 @@
     </div>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-portal.js"></script>
   <script>
     (async () => {
       const $ = id => document.getElementById(id);
@@ -112,13 +114,10 @@
         else location.href = 'member.html';
       }
 
-      // If already authenticated, route directly to appropriate stage
+      // If already authenticated on Supabase Cloud, route directly to appropriate stage
       try {
-        const me = await fetch('/api/auth/me');
-        if (me.ok) {
-          const { user } = await me.json();
-          if (user) { routeUser(user); return; }
-        }
+        const user = await window.PortalAPI.getMe();
+        if (user) { routeUser(user); return; }
       } catch {}
 
       $('tabReg').onclick = () => {
@@ -138,23 +137,18 @@
         btn.disabled = true; btn.textContent = 'Đang xử lý đăng ký…';
         try {
           const pkg = document.querySelector('input[name="packageType"]:checked')?.value || 'full';
-          const res = await fetch('/api/auth/register', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              fullName: $('regName').value,
-              studentId: $('regSid').value,
-              email: $('regEmail').value,
-              password: $('regPass').value,
-              packageType: pkg
-            })
+          const res = await window.PortalAPI.register({
+            fullName: $('regName').value,
+            studentId: $('regSid').value,
+            email: $('regEmail').value,
+            password: $('regPass').value,
+            packageType: pkg
           });
-          const data = await res.json();
-          if (!res.ok) { showAlert(data.error || 'Đăng ký thất bại.'); return; }
+          if (res.error) { showAlert(res.error); return; }
           showAlert('Đăng ký thành công! Đang chuyển sang bước Check-in…', true);
           setTimeout(() => { location.href = 'checkin.html'; }, 500);
         } catch {
-          showAlert('Không kết nối được máy chủ. Hãy chắc chắn bạn đang chạy node serve.cjs.');
+          showAlert('Không kết nối được máy chủ Cloud. Vui lòng kiểm tra mạng và thử lại.');
         } finally {
           btn.disabled = false; btn.textContent = 'XÁC NHẬN & LẤY VÉ NGAY →';
         }
@@ -165,16 +159,11 @@
         const btn = $('loginSubmit');
         btn.disabled = true; btn.textContent = 'Đang đăng nhập…';
         try {
-          const res = await fetch('/api/auth/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ identifier: $('loginId').value, password: $('loginPass').value })
-          });
-          const data = await res.json();
-          if (!res.ok) { showAlert(data.error || 'Đăng nhập thất bại.'); return; }
-          routeUser(data.user);
+          const res = await window.PortalAPI.login($('loginId').value, $('loginPass').value);
+          if (res.error) { showAlert(res.error); return; }
+          routeUser(res.user);
         } catch {
-          showAlert('Không kết nối được máy chủ.');
+          showAlert('Không kết nối được máy chủ Cloud.');
         } finally {
           btn.disabled = false; btn.textContent = 'ĐĂNG NHẬP →';
         }

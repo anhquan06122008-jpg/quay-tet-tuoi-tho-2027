@@ -130,6 +130,8 @@
     </div>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-portal.js"></script>
   <script>
     (async () => {
       const $ = id => document.getElementById(id);
@@ -199,13 +201,12 @@
       }
 
       async function loadData() {
-        const res = await fetch('/api/member/me');
-        if (res.status === 401) { location.href = 'register.html'; return; }
-        const data = await res.json();
-        if (res.status === 403 && data.code === 'CHECKIN_REQUIRED') { location.href = 'checkin.html'; return; }
-        if (!res.ok) { showAlert(data.error || 'Không tải được dữ liệu.', 'error'); return; }
-        renderUser(data.user);
-        renderSchedules(data.schedules);
+        const user = await window.PortalAPI.getMe();
+        if (!user) { location.href = 'register.html'; return; }
+        if (user.role === 'MEMBER' && user.attendance.status === 'REGISTERED') { location.href = 'checkin.html'; return; }
+        const schedules = await window.PortalAPI.getSchedules();
+        renderUser(user);
+        renderSchedules(schedules);
       }
       await loadData();
 
@@ -226,18 +227,13 @@
             personalNotes: $('notesInput').value,
             rating: Number($('ratingInput').value)
           };
-          const res = await fetch('/api/member/experience', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          const data = await res.json();
-          if (res.status === 409 && data.conflict) {
+          const data = await window.PortalAPI.saveExperience(payload);
+          if (data.conflict) {
             $('conflictBanner').classList.add('is-show');
             showAlert(data.error, 'warn');
             return;
           }
-          if (!res.ok) { showAlert(data.error || 'Lưu thất bại.', 'error'); return; }
+          if (data.error) { showAlert(data.error, 'error'); return; }
           renderUser(data.user);
           $('saveStatus').textContent = 'Đã lưu & đồng bộ với Admin!';
           showAlert('Lưu Nhật Ký Trải Nghiệm thành công!', 'ok');
@@ -252,48 +248,45 @@
 
       $('quickCheckoutBtn').onclick = async () => {
         if (!confirm('Xác nhận Check-out kết thúc sự kiện?')) return;
-        const res = await fetch('/api/attendance/checkout', { method: 'POST' });
-        const data = await res.json();
-        if (!res.ok) { showAlert(data.error || 'Không thể Check-out.', 'error'); return; }
+        const data = await window.PortalAPI.checkOut();
+        if (data.error) { showAlert(data.error, 'error'); return; }
         renderUser(data.user);
         showAlert('Check-out thành công!', 'ok');
       };
 
       $('logoutBtn').onclick = async () => {
-        await fetch('/api/auth/logout', { method: 'POST' });
+        await window.PortalAPI.logout();
         location.href = 'register.html';
       };
 
-      // Realtime SSE Two-Way Sync
-      const es = new EventSource('/api/events');
-      es.addEventListener('member_updated', e => {
-        const { member } = JSON.parse(e.data);
-        if (!member || !currentUser || member.id !== currentUser.id) return;
-        if (member.experience.version === loadedVersion) return;
-        if (dirty) {
-          $('conflictBanner').classList.add('is-show');
-        } else {
-          renderUser(member);
-          showAlert('Hồ sơ của bạn vừa được đồng bộ tự động từ Ban Điều Phối!', 'ok');
+      // Supabase Realtime Two-Way Sync
+      window.PortalAPI.subscribeRealtime({
+        onMemberChange: async () => {
+          const fresh = await window.PortalAPI.getMe();
+          if (!fresh || !currentUser || fresh.id !== currentUser.id) return;
+          if (fresh.experience.version === loadedVersion && fresh.attendance.status === currentUser.attendance.status) return;
+          if (dirty && fresh.experience.version !== loadedVersion) {
+            $('conflictBanner').classList.add('is-show');
+          } else {
+            renderUser(fresh);
+            showAlert('Hồ sơ của bạn vừa được đồng bộ tự động từ Ban Điều Phối!', 'ok');
+          }
+        },
+        onScheduleChange: async () => {
+          const schedules = await window.PortalAPI.getSchedules();
+          renderSchedules(schedules);
+          showAlert('Lịch trình sự kiện vừa được Ban Tổ Chức cập nhật!', 'ok');
+        },
+        onStatus: st => {
+          if (st === 'SUBSCRIBED') {
+            $('syncBadge').classList.remove('is-offline');
+            $('syncBadge').innerHTML = '<span class="sync-dot"></span> Đồng bộ 2 chiều';
+          } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') {
+            $('syncBadge').classList.add('is-offline');
+            $('syncBadge').innerHTML = '<span class="sync-dot"></span> Offline';
+          }
         }
       });
-      es.addEventListener('attendance_updated', e => {
-        const { member } = JSON.parse(e.data);
-        if (member && currentUser && member.id === currentUser.id) renderUser(member);
-      });
-      es.addEventListener('schedule_updated', e => {
-        const { schedules } = JSON.parse(e.data);
-        renderSchedules(schedules);
-        showAlert('Lịch trình sự kiện vừa được Ban Tổ Chức cập nhật!', 'ok');
-      });
-      es.onerror = () => {
-        $('syncBadge').classList.add('is-offline');
-        $('syncBadge').innerHTML = '<span class="sync-dot"></span> Offline';
-      };
-      es.onopen = () => {
-        $('syncBadge').classList.remove('is-offline');
-        $('syncBadge').innerHTML = '<span class="sync-dot"></span> Đồng bộ 2 chiều';
-      };
     })();
   </script>
 </body>
