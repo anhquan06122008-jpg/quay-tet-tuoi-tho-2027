@@ -181,9 +181,7 @@
         { x: 2280, y: FLOOR_Y - 18, w: 44, h: 18 }
       ],
       enemies: [
-        { type: 'nien_thu', x: 540, y: FLOOR_Y - 38, minX: 400, maxX: 690, speed: 54 },
-        { type: 'lan_nghich', x: 1360, y: FLOOR_Y - 40, minX: 1260, maxX: 1470, speed: 60 },
-        { type: 'tieu_yeu', x: 2440, y: FLOOR_Y - 42, minX: 2360, maxX: 2660, speed: 64 }
+        { type: 'nien_thu', x: 1360, y: FLOOR_Y - 38, minX: 1260, maxX: 1470, speed: 54 }
       ],
       stars: [
         { x: 475, y: 415 },
@@ -230,10 +228,8 @@
         { x: 2420, y: FLOOR_Y - 18, w: 46, h: 18 }
       ],
       enemies: [
-        { type: 'nien_thu', x: 500, y: FLOOR_Y - 38, minX: 380, maxX: 640, speed: 58 },
-        { type: 'lan_nghich', x: 1160, y: FLOOR_Y - 40, minX: 1100, maxX: 1310, speed: 64 },
-        { type: 'tieu_yeu', x: 1860, y: FLOOR_Y - 42, minX: 1740, maxX: 2080, speed: 68 },
-        { type: 'tieu_yeu', x: 2620, y: FLOOR_Y - 42, minX: 2520, maxX: 2860, speed: 72 }
+        { type: 'lan_nghich', x: 1160, y: FLOOR_Y - 40, minX: 1100, maxX: 1310, speed: 60 },
+        { type: 'tieu_yeu', x: 2620, y: FLOOR_Y - 42, minX: 2520, maxX: 2860, speed: 66 }
       ],
       stars: [
         { x: 1290, y: 335 },

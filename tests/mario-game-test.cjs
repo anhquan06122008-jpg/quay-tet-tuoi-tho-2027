@@ -81,7 +81,8 @@ for (let i = 0; i < 5; i++) {
   if (i < 2) assert.equal(lv.spikes.length, 0, `Level ${i + 1} must have NO spikes`);
   else assert.ok(lv.spikes.length >= 2, `Level ${i + 1} must have spikes`);
   if (i < 3) assert.equal(lv.enemies.length, 0, `Level ${i + 1} must have NO enemies`);
-  else assert.ok(lv.enemies.length >= 3, `Level ${i + 1} must have patrolling enemies`);
+  else if (i === 3) assert.equal(lv.enemies.length, 1, 'Level 4 must have 1 enemy');
+  else assert.equal(lv.enemies.length, 2, 'Level 5 must have 2 enemies');
   assert.ok(lv.blocks.some(b => b.kind === 'question'), `Level ${i + 1} must have ? Lì Xì boxes`);
   assert.ok(lv.flagpole && lv.flagpole.x > lv.width - 300, `Level ${i + 1} must have flagpole near end`);
 }
